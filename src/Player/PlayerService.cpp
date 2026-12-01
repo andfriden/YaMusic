@@ -1,18 +1,46 @@
 #include "PlayerService.h"
 #include "CrossfadeCurve.h"
 
+#include <QCoreApplication>
+#include <QSettings>
+#include <cmath>
+
 namespace {
 
 // Шаг рампы перекрёстного затухания: 30 мс незаметны на слух, но дают
 // ровный переход и не грузят цикл событий.
 constexpr int kFadeTickMs = 30;
 
+// Громкость пишется не на каждое движение бегунка, а через паузу после
+// последнего: за одно перетаскивание приходит десяток изменений.
+constexpr int kVolumeSaveDelayMs = 300;
+
+constexpr auto kVolumeKey = "playback/volume";
+
 } // namespace
 
 PlayerService::PlayerService(QObject *parent)
     : QObject(parent), m_player(this), m_audioOutput(this), m_secondPlayer(this),
       m_secondOutput(this) {
-  m_audioOutput.setVolume(1.0f);
+  QSettings settings;
+  bool validVolume = false;
+  const float storedVolume =
+      settings.value(QString::fromLatin1(kVolumeKey), m_volume).toFloat(&validVolume);
+
+  if (validVolume && std::isfinite(storedVolume)) {
+    m_volume = qBound(0.0f, storedVolume, 1.0f);
+  }
+
+  m_volumeSaveTimer.setSingleShot(true);
+  m_volumeSaveTimer.setInterval(kVolumeSaveDelayMs);
+  connect(&m_volumeSaveTimer, &QTimer::timeout, this, &PlayerService::saveVolume);
+
+  // Штатный выход не должен терять последнее движение бегунка.
+  connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, this, [this]() {
+    if (m_volumeSaveTimer.isActive()) saveVolume();
+  });
+
+  m_audioOutput.setVolume(m_volume);
   m_audioOutput.setMuted(false);
   m_player.setAudioOutput(&m_audioOutput);
 
@@ -450,9 +478,28 @@ void PlayerService::seek(qint64 position) {
 }
 
 void PlayerService::setVolume(float volume) {
-  m_volume = qBound(0.0f, volume, 1.0f);
+  if (!std::isfinite(volume)) return;
+
+  const float bounded = qBound(0.0f, volume, 1.0f);
+
+  if (m_volume == bounded) return;
+
+  m_volume = bounded;
   applyVolume();
   emit volumeChanged();
+  m_volumeSaveTimer.start();
+}
+
+PlayerService::~PlayerService() {
+  if (m_volumeSaveTimer.isActive()) saveVolume();
+}
+
+void PlayerService::saveVolume() {
+  m_volumeSaveTimer.stop();
+
+  QSettings settings;
+  settings.setValue(QString::fromLatin1(kVolumeKey), m_volume);
+  settings.sync();
 }
 
 void PlayerService::setMuted(bool muted) {

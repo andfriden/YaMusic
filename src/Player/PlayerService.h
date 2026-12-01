@@ -20,6 +20,7 @@ class PlayerService : public QObject {
 
 public:
   explicit PlayerService(QObject *parent = nullptr);
+  ~PlayerService() override;
 
   bool isPlaying() const;
   QString currentUrl() const;
@@ -83,6 +84,7 @@ signals:
   void crossfadeFinished();
 
 private:
+  void saveVolume();
   void applyVolume();
   bool prepareNextSource(const QString &url, QIODevice *device);
   void discardPrepared();
@@ -104,6 +106,7 @@ private:
   QAudioOutput m_secondOutput;
 
   QTimer m_fadeTimer;
+  QTimer m_volumeSaveTimer;
 
   // Какой голос считается активным и идёт ли сейчас переход.
   bool m_secondVoiceActive = false;

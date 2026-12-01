@@ -969,6 +969,9 @@ Rectangle {
 
                 Layout.preferredWidth: 105
                 Layout.maximumWidth: 105
+                // В стиле Fusion высота слайдера иначе нулевая: у переопределённых
+                // background и handle нет implicit-размеров, и бегунок не ловит щелчки.
+                Layout.preferredHeight: 38
 
                 from: 0
                 to: 1
@@ -982,11 +985,14 @@ Rectangle {
                 }
 
                 background: Rectangle {
+                    implicitWidth: 105
+                    implicitHeight: 4
+
                     x: volumeSlider.leftPadding
                     y: volumeSlider.topPadding + volumeSlider.availableHeight / 2 - height / 2
 
                     width: volumeSlider.availableWidth
-                    height: 4
+                    height: implicitHeight
                     radius: 2
 
                     color: AppTheme.panelSecondary
@@ -1001,12 +1007,13 @@ Rectangle {
                 }
 
                 handle: Rectangle {
+                    implicitWidth: 10
+                    implicitHeight: 10
+
                     x: volumeSlider.leftPadding +
                        volumeSlider.visualPosition * (volumeSlider.availableWidth - width)
                     y: volumeSlider.topPadding + volumeSlider.availableHeight / 2 - height / 2
 
-                    width: 10
-                    height: 10
                     radius: 5
 
                     color: root.playerAccent
