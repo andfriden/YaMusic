@@ -442,6 +442,10 @@
         <source>Нет любимых исполнителей</source>
         <translation>No favorite artists</translation>
     </message>
+    <message>
+        <source>Импорт из сервисов</source>
+        <translation>Import from services</translation>
+    </message>
 </context>
 <context>
     <name>LoginPage</name>
@@ -1079,6 +1083,46 @@
         <location filename="../qml/Pages/SettingsPage.qml" line="1296" />
         <source>Выйти из аккаунта</source>
         <translation>Sign out</translation>
+    </message>
+    <message>
+        <source>Прокси</source>
+        <translation>Proxy</translation>
+    </message>
+    <message>
+        <source>Через прокси идут все сетевые запросы приложения: учётная запись, каталог, обложки, обновления. Изменения применяются сразу.</source>
+        <translation>All network requests of the app go through the proxy: account, catalog, artwork, updates. Changes apply immediately.</translation>
+    </message>
+    <message>
+        <source>Системный</source>
+        <translation>System</translation>
+    </message>
+    <message>
+        <source>Напрямую</source>
+        <translation>Direct</translation>
+    </message>
+    <message>
+        <source>Вручную</source>
+        <translation>Manual</translation>
+    </message>
+    <message>
+        <source>Адрес</source>
+        <translation>Address</translation>
+    </message>
+    <message>
+        <source>Порт</source>
+        <translation>Port</translation>
+    </message>
+    <message>
+        <source>Пользователь</source>
+        <translation>Username</translation>
+    </message>
+    <message>
+        <source>Пароль</source>
+        <translation>Password</translation>
+    </message>
+    <message>
+        <source>proxy.example.com</source>
+        <translation>proxy.example.com</translation>
     </message>
 </context>
 <context>
@@ -2983,6 +3027,121 @@
         <location filename="../src/Ynison/YnisonClient.cpp" line="348" />
         <source>Яндекс Музыка</source>
         <translation>Yandex Music</translation>
+    </message>
+    <message>
+        <source>%1 не отдаёт этот плейлист из вашего региона</source>
+        <translation>%1 does not serve this playlist in your region</translation>
+    </message>
+    <message>
+        <source>%1 не ответил за %2 секунд</source>
+        <translation>%1 did not respond within %2 seconds</translation>
+    </message>
+    <message>
+        <source>Не удалось открыть страницу %1: %2</source>
+        <translation>Could not open the %1 page: %2</translation>
+    </message>
+    <message>
+        <source>%1 не отдал список треков: страница изменилась или доступ ограничен</source>
+        <translation>%1 did not return the track list: the page changed or access is limited</translation>
+    </message>
+    <message>
+        <source>Не удалось открыть страницу плейлиста</source>
+        <translation>Could not open the playlist page</translation>
+    </message>
+    <message>
+        <source>Импорт из %1</source>
+        <translation>Import from %1</translation>
+    </message>
+    <message>
+        <source>Не удалось разобрать ссылку. Нужна ссылка на плейлист Spotify, Apple Music или YouTube Music</source>
+        <translation>Could not parse the link. A Spotify, Apple Music or YouTube Music playlist link is required</translation>
+    </message>
+    <message>
+        <source>Ни один трек не найден в Яндекс Музыке — плейлист не создан</source>
+        <translation>No tracks were found in Yandex Music — the playlist was not created</translation>
+    </message>
+    <message>
+        <source>В плейлисте нет треков</source>
+        <translation>The playlist has no tracks</translation>
+    </message>
+    <message>
+        <source>Импортировано %1 из %2 треков в плейлист «%3»</source>
+        <translation>Imported %1 of %2 tracks into the playlist «%3»</translation>
+    </message>
+    <message>
+        <source>Не удалось подготовить треки для добавления</source>
+        <translation>Could not prepare the tracks for adding</translation>
+    </message>
+</context>
+<context>
+    <name>ImportPlaylistDialog</name>
+    <message>
+        <source>Импорт плейлиста</source>
+        <translation>Import playlist</translation>
+    </message>
+    <message>
+        <source>Подойдёт ссылка на плейлист: open.spotify.com/playlist/…, music.apple.com/…/playlist/… или music.youtube.com/playlist?list=…</source>
+        <translation>Use a playlist link: open.spotify.com/playlist/…, music.apple.com/…/playlist/… or music.youtube.com/playlist?list=…</translation>
+    </message>
+    <message>
+        <source>https://open.spotify.com/playlist/…</source>
+        <translation>https://open.spotify.com/playlist/…</translation>
+    </message>
+    <message>
+        <source>Продолжить</source>
+        <translation>Continue</translation>
+    </message>
+    <message>
+        <source>Найдено треков: %1. Источник: %2</source>
+        <translation>Tracks found: %1. Source: %2</translation>
+    </message>
+    <message>
+        <source>Название плейлиста в Яндекс Музыке</source>
+        <translation>Playlist name in Yandex Music</translation>
+    </message>
+    <message>
+        <source>Импортировать</source>
+        <translation>Import</translation>
+    </message>
+    <message>
+        <source>Отмена</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Читаем плейлист…</source>
+        <translation>Reading the playlist…</translation>
+    </message>
+    <message>
+        <source>Ищем треки в Яндекс Музыке: %1 из %2</source>
+        <translation>Looking up tracks in Yandex Music: %1 of %2</translation>
+    </message>
+    <message>
+        <source>Создаём плейлист…</source>
+        <translation>Creating the playlist…</translation>
+    </message>
+    <message>
+        <source>Добавляем треки…</source>
+        <translation>Adding tracks…</translation>
+    </message>
+    <message>
+        <source>Найдено: %1</source>
+        <translation>Found: %1</translation>
+    </message>
+    <message>
+        <source>Не найдено: %1</source>
+        <translation>Not found: %1</translation>
+    </message>
+    <message>
+        <source>Готово</source>
+        <translation>Done</translation>
+    </message>
+    <message>
+        <source>Другая ссылка</source>
+        <translation>Another link</translation>
+    </message>
+    <message>
+        <source>Закрыть</source>
+        <translation>Close</translation>
     </message>
 </context>
 </TS>

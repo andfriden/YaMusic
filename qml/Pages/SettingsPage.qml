@@ -83,6 +83,12 @@ Item {
             ? root.controller.uiLanguage
             : "ru"
 
+    readonly property var networkProxy:
+        root.controller !== null && root.controller !== undefined &&
+        root.controller.networkProxyController !== undefined
+            ? root.controller.networkProxyController
+            : null
+
     readonly property var waveSettings:
         root.controller !== null && root.controller !== undefined &&
         root.controller.waveSettingsController !== undefined
@@ -282,6 +288,263 @@ Item {
                 width: parent.width
                 height: 1
                 color: AppTheme.borderSubtle
+            }
+
+            Rectangle {
+                width: parent.width
+                height: 1
+                color: AppTheme.borderSubtle
+            }
+
+            Text {
+                width: parent.width
+                text: qsTr("Прокси")
+                color: AppTheme.textSecondary
+                font.pixelSize: 11
+                font.bold: true
+            }
+
+            Text {
+                width: parent.width
+
+                text: qsTr("Через прокси идут все сетевые запросы приложения: учётная запись, каталог, обложки, обновления. Изменения применяются сразу.")
+                color: AppTheme.textMuted
+                font.pixelSize: 10
+                wrapMode: Text.Wrap
+            }
+
+            Row {
+                width: parent.width
+                spacing: 8
+
+                Repeater {
+                    model: [
+                        { key: "system", title: qsTr("Системный") },
+                        { key: "direct", title: qsTr("Напрямую") },
+                        { key: "manual", title: qsTr("Вручную") }
+                    ]
+
+                    delegate: Rectangle {
+                        required property var modelData
+
+                        width: modeLabel.implicitWidth + 24
+                        height: 26
+                        radius: 6
+
+                        readonly property bool selected:
+                            root.networkProxy !== null &&
+                            root.networkProxy.mode === modelData.key
+
+                        color: selected
+                               ? AppTheme.accent
+                               : (modeMouse.containsMouse ? AppTheme.panelHover : AppTheme.panelSecondary)
+
+                        border.width: 1
+                        border.color: AppTheme.borderSubtle
+
+                        Text {
+                            id: modeLabel
+
+                            anchors.centerIn: parent
+
+                            text: modelData.title
+                            color: parent.selected ? AppTheme.accentOn : AppTheme.textPrimary
+                            font.pixelSize: 12
+                        }
+
+                        MouseArea {
+                            id: modeMouse
+
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: {
+                                if (root.networkProxy) {
+                                    root.networkProxy.setMode(modelData.key)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Column {
+                width: parent.width
+                spacing: 8
+
+                visible: root.networkProxy !== null && root.networkProxy.mode === "manual"
+
+                Row {
+                    width: parent.width
+                    spacing: 8
+
+                    Repeater {
+                        model: [
+                            { key: "http", title: "HTTP" },
+                            { key: "socks5", title: "SOCKS5" }
+                        ]
+
+                        delegate: Rectangle {
+                            required property var modelData
+
+                            width: typeLabel.implicitWidth + 24
+                            height: 26
+                            radius: 6
+
+                            readonly property bool selected:
+                                root.networkProxy !== null &&
+                                root.networkProxy.type === modelData.key
+
+                            color: selected
+                                   ? AppTheme.accent
+                                   : (typeMouse.containsMouse ? AppTheme.panelHover : AppTheme.panelSecondary)
+
+                            border.width: 1
+                            border.color: AppTheme.borderSubtle
+
+                            Text {
+                                id: typeLabel
+
+                                anchors.centerIn: parent
+
+                                text: modelData.title
+                                color: parent.selected ? AppTheme.accentOn : AppTheme.textPrimary
+                                font.pixelSize: 12
+                            }
+
+                            MouseArea {
+                                id: typeMouse
+
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+
+                                onClicked: {
+                                    if (root.networkProxy) {
+                                        root.networkProxy.setType(modelData.key)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Row {
+                    width: parent.width
+                    height: 30
+                    spacing: 8
+
+                    Text {
+                        width: 140
+                        height: parent.height
+
+                        text: qsTr("Адрес")
+                        color: AppTheme.textPrimary
+                        font.pixelSize: 12
+
+                        verticalAlignment: Text.AlignVCenter
+                    }
+
+                    TextField {
+                        width: parent.width - 148
+
+                        text: root.networkProxy ? root.networkProxy.host : ""
+                        placeholderText: qsTr("proxy.example.com")
+                        selectByMouse: true
+
+                        onTextEdited: if (root.networkProxy) {
+                            root.networkProxy.setHost(text)
+                        }
+                    }
+                }
+
+                Row {
+                    width: parent.width
+                    height: 30
+                    spacing: 8
+
+                    Text {
+                        width: 140
+                        height: parent.height
+
+                        text: qsTr("Порт")
+                        color: AppTheme.textPrimary
+                        font.pixelSize: 12
+
+                        verticalAlignment: Text.AlignVCenter
+                    }
+
+                    TextField {
+                        width: 100
+
+                        text: root.networkProxy ? root.networkProxy.port : ""
+
+                        inputMethodHints: Qt.ImhDigitsOnly
+                        validator: IntValidator { bottom: 1; top: 65535 }
+
+                        onTextEdited: if (root.networkProxy && text.length > 0) {
+                            root.networkProxy.setPort(parseInt(text))
+                        }
+                    }
+                }
+
+                Row {
+                    width: parent.width
+                    height: 30
+                    spacing: 8
+
+                    Text {
+                        width: 140
+                        height: parent.height
+
+                        text: qsTr("Пользователь")
+                        color: AppTheme.textPrimary
+                        font.pixelSize: 12
+
+                        verticalAlignment: Text.AlignVCenter
+                    }
+
+                    TextField {
+                        width: parent.width - 148
+
+                        text: root.networkProxy ? root.networkProxy.user : ""
+                        selectByMouse: true
+
+                        onTextEdited: if (root.networkProxy) {
+                            root.networkProxy.setUser(text)
+                        }
+                    }
+                }
+
+                Row {
+                    width: parent.width
+                    height: 30
+                    spacing: 8
+
+                    Text {
+                        width: 140
+                        height: parent.height
+
+                        text: qsTr("Пароль")
+                        color: AppTheme.textPrimary
+                        font.pixelSize: 12
+
+                        verticalAlignment: Text.AlignVCenter
+                    }
+
+                    TextField {
+                        width: parent.width - 148
+
+                        text: root.networkProxy ? root.networkProxy.password : ""
+                        echoMode: TextInput.Password
+                        selectByMouse: true
+
+                        onTextEdited: if (root.networkProxy) {
+                            root.networkProxy.setPassword(text)
+                        }
+                    }
+                }
             }
 
             Text {

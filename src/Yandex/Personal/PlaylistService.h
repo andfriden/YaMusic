@@ -34,6 +34,9 @@ signals:
   void similarPlaylistsReceived(const QList<Playlist> &playlists);
   void userPlaylistsReceived(const QList<PersonalPlaylist> &playlists);
   void playlistCreated(const QString &title);
+  // Тот же факт, но с разобранным плейлистом: нужен kind и revision,
+  // чтобы сразу добавить в новый плейлист треки (импорт).
+  void playlistCreatedWithKind(const Playlist &playlist);
   void playlistDeleted(int kind);
   void playlistRenamed(const QString &newTitle);
   void tracksAdded(int kind, int count);

@@ -146,6 +146,7 @@ set(
         src/Core/AppController+Search.cpp
         src/Core/AppController+Selection.cpp
         src/Core/AudioQualityController.cpp
+        src/Core/NetworkProxyController.cpp
 
         src/Core/AlbumController.cpp
         src/Core/ArtistController.cpp
@@ -175,6 +176,14 @@ set(
         src/Models/PersonalPlaylist.cpp
         src/Models/Playlist.cpp
         src/Models/Track.cpp
+
+        # Import (плейлисты Spotify/Apple Music/YouTube)
+        src/Import/ImportPlaylistLink.cpp
+        src/Import/ImportPageParser.cpp
+        src/Import/PlaylistImportController.cpp
+        src/Import/PlaylistSource.cpp
+        src/Import/TrackMatcher.cpp
+        src/Import/TrackSimilarity.cpp
 
         # Download
         src/Download/DownloadService.cpp
@@ -439,6 +448,7 @@ set(
         "${YAMUSIC_QML_ROOT}/Components/PlayerTip.qml"
         "${YAMUSIC_QML_ROOT}/Components/PlaylistCard.qml"
         "${YAMUSIC_QML_ROOT}/Components/PlaylistPicker.qml"
+        "${YAMUSIC_QML_ROOT}/Components/ImportPlaylistDialog.qml"
         "${YAMUSIC_QML_ROOT}/Components/OpenPlaylistDialog.qml"
         "${YAMUSIC_QML_ROOT}/Components/UpdateDialog.qml"
         "${YAMUSIC_QML_ROOT}/Components/CrashReportsDialog.qml"
@@ -1045,4 +1055,112 @@ target_link_libraries(
 add_test(
         NAME genius_lyrics
         COMMAND tst_genius_lyrics
+)
+
+qt_add_executable(
+        tst_import_link
+        tests/tst_import_link.cpp
+        src/Import/ImportPlaylistLink.cpp
+)
+
+set_target_properties(
+        tst_import_link
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_import_link
+        PRIVATE
+        Qt6::Core
+        Qt6::Test
+)
+
+add_test(
+        NAME import_link
+        COMMAND tst_import_link
+)
+
+qt_add_executable(
+        tst_import_parsers
+        tests/tst_import_parsers.cpp
+        src/Import/ImportPageParser.cpp
+)
+
+set_target_properties(
+        tst_import_parsers
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_compile_definitions(
+        tst_import_parsers
+        PRIVATE
+        YAMUSIC_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures"
+)
+
+target_link_libraries(
+        tst_import_parsers
+        PRIVATE
+        Qt6::Core
+        Qt6::Test
+)
+
+add_test(
+        NAME import_parsers
+        COMMAND tst_import_parsers
+)
+
+qt_add_executable(
+        tst_track_matcher
+        tests/tst_track_matcher.cpp
+        src/Import/TrackSimilarity.cpp
+        src/Models/Track.cpp
+)
+
+set_target_properties(
+        tst_track_matcher
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_track_matcher
+        PRIVATE
+        Qt6::Core
+        Qt6::Test
+)
+
+add_test(
+        NAME track_matcher
+        COMMAND tst_track_matcher
+)
+
+qt_add_executable(
+        tst_network_proxy
+        tests/tst_network_proxy.cpp
+        src/Core/NetworkProxyController.cpp
+)
+
+set_target_properties(
+        tst_network_proxy
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_network_proxy
+        PRIVATE
+        Qt6::Core
+        Qt6::Network
+        Qt6::Test
+)
+
+add_test(
+        NAME network_proxy
+        COMMAND tst_network_proxy
 )

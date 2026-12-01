@@ -9,6 +9,7 @@
 #include "../Yandex/Catalog/SimilarTracksModel.h"
 #include "../Yandex/Personal/NewPlaylistsService.h"
 #include "../Ynison/YnisonClient.h"
+#include "../Import/PlaylistImportController.h"
 #include "../Ynison/YnisonReporter.h"
 #include "AccentController.h"
 #include "AlbumController.h"
@@ -17,6 +18,7 @@
 #include "CrashReporter.h"
 #include "GenreController.h"
 #include "LibraryController.h"
+#include "NetworkProxyController.h"
 #include "LyricsController.h"
 #include "PersonalController.h"
 #include "PlaybackSettingsController.h"
@@ -102,7 +104,9 @@ class AppController : public QObject {
                  CONSTANT)
   Q_PROPERTY(WaveSettingsController *waveSettingsController READ waveSettingsController CONSTANT)
   Q_PROPERTY(AudioQualityController *audioQualityController READ audioQualityController CONSTANT)
+  Q_PROPERTY(NetworkProxyController *networkProxyController READ networkProxyController CONSTANT)
   Q_PROPERTY(StatsController *statsController READ statsController CONSTANT)
+  Q_PROPERTY(PlaylistImportController *importController READ importController CONSTANT)
 
   Q_PROPERTY(QString currentPlaylistTitle READ currentPlaylistTitle NOTIFY currentPlaylistChanged)
   Q_PROPERTY(
@@ -307,7 +311,9 @@ public:
   PlaybackSettingsController *playbackSettingsController() const;
   WaveSettingsController *waveSettingsController() const;
   AudioQualityController *audioQualityController() const;
+  NetworkProxyController *networkProxyController() const;
   StatsController *statsController() const;
+  PlaylistImportController *importController() const;
 
   bool isSearching() const;
   bool isPlaying() const;
@@ -472,6 +478,7 @@ private:
   QueueService *m_queueService;
   PlayerAccentService *m_playerAccentService;
   AudioQualityController *m_audioQualityController = nullptr;
+  NetworkProxyController *m_networkProxyController = nullptr;
   CensorService *m_censorService = nullptr;
   AiService *m_aiService = nullptr;
 
@@ -495,6 +502,7 @@ private:
   WaveSettingsController *m_waveSettingsController = nullptr;
   DownloadService *m_downloadService = nullptr;
   StatsController *m_statsController = nullptr;
+  PlaylistImportController *m_importController = nullptr;
 
   YnisonClient *m_ynisonClient = nullptr;
   YnisonReporter *m_ynisonReporter = nullptr;

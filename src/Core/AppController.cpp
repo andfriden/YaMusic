@@ -17,6 +17,7 @@
 #include "../Yandex/Catalog/TrackService.h"
 #include "../Download/DownloadService.h"
 #include "../Yandex/Personal/LikesService.h"
+#include "../Import/PlaylistSource.h"
 #include "../Yandex/Personal/NewPlaylistsService.h"
 #include "../Yandex/Personal/PersonalLanding.h"
 #include "../Yandex/Personal/PlaylistService.h"
@@ -47,6 +48,7 @@ AppController::AppController(YandexAuth *auth, AccountService *accountService, Q
       m_stationService(new StationService(m_auth, this)), m_playerService(new PlayerService(this)),
       m_queueService(new QueueService(this)), m_playerAccentService(new PlayerAccentService(this)),
       m_audioQualityController(new AudioQualityController(this)),
+      m_networkProxyController(new NetworkProxyController(this)),
       m_censorService(new CensorService(this)),
       m_aiService(new AiService(this)),
       m_playbackController(
@@ -102,6 +104,10 @@ AppController::AppController(YandexAuth *auth, AccountService *accountService, Q
   });
 
   m_statsController = new StatsController(this);
+  m_importController = new PlaylistImportController(new PlaylistSource(this), m_searchService,
+                                                    m_playlistService, this);
+  connect(m_importController, &PlaylistImportController::statusChanged, this,
+          &AppController::statusChanged);
 
   connectAccount();
   connectSearch();
@@ -198,6 +204,7 @@ void AppController::connectAccount() {
             m_recentListeningService->setUserId(m_accountUid);
             m_recentListeningService->load(50, 10);
             m_libraryController->setUserId(m_accountUid);
+            m_importController->setUserId(m_accountUid);
 
             // Списки дизлайков и лайков грузим сразу при входе: они нужны не
             // страницей, а состоянием кнопок на треках.
@@ -931,8 +938,16 @@ AudioQualityController *AppController::audioQualityController() const {
   return m_audioQualityController;
 }
 
+NetworkProxyController *AppController::networkProxyController() const {
+  return m_networkProxyController;
+}
+
 StatsController *AppController::statsController() const {
   return m_statsController;
+}
+
+PlaylistImportController *AppController::importController() const {
+  return m_importController;
 }
 
 bool AppController::isSearching() const {

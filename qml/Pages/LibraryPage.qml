@@ -63,7 +63,7 @@ Item {
 
                     Label {
                         width: parent.width - createButton.width - openLinkButton.width
-                            - parent.spacing * 2
+                            - importButton.width - parent.spacing * 3
 
                         text: qsTr("Мои плейлисты")
                         color: AppTheme.textPrimary
@@ -71,6 +71,39 @@ Item {
                         font.bold: true
 
                         anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    Rectangle {
+                        id: importButton
+
+                        width: importLabel.implicitWidth + 20
+                        height: 30
+
+                        radius: 7
+                        color: importMouse.containsMouse ? AppTheme.panelHover : AppTheme.panel
+
+                        border.width: 1
+                        border.color: AppTheme.borderSubtle
+
+                        Label {
+                            id: importLabel
+
+                            anchors.centerIn: parent
+
+                            text: qsTr("Импорт из сервисов")
+                            color: AppTheme.textPrimary
+                            font.pixelSize: 12
+                        }
+
+                        MouseArea {
+                            id: importMouse
+
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: importPlaylistDialog.open()
+                        }
                     }
 
                     Rectangle {
@@ -718,6 +751,12 @@ Item {
         id: openPlaylistDialog
 
         controller: root.controller
+    }
+
+    ImportPlaylistDialog {
+        id: importPlaylistDialog
+
+        controller: root.controller ? root.controller.importController : null
     }
 
     Component.onCompleted: {

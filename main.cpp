@@ -6,6 +6,7 @@
 
 #include "src/Core/AppController.h"
 #include "src/Core/AuthController.h"
+#include "src/Core/NetworkProxyController.h"
 
 #include "src/Crash/CrashHandler.h"
 #include "src/Yandex/Account/AccountService.h"
@@ -37,6 +38,10 @@ int main(int argc, char *argv[])
         translator.load(QStringLiteral(":/i18n/yamusic_%1.qm").arg(uiLanguage))) {
         app.installTranslator(&translator);
     }
+
+    // Прокси применяется до создания сервисов: тогда первые же запросы
+    // (вход, обложки, обновления) идут через выбранный прокси.
+    NetworkProxyController::applyFromSettings();
 
     // Перехват падений ставится до первого окна: тогда в отчёт попадут и
     // сообщения журнала от запуска, а сам отчёт доживёт до следующего старта.

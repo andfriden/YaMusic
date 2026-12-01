@@ -477,15 +477,35 @@ void PlaylistService::createPlaylist(const QString &uid, const QString &title) {
     return;
   }
 
-  connect(reply, &QNetworkReply::finished, this, [this, reply, playlistTitle]() {
+  connect(reply, &QNetworkReply::finished, this, [this, reply, playlistTitle, userId]() {
     if (reply->error() != QNetworkReply::NoError) {
       emit errorOccurred(reply->errorString());
       reply->deleteLater();
       return;
     }
 
+    const QByteArray data = reply->readAll();
     reply->deleteLater();
+
+    // Ответ создания содержит созданный плейлист. Он нужен тем, кто сразу
+    // наполняет плейлист треками (импорт): без kind добавить их некуда.
+    Playlist created;
+
+    if (!parsePlaylistResponse(data, created)) {
+      // Резервный разбор: сервер может вернуть только kind и uuid.
+      const QJsonObject object = unwrapResult(QJsonDocument::fromJson(data));
+      created.uid = userId;
+      created.kind = object.value("kind").toInt();
+      created.revision = object.value("revision").toInt(1);
+      created.uuid = object.value("playlistUuid").toString();
+    }
+
     emit playlistCreated(playlistTitle);
+
+    if (created.kind > 0) {
+      if (created.uid.isEmpty()) created.uid = userId;
+      emit playlistCreatedWithKind(created);
+    }
   });
 }
 
