@@ -82,7 +82,17 @@ main() {
   export PATH="${TOOLS_DIR}:${PATH}"
 
   export VERSION
-  export QML_SOURCES_PATHS="${ROOT_DIR}/qml"
+  # Main.qml лежит в корне проекта и импортирует Qt.labs.platform
+  # (SystemTrayIcon). Linuxdeploy-plugin-qt сканирует только перечисленные
+  # пути, поэтому модуль Qt/labs/platform не попадал в AppImage, и приложение
+  # падало на старте с «module Qt.labs.platform is not installed».
+  # Копию Main.qml кладём в build/, чтобы сканер не обходил dist/ и .tools/.
+  QML_MAIN_SOURCES="${ROOT_DIR}/build/appimage-qml-sources"
+  rm -rf "${QML_MAIN_SOURCES}"
+  mkdir -p "${QML_MAIN_SOURCES}"
+  cp "${ROOT_DIR}/Main.qml" "${QML_MAIN_SOURCES}/"
+  # Пути разделяются двоеточием.
+  export QML_SOURCES_PATHS="${ROOT_DIR}/qml:${QML_MAIN_SOURCES}"
 
   log "Bundling AppDir from dist/..."
   rm -rf "${APPDIR}"
