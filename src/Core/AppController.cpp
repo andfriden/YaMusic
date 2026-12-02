@@ -94,6 +94,7 @@ AppController::AppController(YandexAuth *auth, AccountService *accountService, Q
   m_autoDislikeAiTracks =
       settings.value(QStringLiteral("content/autoDislikeAi"), false).toBool();
   m_skipAiTracks = settings.value(QStringLiteral("content/skipAi"), false).toBool();
+  m_closeToTray = settings.value(QStringLiteral("window/closeToTray"), true).toBool();
 
   TrackListModelBase::setTrackFilter([this](const Track &track) {
     if (!m_hideAiTracks) {
@@ -1047,6 +1048,18 @@ void AppController::setUiLanguage(const QString &language) {
   QSettings().setValue(QStringLiteral("ui/language"), value);
   emit uiLanguageChanged();
   emit statusChanged(QCoreApplication::translate("YaMusic", "Язык применится после перезапуска приложения"));
+}
+
+bool AppController::closeToTray() const {
+  return m_closeToTray;
+}
+
+void AppController::setCloseToTray(bool enabled) {
+  if (m_closeToTray == enabled) return;
+
+  m_closeToTray = enabled;
+  QSettings().setValue(QStringLiteral("window/closeToTray"), enabled);
+  emit closeToTrayChanged();
 }
 
 QString AppController::accountName() const {

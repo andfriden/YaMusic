@@ -167,6 +167,10 @@ class AppController : public QObject {
   // Язык интерфейса: ru или en. Применяется при следующем запуске.
   Q_PROPERTY(QString uiLanguage READ uiLanguage WRITE setUiLanguage NOTIFY uiLanguageChanged)
 
+  // Закрытие окна скрывает его в трей, а не завершает приложение.
+  // Выход остаётся в меню иконки трея.
+  Q_PROPERTY(bool closeToTray READ closeToTray WRITE setCloseToTray NOTIFY closeToTrayChanged)
+
   Q_PROPERTY(qint64 position READ position NOTIFY positionChanged)
   Q_PROPERTY(qint64 duration READ duration NOTIFY durationChanged)
   Q_PROPERTY(PlaybackController::PlaybackState playbackState READ playbackState NOTIFY
@@ -372,6 +376,9 @@ public:
   QString uiLanguage() const;
   void setUiLanguage(const QString &language);
 
+  bool closeToTray() const;
+  void setCloseToTray(bool enabled);
+
   QString currentTrackId() const;
   QString currentTrackTitle() const;
   QString currentTrackArtist() const;
@@ -426,6 +433,7 @@ signals:
   void censorChanged();
   void hideAiTracksChanged();
   void uiLanguageChanged();
+  void closeToTrayChanged();
   void autoDislikeAiTracksChanged();
   void skipAiTracksChanged();
 
@@ -509,6 +517,7 @@ private:
 
   QString m_accountUid;
   QString m_uiLanguage = QStringLiteral("ru");
+  bool m_closeToTray = true;
   QString m_accountName;
   bool m_playAlbumAfterLoad = false;
   int m_dislikesRevision = 0;

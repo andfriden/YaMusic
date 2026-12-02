@@ -483,9 +483,45 @@
 <context>
     <name>Main</name>
     <message>
-        <location filename="../Main.qml" line="18" />
+        <location filename="../Main.qml" line="20" />
+        <location filename="../Main.qml" line="40" />
         <source>YaMusic</source>
         <translation>YaMusic</translation>
+    </message>
+    <message>
+        <location filename="../Main.qml" line="196" />
+        <source>Скрыть окно</source>
+        <translation>Hide window</translation>
+    </message>
+    <message>
+        <location filename="../Main.qml" line="196" />
+        <source>Показать окно</source>
+        <translation>Show window</translation>
+    </message>
+    <message>
+        <location filename="../Main.qml" line="205" />
+        <source>Пауза</source>
+        <translation>Pause</translation>
+    </message>
+    <message>
+        <location filename="../Main.qml" line="205" />
+        <source>Воспроизвести</source>
+        <translation>Play</translation>
+    </message>
+    <message>
+        <location filename="../Main.qml" line="216" />
+        <source>Следующий трек</source>
+        <translation>Next track</translation>
+    </message>
+    <message>
+        <location filename="../Main.qml" line="222" />
+        <source>Предыдущий трек</source>
+        <translation>Previous track</translation>
+    </message>
+    <message>
+        <location filename="../Main.qml" line="232" />
+        <source>Выход</source>
+        <translation>Quit</translation>
     </message>
 </context>
 <context>
@@ -948,6 +984,16 @@
         <location filename="../qml/Pages/SettingsPage.qml" line="275" />
         <source>Применится после перезапуска приложения</source>
         <translation>Takes effect after restarting the app</translation>
+    </message>
+    <message>
+        <location filename="../qml/Pages/SettingsPage.qml" line="302" />
+        <source>Сворачивать в трей при закрытии</source>
+        <translation>Minimize to tray on close</translation>
+    </message>
+    <message>
+        <location filename="../qml/Pages/SettingsPage.qml" line="355" />
+        <source>Крестик скрывает окно, музыка продолжает играть; выход — в меню иконки в трее</source>
+        <translation>The close button hides the window and playback continues; quit from the tray icon menu</translation>
     </message>
     <message>
         <location filename="../qml/Pages/SettingsPage.qml" line="289" />
@@ -3142,6 +3188,37 @@
     <message>
         <source>Закрыть</source>
         <translation>Close</translation>
+    </message>
+</context>
+<context>
+    <name>TrayController</name>
+    <message>
+        <source>Скрыть окно</source>
+        <translation>Hide window</translation>
+    </message>
+    <message>
+        <source>Показать окно</source>
+        <translation>Show window</translation>
+    </message>
+    <message>
+        <source>Пауза</source>
+        <translation>Pause</translation>
+    </message>
+    <message>
+        <source>Воспроизвести</source>
+        <translation>Play</translation>
+    </message>
+    <message>
+        <source>Следующий трек</source>
+        <translation>Next track</translation>
+    </message>
+    <message>
+        <source>Предыдущий трек</source>
+        <translation>Previous track</translation>
+    </message>
+    <message>
+        <source>Выход</source>
+        <translation>Quit</translation>
     </message>
 </context>
 </TS>

@@ -1,5 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
+import QtQuick.Window
+import Qt.labs.platform as Platform
 import YaMusic 1.0
 
 import "Layout"
@@ -25,6 +27,89 @@ ApplicationWindow {
     readonly property int overlayLyrics: 2
 
     property int activeOverlay: overlayNone
+
+    // При включённой настройке крестик прячет окно, а не завершает
+    // приложение: выход остаётся пунктом меню иконки в трее. quitting
+    // нужен, чтобы этот же крестик не мешал реальному выходу.
+    property bool quitting: false
+
+    readonly property string trayTooltip: {
+        const title = appController.currentTrackTitle
+
+        if (!title)
+            return qsTr("YaMusic")
+
+        const artist = appController.currentTrackArtist
+        const text = artist ? artist + " — " + title : title
+
+        return text.length > 64 ? text.substring(0, 63) + "…" : text
+    }
+
+    // На Linux трей рисует StatusNotifierItem из TrayController: GNOME без
+    // расширения AppIndicator не показывает XEmbed-иконки. SystemTrayIcon
+    // остаётся запасным вариантом для XEmbed-окружений.
+    readonly property bool trayAvailable:
+        Qt.platform.os === "linux" ? trayController.available : trayIcon.available
+
+    function toggleWindow() {
+        if (window.visible && window.visibility !== Window.Minimized) {
+            window.hide()
+            return
+        }
+
+        miniPlayer.hidePlayer()
+        playerWindow.hidePlayer()
+        window.show()
+        window.raise()
+        window.requestActivate()
+    }
+
+    onClosing: function(close) {
+        if (window.quitting || !appController.closeToTray || !window.trayAvailable)
+            return
+
+        close.accepted = false
+        window.hide()
+    }
+
+    // Состояние, из которого TrayController собирает меню SNI.
+    Binding { target: trayController; property: "windowVisible"; value: window.visible }
+    Binding { target: trayController; property: "playing"; value: appController.playing }
+    Binding {
+        target: trayController
+        property: "hasTrack"
+        value: appController.currentTrackId !== ""
+    }
+    Binding { target: trayController; property: "canSkip"; value: appController.queueCount > 0 }
+    Binding { target: trayController; property: "tooltip"; value: window.trayTooltip }
+
+    Connections {
+        target: trayController
+
+        function onToggleWindowRequested() {
+            window.toggleWindow()
+        }
+
+        function onPlayPauseRequested() {
+            if (appController.playing)
+                appController.pause()
+            else
+                appController.play()
+        }
+
+        function onNextRequested() {
+            appController.next()
+        }
+
+        function onPreviousRequested() {
+            appController.previous()
+        }
+
+        function onQuitRequested() {
+            window.quitting = true
+            Qt.quit()
+        }
+    }
 
     Connections {
         target: appController.themeController
@@ -140,5 +225,69 @@ ApplicationWindow {
         id: crashReportsDialog
 
         controller: appController
+    }
+
+    // Иконка в системном трее: окно можно скрыть, а управление плеером
+    // остаётся доступным из меню. На Linux при работающем SNI её заменяет
+    // иконка TrayController, чтобы не было двух значков сразу.
+    Platform.SystemTrayIcon {
+        id: trayIcon
+
+        visible: Qt.platform.os !== "linux" || !trayController.available
+        icon.source: "qrc:/qt/qml/YaMusic/assets/app-icon.svg"
+        tooltip: window.trayTooltip
+
+        menu: Platform.Menu {
+            Platform.MenuItem {
+                text: window.visible ? qsTr("Скрыть окно") : qsTr("Показать окно")
+                onTriggered: window.toggleWindow()
+            }
+
+            Platform.MenuItem {
+                separator: true
+            }
+
+            Platform.MenuItem {
+                text: appController.playing ? qsTr("Пауза") : qsTr("Воспроизвести")
+                enabled: appController.currentTrackId !== ""
+                onTriggered: {
+                    if (appController.playing)
+                        appController.pause()
+                    else
+                        appController.play()
+                }
+            }
+
+            Platform.MenuItem {
+                text: qsTr("Следующий трек")
+                enabled: appController.queueCount > 0
+                onTriggered: appController.next()
+            }
+
+            Platform.MenuItem {
+                text: qsTr("Предыдущий трек")
+                enabled: appController.queueCount > 0
+                onTriggered: appController.previous()
+            }
+
+            Platform.MenuItem {
+                separator: true
+            }
+
+            Platform.MenuItem {
+                text: qsTr("Выход")
+                onTriggered: {
+                    window.quitting = true
+                    Qt.quit()
+                }
+            }
+        }
+
+        // На Windows и Linux клик по иконке переключает окно,
+        // на macOS клик открывает меню.
+        onActivated: function(reason) {
+            if (reason === Platform.SystemTrayIcon.Trigger)
+                window.toggleWindow()
+        }
     }
 }

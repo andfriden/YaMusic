@@ -7,6 +7,7 @@
 #include "src/Core/AppController.h"
 #include "src/Core/AuthController.h"
 #include "src/Core/NetworkProxyController.h"
+#include "src/Tray/TrayController.h"
 
 #include "src/Crash/CrashHandler.h"
 #include "src/Yandex/Account/AccountService.h"
@@ -63,6 +64,11 @@ int main(int argc, char *argv[])
         &accountService
     );
 
+    // Трей через StatusNotifierItem нужен на Linux: XEmbed там есть не
+    // везде. На остальных платформах объект неактивен, а иконку рисует
+    // SystemTrayIcon из Qt Labs Platform.
+    TrayController trayController;
+
     QQmlApplicationEngine engine;
 
     engine.addImageProvider(
@@ -78,6 +84,11 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty(
         "appController",
         &appController
+    );
+
+    engine.rootContext()->setContextProperty(
+        "trayController",
+        &trayController
     );
 
     QObject::connect(

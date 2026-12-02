@@ -36,6 +36,7 @@ find_package(
         Gui
         Network
         Multimedia
+        Svg
         LinguistTools
 )
 
@@ -92,6 +93,16 @@ set(YAMUSIC_ICON_ICO
 
 set(YAMUSIC_ICON_SVG
         "${YAMUSIC_RESOURCES_ROOT}/YaMusic.svg"
+)
+
+# Иконка приложения встраивается в QML-модуль: Qt Labs Platform принимает
+# URL, а не файл на диске. В трее показывается та же иконка, что в Dock
+# и на панели задач, — qrc:/qt/qml/YaMusic/assets/app-icon.svg.
+set_source_files_properties(
+        "${YAMUSIC_ICON_SVG}"
+        PROPERTIES
+        QT_RESOURCE_ALIAS
+        "assets/app-icon.svg"
 )
 
 # =============================================================
@@ -170,6 +181,9 @@ set(
         src/Core/PreloadController.cpp
         src/Core/UpdateController.cpp
         src/Core/StatsController.cpp
+
+        # Tray (StatusNotifierItem на Linux)
+        src/Tray/TrayController.cpp
 
         # Models
         src/Models/Account.cpp
@@ -564,6 +578,7 @@ qt_add_qml_module(
 
         RESOURCES
         "${YAMUSIC_GENRE_PLAYLISTS_CSV}"
+        "${YAMUSIC_ICON_SVG}"
 
         QML_FILES
         ${YAMUSIC_QML_FILES}
@@ -647,6 +662,10 @@ target_link_libraries(
         Qt6::Gui
         Qt6::Network
         Qt6::Multimedia
+        # Иконка трея — SVG из ресурсов, её рисует плагин imageformats/qsvg.
+        # Явная зависимость нужна, чтобы windeployqt/macdeployqt/linuxdeploy
+        # положили QtSvg и этот плагин в поставку, иначе в трее пусто.
+        Qt6::Svg
 
         TagLib::TagLib
 )
@@ -672,6 +691,13 @@ if(UNIX AND NOT APPLE)
             appYaMusic
             PRIVATE
             Qt6::DBus
+    )
+
+    # Включает реализацию трея через StatusNotifierItem и DBusMenu.
+    target_compile_definitions(
+            appYaMusic
+            PRIVATE
+            YAMUSIC_TRAY_DBUS=1
     )
 
 endif()
