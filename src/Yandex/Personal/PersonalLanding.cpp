@@ -781,6 +781,34 @@ PersonalLandingSection PersonalLanding::buildSection(
     return section;
   }
 
+  // NEW_RELEASES: /landing-blocks/new-releases отдаёт релизы без items.
+  const QJsonArray newReleases =
+      payload.value(QStringLiteral("newReleases")).toArray();
+  if (!newReleases.isEmpty()) {
+    PersonalLandingSection section;
+    section.id = block.id;
+    section.type = sectionTypeForBlock(block.type);
+    section.title = block.title;
+
+    for (const QJsonValue &value : newReleases) {
+      const QJsonObject entry = value.toObject();
+      QJsonObject albumObject = entry.value(QStringLiteral("album")).toObject();
+      if (albumObject.isEmpty()) continue;
+      if (!albumObject.contains(QStringLiteral("artists")) &&
+          entry.value(QStringLiteral("artists")).isArray()) {
+        albumObject.insert(QStringLiteral("artists"),
+                           entry.value(QStringLiteral("artists")));
+      }
+
+      const Album album = parseAlbum(albumObject);
+      if (!album.id.isEmpty() && !album.title.isEmpty()) {
+        section.albums.append(album);
+      }
+    }
+
+    if (!section.albums.isEmpty()) return section;
+  }
+
   PersonalLandingSection section = parseSection(sectionObject);
 
   // Блоки «Трендов» приходят карточками item-типов; приводим их к
