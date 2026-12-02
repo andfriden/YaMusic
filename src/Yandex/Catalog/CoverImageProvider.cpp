@@ -1,4 +1,5 @@
 #include "CoverImageProvider.h"
+#include <QCache>
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
@@ -15,8 +16,11 @@
 
 namespace {
 constexpr auto kCirclePrefix = "circle/";
+constexpr int kCoverMemoryCacheBytes = 32 * 1024 * 1024;
 
-// Кэш обложек: память (QHash) + диск (CacheLocation).
+// Кэш обложек: память (LRU, до 32 МиБ пиксельных данных) + диск (CacheLocation).
+// Лимит относится к ссылкам, удерживаемым этим кэшем: изображения,
+// используемые интерфейсом, могут продолжать жить после вытеснения.
 // Храним СЫРОЕ изображение по ключу URL — до круговой
 // обрезки, поэтому одна запись обслуживает и обычные,
 // и круглые запросы одного и того же арта.
@@ -33,10 +37,9 @@ public:
   // Возвращает null-QImage при промахе.
   QImage find(const QString &url) {
     QMutexLocker locker(&m_mutex);
-    const auto it = m_memory.find(url);
-
-    if (it != m_memory.end()) {
-      return it.value();
+    if (const QImage *image = m_memory.object(url)) {
+      // Копируем QImage под мьютексом, прежде чем запись может быть вытеснена.
+      return *image;
     }
     const QString path = filePathFor(url);
     QFile file(path);
@@ -49,7 +52,7 @@ public:
     if (!image.loadFromData(file.readAll())) {
       return {};
     }
-    m_memory.insert(url, image);
+    m_memory.insert(url, new QImage(image), int(image.sizeInBytes()));
     return image;
   }
 
@@ -58,7 +61,7 @@ public:
       return;
     }
     QMutexLocker locker(&m_mutex);
-    m_memory.insert(url, image);
+    m_memory.insert(url, new QImage(image), int(image.sizeInBytes()));
     const QString path = filePathFor(url);
     QDir().mkpath(QFileInfo(path).absolutePath());
 
@@ -81,7 +84,7 @@ private:
   }
 
   QMutex m_mutex;
-  QHash<QString, QImage> m_memory;
+  QCache<QString, QImage> m_memory{kCoverMemoryCacheBytes};
   QString m_cacheDir;
 };
 
