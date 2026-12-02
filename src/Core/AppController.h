@@ -21,6 +21,7 @@
 #include "NetworkProxyController.h"
 #include "LyricsController.h"
 #include "PersonalController.h"
+#include "PodcastsController.h"
 #include "PlaybackSettingsController.h"
 #include "PreloadController.h"
 #include "SearchController.h"
@@ -106,6 +107,7 @@ class AppController : public QObject {
   Q_PROPERTY(AudioQualityController *audioQualityController READ audioQualityController CONSTANT)
   Q_PROPERTY(NetworkProxyController *networkProxyController READ networkProxyController CONSTANT)
   Q_PROPERTY(StatsController *statsController READ statsController CONSTANT)
+  Q_PROPERTY(PodcastsController *podcastsController READ podcastsController CONSTANT)
   Q_PROPERTY(PlaylistImportController *importController READ importController CONSTANT)
 
   Q_PROPERTY(QString currentPlaylistTitle READ currentPlaylistTitle NOTIFY currentPlaylistChanged)
@@ -317,6 +319,7 @@ public:
   AudioQualityController *audioQualityController() const;
   NetworkProxyController *networkProxyController() const;
   StatsController *statsController() const;
+  PodcastsController *podcastsController() const;
   PlaylistImportController *importController() const;
 
   bool isSearching() const;
@@ -510,6 +513,7 @@ private:
   WaveSettingsController *m_waveSettingsController = nullptr;
   DownloadService *m_downloadService = nullptr;
   StatsController *m_statsController = nullptr;
+  PodcastsController *m_podcastsController = nullptr;
   PlaylistImportController *m_importController = nullptr;
 
   YnisonClient *m_ynisonClient = nullptr;

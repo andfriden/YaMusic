@@ -55,6 +55,12 @@ Album parseAlbum(const QJsonObject &object) {
   album.coverUri = parseCoverUri(obj);
   album.year = obj.value("year").toInt();
   album.type = obj.value("type").toString().trimmed();
+  for (const QJsonValue &value : obj.value("artists").toArray()) {
+    if (!value.isObject()) continue;
+    Artist artist = parseArtist(value.toObject());
+    artist.name = artist.name.trimmed();
+    if (!artist.name.isEmpty()) album.artists.append(artist);
+  }
   return album;
 }
 

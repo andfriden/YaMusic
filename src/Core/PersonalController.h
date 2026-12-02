@@ -141,7 +141,9 @@ private:
 
   void startMyWaveQueue(int index);
 
-  void appendMyWaveTracksToQueue(const QList<Track> &tracks);
+  void installMyWaveBatch(const QList<Track> &tracks, const QString &batchId,
+                          bool startPlayback);
+  void playPendingMyWaveBatch();
 
   void stopCurrentMyWaveTrack(const QString &event);
 
@@ -206,11 +208,15 @@ private:
 
   QList<QString> m_recentMyWaveOrder;
 
-  // Следующая партия должна заменить очередь, а не дополнить её.
+  // Дизлайк заменяет партию сразу; обычная предзагрузка ждёт её окончания.
   bool m_replaceMyWaveQueue = false;
 
-  // Потолок очереди волны — она не растёт бесконечно.
-  static constexpr int kMaxQueueTracks = 100;
+  QList<Track> m_pendingMyWaveTracks;
+  QString m_pendingMyWaveBatchId;
+
+  // Запрос ротора нельзя отменить здесь: игнорируем его ответ даже если
+  // пользователь успел вернуться к волне и выбрать сохранённый трек.
+  bool m_discardMyWaveReply = false;
 
   static constexpr int kRecentTrackLimit = 30;
 

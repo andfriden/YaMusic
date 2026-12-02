@@ -21,10 +21,21 @@ Item {
     readonly property int cardWidth: 180
     readonly property int cardSpacing: 18
 
-    readonly property var albums:
-        root.personalController !== null
+    // У результата C++-метода нет NOTIFY-сигнала: ревизия пересчитывает
+    // привязку после загрузки рекомендаций.
+    property int recommendationsRevision: 0
+
+    readonly property var albums: {
+        root.recommendationsRevision
+        return root.personalController !== null
             ? root.personalController.newReleasesAlbums()
             : []
+    }
+
+    Connections {
+        target: root.personalController
+        function onRecommendationsLoaded() { root.recommendationsRevision++ }
+    }
 
     readonly property int columns: Math.max(
         1, Math.floor(root.width / (root.cardWidth + root.cardSpacing)))
@@ -85,6 +96,12 @@ Item {
                     width: root.cardWidth
                     height: root.cardHeight
 
+                    HoverHandler { id: cardHover }
+                    ToolTip.visible: cardHover.hovered
+                        && (artistLabel.truncated || titleLabel.truncated)
+                    ToolTip.delay: 600
+                    ToolTip.text: artistLabel.text + "\n" + titleLabel.text
+
                     Rectangle {
                         id: artwork
 
@@ -138,7 +155,7 @@ Item {
                     }
 
                     Label {
-                        id: titleLabel
+                        id: artistLabel
 
                         anchors.top: artwork.bottom
                         anchors.topMargin: 8
@@ -147,7 +164,7 @@ Item {
 
                         height: 18
 
-                        text: String(modelData.title || "")
+                        text: String(modelData.artist || "") || qsTr("Неизвестный исполнитель")
                         color: AppTheme.textPrimary
                         font.pixelSize: 13
                         font.weight: Font.Medium
@@ -158,22 +175,22 @@ Item {
                     }
 
                     Label {
-                        anchors.top: titleLabel.bottom
+                        id: titleLabel
+                        anchors.top: artistLabel.bottom
                         anchors.topMargin: 2
                         anchors.left: parent.left
                         anchors.right: parent.right
 
                         height: 16
 
-                        text: Number(modelData.year || 0) > 0
-                            ? String(modelData.year)
-                            : ""
+                        text: String(modelData.title || "")
 
-                        color: AppTheme.textMuted
-                        font.pixelSize: 11
+                        color: AppTheme.textSecondary
+                        font.pixelSize: 12
 
                         elide: Text.ElideRight
-                        visible: text.length > 0
+                        maximumLineCount: 1
+                        clip: true
                     }
                 }
             }

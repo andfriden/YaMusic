@@ -141,6 +141,11 @@ QVariantList PersonalController::newReleasesAlbums() const {
       QVariantMap object;
       object.insert("albumId", album.id);
       object.insert("title", album.title);
+      QStringList artistNames;
+      for (const Artist &artist : album.artists) {
+        if (!artist.name.isEmpty()) artistNames.append(artist.name);
+      }
+      object.insert("artist", artistNames.join(", "));
       object.insert("coverUri", album.coverUri);
       object.insert("year", album.year);
       out.append(object);

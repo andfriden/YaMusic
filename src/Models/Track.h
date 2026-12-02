@@ -20,6 +20,9 @@ struct Album {
   // Тип релиза из API: "album", "single", "compilation".
   // Пустая строка, если тип не указан.
   QString type;
+
+  // Исполнители релиза: карточки без них показывают только название.
+  QList<Artist> artists;
 };
 
 struct Track {

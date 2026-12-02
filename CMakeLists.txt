@@ -181,6 +181,8 @@ set(
         src/Core/PreloadController.cpp
         src/Core/UpdateController.cpp
         src/Core/StatsController.cpp
+        src/Core/PodcastsController.cpp
+        src/Yandex/Personal/PodcastLibraryParser.cpp
 
         # Tray (StatusNotifierItem на Linux)
         src/Tray/TrayController.cpp
@@ -1189,4 +1191,38 @@ target_link_libraries(
 add_test(
         NAME network_proxy
         COMMAND tst_network_proxy
+)
+
+qt_add_executable(
+        tst_podcast_library
+        tests/tst_podcast_library.cpp
+        src/Core/PodcastsController.cpp
+        src/Yandex/Personal/PodcastLibraryParser.cpp
+        src/Yandex/Parsers.cpp
+        src/Yandex/YandexServiceBase.cpp
+        src/Yandex/YandexClient.cpp
+        src/Yandex/AccountParser.cpp
+        src/Yandex/Catalog/SearchParser.cpp
+        src/Yandex/Auth/YandexAuth.cpp
+        src/Yandex/Auth/YandexTokenStorage.cpp
+)
+
+set_target_properties(
+        tst_podcast_library
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_podcast_library
+        PRIVATE
+        Qt6::Core
+        Qt6::Network
+        Qt6::Test
+)
+
+add_test(
+        NAME podcast_library
+        COMMAND tst_podcast_library
 )

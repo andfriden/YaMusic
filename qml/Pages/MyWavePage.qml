@@ -23,7 +23,8 @@ Item {
     }
 
     Component.onCompleted: {
-        if (root.controller !== null && root.controller !== undefined) {
+        if (root.controller !== null && root.controller !== undefined
+                && root.controller.myWaveModel.count === 0) {
             root.controller.loadMyWave()
         }
     }

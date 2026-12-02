@@ -27,6 +27,7 @@ Item {
     readonly property int headerHeight: root.compactMode ? 28 : 38
     readonly property int trackHeight: root.compactMode ? 58 : 68
     readonly property int trackSpacing: 6
+    readonly property int accentHeight: 3
 
     readonly property int maxVisibleTracks: root.compactMode ? 5 : 10
 
@@ -41,7 +42,7 @@ Item {
 
     readonly property int contentHeight:
         root.hasTracks
-            ? root.headerHeight + root.contentSpacing + root.listHeight
+            ? root.headerHeight + root.accentHeight + root.contentSpacing * 2 + root.listHeight
             : root.headerHeight
 
     implicitHeight:
@@ -65,6 +66,8 @@ Item {
         y: root.verticalMargin
 
         width: Math.max(0, root.width - root.horizontalMargin * 2)
+        height: Math.max(0, root.height - root.verticalMargin * 2)
+        clip: true
 
         spacing: root.contentSpacing
 
@@ -86,7 +89,7 @@ Item {
         // Градиентный акцентный штрих под заголовком «Моя волна».
         Rectangle {
             width: 46
-            height: 3
+            height: root.accentHeight
             radius: 1.5
 
             gradient: Gradient {
@@ -97,9 +100,12 @@ Item {
 
         ListView {
             id: trackList
+            objectName: "myWaveTrackList"
 
             width: parent.width
-            height: root.listHeight
+            height: Math.max(0, Math.min(root.listHeight,
+                contentColumn.height - root.headerHeight - root.accentHeight
+                - root.contentSpacing * 2))
 
             model: root.waveModel
 
@@ -107,13 +113,19 @@ Item {
             spacing: root.trackSpacing
 
             boundsBehavior: Flickable.StopAtBounds
-            interactive: root.trackCount > root.maxVisibleTracks
+            interactive: root.trackCount * root.trackHeight
+                + Math.max(0, root.trackCount - 1) * root.trackSpacing > height
             cacheBuffer: root.trackHeight * 3
 
             ScrollBar.vertical: ScrollBar {
-                policy: root.trackCount > root.maxVisibleTracks
+                policy: trackList.interactive
                     ? ScrollBar.AsNeeded
                     : ScrollBar.AlwaysOff
+            }
+
+            Connections {
+                target: root.waveModel
+                function onModelReset() { trackList.positionViewAtBeginning() }
             }
 
             delegate: TrackRow {

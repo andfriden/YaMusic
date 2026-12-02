@@ -1,5 +1,7 @@
 #include "../Playback/PlaybackController.h"
 #include <QCoreApplication>
+#include <QSet>
+#include <QTimer>
 #include "../Player/PlayerService.h"
 #include "../Queue/QueueService.h"
 #include "../Yandex/Personal/YandexPersonal.h"
@@ -12,16 +14,17 @@ void PersonalController::connectMyWave() {
           });
 
   connect(m_yandexPersonal, &YandexPersonal::errorOccurred, this, [this](const QString &message) {
-    if (m_loadingMyWave) {
-      m_loadingMyWave = false;
-      emit loadingMyWaveChanged();
+    const bool discarded = m_discardMyWaveReply;
+    m_discardMyWaveReply = false;
+    m_loadingMyWave = false;
+    m_loadingMoreMyWave = false;
+    m_replaceMyWaveQueue = false;
+    emit loadingMyWaveChanged();
+    emit loadingMoreMyWaveChanged();
+    if (discarded) {
+      if (m_myWaveQueueActive && m_waitingForMoreMyWave) loadMoreMyWave();
+      return;
     }
-
-    if (m_loadingMoreMyWave) {
-      m_loadingMoreMyWave = false;
-      emit loadingMoreMyWaveChanged();
-    }
-
     m_waitingForMoreMyWave = false;
     emit statusChanged(message);
   });
@@ -32,6 +35,9 @@ void PersonalController::loadMyWave() {
     return;
   }
 
+  m_discardMyWaveReply = false;
+  m_pendingMyWaveTracks.clear();
+  m_pendingMyWaveBatchId.clear();
   m_myWaveQueueActive = true;
   m_waitingForMoreMyWave = false;
   m_currentMyWaveTrackId.clear();
@@ -54,7 +60,8 @@ void PersonalController::loadMyWave() {
 }
 
 void PersonalController::loadMoreMyWave() {
-  if (m_loadingMyWave || m_loadingMoreMyWave) {
+  if (!m_myWaveQueueActive || m_loadingMyWave || m_loadingMoreMyWave
+      || !m_pendingMyWaveTracks.isEmpty()) {
     return;
   }
 
@@ -65,142 +72,103 @@ void PersonalController::loadMoreMyWave() {
     return;
   }
 
+  m_discardMyWaveReply = false;
   m_loadingMoreMyWave = true;
   emit loadingMoreMyWaveChanged();
-  m_waitingForMoreMyWave = true;
   emit statusChanged(QCoreApplication::translate("YaMusic", "Загрузка следующей части моей волны..."));
   m_yandexPersonal->loadMoreMyWave(lastTrack.id);
 }
 
 void PersonalController::handleMyWaveReceived(const QList<Track> &tracks, const QString &batchId) {
-  const QString trimmedBatchId = batchId.trimmed();
-
-  if (tracks.isEmpty()) {
-    const bool wasLoadingMore = m_loadingMoreMyWave;
-    m_loadingMyWave = false;
-    m_loadingMoreMyWave = false;
-    m_waitingForMoreMyWave = false;
-    emit loadingMyWaveChanged();
-    emit loadingMoreMyWaveChanged();
-
-    emit statusChanged(wasLoadingMore ? QCoreApplication::translate("YaMusic", "Моя волна вернула пустую следующую партию")
-                                      : QCoreApplication::translate("YaMusic", "Моя волна вернула пустую партию"));
-    return;
-  }
-
-  if (!trimmedBatchId.isEmpty()) {
-    for (const Track &track : tracks) {
-      if (track.id.isEmpty()) continue;
-      m_myWaveTrackBatches.insert(track.id, trimmedBatchId);
-    }
-  }
-
   const bool isMoreBatch = m_loadingMoreMyWave;
+  const bool replaceNow = m_replaceMyWaveQueue;
+  const bool discarded = m_discardMyWaveReply;
   m_loadingMyWave = false;
   m_loadingMoreMyWave = false;
+  m_replaceMyWaveQueue = false;
+  m_discardMyWaveReply = false;
   emit loadingMyWaveChanged();
   emit loadingMoreMyWaveChanged();
 
-  /*
-   * Пока запрос был в пути, пользователь ушёл в плейлист, альбом или
-   * станцию — сессия закрыта. Устаревший ответ не должен перезаписывать
-   * очередь и подменять чужой источник.
-   */
-  if (!m_myWaveQueueActive) {
+  // Ответ закрытой сессии не должен менять другой источник воспроизведения.
+  if (discarded) {
+    // Пока старый запрос завершался, сохранённая партия могла уже доиграть.
+    if (m_myWaveQueueActive && m_waitingForMoreMyWave) loadMoreMyWave();
     return;
   }
+  if (!m_myWaveQueueActive) return;
 
-  // Пропуск или дизлайк пересчитали последовательность: свежая партия
-  // заменяет очередь целиком, чтобы слышно было уже новое.
-  if (m_replaceMyWaveQueue) {
-    m_replaceMyWaveQueue = false;
-    m_waitingForMoreMyWave = false;
-    m_myWaveQueueActive = true;
-
-    QueueService *queue = m_playbackController->queueService();
-    m_myWaveModel->setTracks(tracks);
-    queue->clear();
-    queue->addTracks(tracks);
-    queue->setSource(QCoreApplication::translate("YaMusic", "Моя волна"), "myWave");
-
-    emit statusChanged(QCoreApplication::translate("YaMusic", "Моя волна: %1 треков").arg(m_myWaveModel->count()));
-
-    if (!queue->setCurrentIndex(0)) {
-      emit statusChanged(QCoreApplication::translate("YaMusic", "Не удалось заменить очередь моей волны"));
-      return;
-    }
-
-    const Track firstTrack = queue->currentTrack();
-
-    if (firstTrack.id.isEmpty()) {
-      return;
-    }
-
-    m_currentMyWaveTrackId = firstTrack.id;
-    m_myWaveTrackStarted = false;
-    markMyWaveTrackPlayed(firstTrack.id);
-    m_playbackController->playTrack(firstTrack);
-    return;
-  }
-
-  if (!isMoreBatch) {
-    m_myWaveModel->setTracks(tracks);
-
-    QueueService *queue = m_playbackController->queueService();
-    queue->clear();
-    queue->addTracks(tracks);
-    queue->setSource(QCoreApplication::translate("YaMusic", "Моя волна"), "myWave");
-
-    m_myWaveQueueActive = true;
-    m_waitingForMoreMyWave = false;
-    emit statusChanged(QCoreApplication::translate("YaMusic", "Моя волна: %1 треков").arg(m_myWaveModel->count()));
-    return;
-  }
-
-  // Пришедшее сыгранное не показываем снова, но партию без ничего
-  // нового принимаем как есть — иначе волна оборвалась бы.
-  QList<Track> batch;
-
+  QList<Track> validTracks;
+  QList<Track> freshTracks;
+  QSet<QString> ids;
   for (const Track &track : tracks) {
-    if (track.id.isEmpty()) continue;
-    if (m_recentMyWaveTrackIds.contains(track.id)) continue;
-    batch.append(track);
+    if (track.id.isEmpty() || ids.contains(track.id)) continue;
+    ids.insert(track.id);
+    validTracks.append(track);
+    if (!m_recentMyWaveTrackIds.contains(track.id)) freshTracks.append(track);
   }
 
-  if (batch.isEmpty()) {
-    batch = tracks;
-  }
-
-  const int oldCount = m_myWaveModel->count();
-  m_myWaveModel->appendTracks(batch);
-  appendMyWaveTracksToQueue(batch);
-  const int appended = m_myWaveModel->count() - oldCount;
-  emit statusChanged(QCoreApplication::translate("YaMusic", "Моя волна: %1 треков").arg(m_myWaveModel->count()));
-
-  if (!m_waitingForMoreMyWave) {
+  if (validTracks.isEmpty()) {
+    m_waitingForMoreMyWave = false;
+    emit statusChanged(isMoreBatch
+                           ? QCoreApplication::translate("YaMusic", "Моя волна вернула пустую следующую партию")
+                           : QCoreApplication::translate("YaMusic", "Моя волна вернула пустую партию"));
     return;
   }
 
+  // Не обрываем волну, если ротор вернул только недавно сыгранные треки.
+  const QList<Track> batch = isMoreBatch && !freshTracks.isEmpty() ? freshTracks : validTracks;
+  if (!isMoreBatch || replaceNow) {
+    installMyWaveBatch(batch, batchId, replaceNow);
+    return;
+  }
+
+  // Не меняем текущую очередь при раннем запросе следующей партии.
+  m_pendingMyWaveTracks = batch;
+  m_pendingMyWaveBatchId = batchId.trimmed();
+  playPendingMyWaveBatch();
+}
+
+void PersonalController::installMyWaveBatch(const QList<Track> &tracks,
+                                            const QString &batchId, bool startPlayback) {
+  m_myWaveQueueActive = true;
   m_waitingForMoreMyWave = false;
-
-  QueueService *queue = m_playbackController->queueService();
-  queue->setSource(QCoreApplication::translate("YaMusic", "Моя волна"), "myWave");
-
-  if (!queue->hasNext()) {
-    return;
-  }
-
-  queue->next();
-  const Track nextTrack = queue->currentTrack();
-
-  if (nextTrack.id.isEmpty()) {
-    return;
-  }
-
-  m_currentMyWaveTrackId = nextTrack.id;
+  m_pendingMyWaveTracks.clear();
+  m_pendingMyWaveBatchId.clear();
+  m_currentMyWaveTrackId.clear();
   m_myWaveTrackStarted = false;
-  markMyWaveTrackPlayed(nextTrack.id);
-  m_playbackController->playTrack(nextTrack);
+  m_myWaveTrackBatches.clear();
+  const QString trimmedBatchId = batchId.trimmed();
+  for (const Track &track : tracks) {
+    if (!trimmedBatchId.isEmpty()) m_myWaveTrackBatches.insert(track.id, trimmedBatchId);
+  }
+
+  // Модель и очередь хранят только одну партию, независимо от её размера.
+  m_myWaveModel->setTracks(tracks);
+  QueueService *queue = m_playbackController->queueService();
+  queue->clear();
+  queue->addTracks(tracks);
+  queue->setSource(QCoreApplication::translate("YaMusic", "Моя волна"), "myWave");
+  emit statusChanged(QCoreApplication::translate("YaMusic", "Моя волна: %1 треков")
+                         .arg(m_myWaveModel->count()));
+
+  if (!startPlayback) return;
+  // addTracks учитывает shuffle: играем именно первый трек готовой очереди.
+  if (!queue->setCurrentIndex(0)) return;
+  const Track firstTrack = queue->currentTrack();
+  if (firstTrack.id.isEmpty()) return;
+  m_currentMyWaveTrackId = firstTrack.id;
+  markMyWaveTrackPlayed(firstTrack.id);
+  m_playbackController->playTrack(firstTrack);
+}
+
+void PersonalController::playPendingMyWaveBatch() {
+  if (!m_myWaveQueueActive || !m_waitingForMoreMyWave || m_pendingMyWaveTracks.isEmpty())
+    return;
+  // Копируем: installMyWaveBatch очищает отложенную партию.
+  const QList<Track> tracks = m_pendingMyWaveTracks;
+  const QString batchId = m_pendingMyWaveBatchId;
+  installMyWaveBatch(tracks, batchId, true);
 }
 
 void PersonalController::selectMyWaveTrack(int index) {
@@ -257,31 +225,6 @@ void PersonalController::startMyWaveQueue(int index) {
   m_myWaveTrackStarted = false;
 }
 
-void PersonalController::appendMyWaveTracksToQueue(const QList<Track> &tracks) {
-  QueueService *queue = m_playbackController->queueService();
-  const QList<Track> queuedTracks = queue->tracks();
-
-  // TODO(#503): на больших очередях линейный поиск дубликатов становится
-  // узким местом — перевести на QSet idшников.
-  for (const Track &track : tracks) {
-    if (track.id.isEmpty()) continue;
-    if (queue->count() >= kMaxQueueTracks) break;
-    bool exists = false;
-
-    for (const Track &queuedTrack : queuedTracks) {
-      if (queuedTrack.id == track.id) {
-        exists = true;
-        break;
-      }
-    }
-
-    if (exists) continue;
-    queue->addTrack(track);
-  }
-
-  queue->setSource(QCoreApplication::translate("YaMusic", "Моя волна"), "myWave");
-}
-
 void PersonalController::handleMyWavePlaybackFinished() {
   if (!m_myWaveQueueActive) {
     return;
@@ -304,18 +247,13 @@ void PersonalController::handleMyWavePlaybackFinished() {
     return;
   }
 
-  if (m_loadingMoreMyWave) {
-    return;
-  }
-
-  const Track lastTrack = m_myWaveModel->lastTrack();
-
-  if (lastTrack.id.isEmpty()) {
-    m_myWaveQueueActive = false;
-    return;
-  }
-
   m_waitingForMoreMyWave = true;
+  if (!m_pendingMyWaveTracks.isEmpty()) {
+    // playlistExhausted приходит внутри playbackFinished. Дадим обработчику
+    // feedback отправить завершение старого трека с прежним batchId.
+    QTimer::singleShot(0, this, [this]() { playPendingMyWaveBatch(); });
+    return;
+  }
   loadMoreMyWave();
 }
 
@@ -344,6 +282,9 @@ void PersonalController::reportMyWaveDislike(const QString &trackId, bool dislik
 }
 
 void PersonalController::deactivateMyWave() {
+  m_discardMyWaveReply = m_loadingMyWave || m_loadingMoreMyWave;
+  m_pendingMyWaveTracks.clear();
+  m_pendingMyWaveBatchId.clear();
   m_myWaveQueueActive = false;
   m_waitingForMoreMyWave = false;
   m_replaceMyWaveQueue = false;
@@ -382,7 +323,13 @@ void PersonalController::replaceMyWaveQueue(const QString &fromTrackId) {
     return;
   }
 
+  // Отложенная партия рассчитана до дизлайка и больше не подходит.
+  m_pendingMyWaveTracks.clear();
+  m_pendingMyWaveBatchId.clear();
   m_replaceMyWaveQueue = true;
+  m_discardMyWaveReply = false;
+  m_loadingMoreMyWave = true;
+  emit loadingMoreMyWaveChanged();
   m_waitingForMoreMyWave = true;
   emit statusChanged(QCoreApplication::translate("YaMusic", "Моя волна: обновление очереди..."));
   m_yandexPersonal->loadMoreMyWave(id);

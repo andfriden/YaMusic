@@ -105,6 +105,18 @@ AppController::AppController(YandexAuth *auth, AccountService *accountService, Q
   });
 
   m_statsController = new StatsController(this);
+  m_podcastsController = new PodcastsController(m_auth, this);
+  connect(m_podcastsController, &PodcastsController::albumRequested, this,
+          &AppController::loadAlbum);
+  connect(m_podcastsController, &PodcastsController::playlistRequested, this,
+          &AppController::selectPersonalPlaylist);
+  connect(m_podcastsController, &PodcastsController::statusChanged, this,
+          &AppController::statusChanged);
+  connect(m_podcastsController, &PodcastsController::playRequested, this,
+          [this](const QList<Track> &tracks, int index, const QString &title) {
+            m_personalController->deactivateMyWave();
+            m_playbackController->playFromSource(tracks, index, title, "podcast");
+          });
   m_importController = new PlaylistImportController(new PlaylistSource(this), m_searchService,
                                                     m_playlistService, this);
   connect(m_importController, &PlaylistImportController::statusChanged, this,
@@ -945,6 +957,10 @@ NetworkProxyController *AppController::networkProxyController() const {
 
 StatsController *AppController::statsController() const {
   return m_statsController;
+}
+
+PodcastsController *AppController::podcastsController() const {
+  return m_podcastsController;
 }
 
 PlaylistImportController *AppController::importController() const {
