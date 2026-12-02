@@ -580,37 +580,37 @@
         <translation>YaMusic</translation>
     </message>
     <message>
-        <location filename="../Main.qml" line="196"/>
+        <location filename="../Main.qml" line="242"/>
         <source>Скрыть окно</source>
         <translation>Hide window</translation>
     </message>
     <message>
-        <location filename="../Main.qml" line="196"/>
+        <location filename="../Main.qml" line="242"/>
         <source>Показать окно</source>
         <translation>Show window</translation>
     </message>
     <message>
-        <location filename="../Main.qml" line="205"/>
+        <location filename="../Main.qml" line="251"/>
         <source>Пауза</source>
         <translation>Pause</translation>
     </message>
     <message>
-        <location filename="../Main.qml" line="205"/>
+        <location filename="../Main.qml" line="251"/>
         <source>Воспроизвести</source>
         <translation>Play</translation>
     </message>
     <message>
-        <location filename="../Main.qml" line="216"/>
+        <location filename="../Main.qml" line="262"/>
         <source>Следующий трек</source>
         <translation>Next track</translation>
     </message>
     <message>
-        <location filename="../Main.qml" line="222"/>
+        <location filename="../Main.qml" line="268"/>
         <source>Предыдущий трек</source>
         <translation>Previous track</translation>
     </message>
     <message>
-        <location filename="../Main.qml" line="232"/>
+        <location filename="../Main.qml" line="278"/>
         <source>Выход</source>
         <translation>Quit</translation>
     </message>
@@ -1621,6 +1621,37 @@
     </message>
 </context>
 <context>
+    <name>TrayController</name>
+    <message>
+        <source>Скрыть окно</source>
+        <translation type="vanished">Hide window</translation>
+    </message>
+    <message>
+        <source>Показать окно</source>
+        <translation type="vanished">Show window</translation>
+    </message>
+    <message>
+        <source>Пауза</source>
+        <translation type="vanished">Pause</translation>
+    </message>
+    <message>
+        <source>Воспроизвести</source>
+        <translation type="vanished">Play</translation>
+    </message>
+    <message>
+        <source>Следующий трек</source>
+        <translation type="vanished">Next track</translation>
+    </message>
+    <message>
+        <source>Предыдущий трек</source>
+        <translation type="vanished">Previous track</translation>
+    </message>
+    <message>
+        <source>Выход</source>
+        <translation type="vanished">Quit</translation>
+    </message>
+</context>
+<context>
     <name>UpdateDialog</name>
     <message>
         <location filename="../qml/Components/UpdateDialog.qml" line="57"/>
@@ -1628,27 +1659,27 @@
         <translation>YaMusic update</translation>
     </message>
     <message>
-        <location filename="../qml/Components/UpdateDialog.qml" line="151"/>
+        <location filename="../qml/Components/UpdateDialog.qml" line="153"/>
         <source>Скачать и установить</source>
         <translation>Download and install</translation>
     </message>
     <message>
-        <location filename="../qml/Components/UpdateDialog.qml" line="163"/>
+        <location filename="../qml/Components/UpdateDialog.qml" line="166"/>
         <source>Перезапустить</source>
         <translation>Restart</translation>
     </message>
     <message>
-        <location filename="../qml/Components/UpdateDialog.qml" line="174"/>
+        <location filename="../qml/Components/UpdateDialog.qml" line="177"/>
         <source>Страница релиза</source>
         <translation>Release page</translation>
     </message>
     <message>
-        <location filename="../qml/Components/UpdateDialog.qml" line="186"/>
+        <location filename="../qml/Components/UpdateDialog.qml" line="190"/>
         <source>Пропустить версию</source>
         <translation>Skip this version</translation>
     </message>
     <message>
-        <location filename="../qml/Components/UpdateDialog.qml" line="199"/>
+        <location filename="../qml/Components/UpdateDialog.qml" line="204"/>
         <source>Позже</source>
         <translation>Later</translation>
     </message>
@@ -2489,8 +2520,16 @@
     </message>
     <message>
         <location filename="../src/Core/UpdateController.cpp" line="210"/>
+        <source>Установлена последняя версия, обновлений нет</source>
+        <translation>The latest version is installed, no updates available</translation>
+    </message>
+    <message>
+        <source>Обновлений нет</source>
+        <translation type="vanished">No updates available</translation>
+    </message>
+    <message>
         <source>Установлена последняя версия (%1)</source>
-        <translation>The latest version is installed (%1)</translation>
+        <translation type="vanished">The latest version is installed (%1)</translation>
     </message>
     <message>
         <location filename="../src/Core/UpdateController.cpp" line="222"/>
@@ -3386,37 +3425,6 @@
         <location filename="../src/Core/PodcastsController.cpp" line="256"/>
         <source>Этот выпуск недоступен для воспроизведения через Яндекс Музыку.</source>
         <translation>This episode is unavailable for playback through Yandex Music.</translation>
-    </message>
-</context>
-<context>
-    <name>TrayController</name>
-    <message>
-        <source>Скрыть окно</source>
-        <translation>Hide window</translation>
-    </message>
-    <message>
-        <source>Показать окно</source>
-        <translation>Show window</translation>
-    </message>
-    <message>
-        <source>Пауза</source>
-        <translation>Pause</translation>
-    </message>
-    <message>
-        <source>Воспроизвести</source>
-        <translation>Play</translation>
-    </message>
-    <message>
-        <source>Следующий трек</source>
-        <translation>Next track</translation>
-    </message>
-    <message>
-        <source>Предыдущий трек</source>
-        <translation>Previous track</translation>
-    </message>
-    <message>
-        <source>Выход</source>
-        <translation>Quit</translation>
     </message>
 </context>
 </TS>

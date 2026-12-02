@@ -64,8 +64,10 @@ Popup {
             Layout.fillWidth: true
 
             text: root.hasUpdates
-                ? "Установлена " + root.updates.currentVersion +
-                  " · доступна " + root.updates.latestVersion
+                ? root.updates.updateAvailable
+                    ? "Установлена " + root.updates.currentVersion +
+                      " · доступна " + root.updates.latestVersion
+                    : "Установлена " + root.updates.currentVersion
                 : ""
 
             color: AppTheme.textSecondary
@@ -149,7 +151,8 @@ Popup {
 
             Button {
                 text: qsTr("Скачать и установить")
-                visible: root.hasUpdates && root.updates.canInstall &&
+                visible: root.hasUpdates && root.updates.updateAvailable &&
+                    root.updates.canInstall &&
                     !root.updates.installing && !root.updates.readyToRestart
 
                 onClicked: {
@@ -172,6 +175,7 @@ Popup {
 
             Button {
                 text: qsTr("Страница релиза")
+                visible: root.hasUpdates && root.updates.updateAvailable
 
                 onClicked: {
                     if (root.hasUpdates) {
@@ -184,7 +188,8 @@ Popup {
 
             Button {
                 text: qsTr("Пропустить версию")
-                visible: root.hasUpdates && !root.updates.installing
+                visible: root.hasUpdates && root.updates.updateAvailable &&
+                    !root.updates.installing
 
                 onClicked: {
                     if (root.hasUpdates) {

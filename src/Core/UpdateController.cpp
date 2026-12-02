@@ -207,7 +207,7 @@ void UpdateController::handleUpToDate() {
   m_updateAvailable = false;
 
   if (m_manualCheck) {
-    setStatus(QCoreApplication::translate("YaMusic", "Установлена последняя версия (%1)").arg(m_checker->currentVersion()));
+    setStatus(QCoreApplication::translate("YaMusic", "Установлена последняя версия, обновлений нет"));
   } else {
     setStatus({});
   }
