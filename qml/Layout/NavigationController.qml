@@ -37,6 +37,18 @@ Item {
             root.openPlaylistPage()
         }
 
+        function onEntitiesPageRequested() {
+            root.openEntitiesPage()
+        }
+
+        function onHistoryPageRequested() {
+            root.openHistoryPage()
+        }
+
+        function onLikesPageRequested() {
+            root.selectSection("liked")
+        }
+
         function onSearchPageRequested(query) {
             root.selectSection("search")
         }
@@ -127,6 +139,32 @@ Item {
         root.requestPageLoad()
     }
 
+    function openEntitiesPage() {
+        root.navigationStack = root.navigationStack.concat([{
+            type: root.currentPageType,
+            section: root.currentSection,
+            id: root.currentDetailId
+        }])
+
+        root.currentPageType = "entities"
+        root.currentDetailId = "entities"
+
+        root.requestPageLoad()
+    }
+
+    function openHistoryPage() {
+        root.navigationStack = root.navigationStack.concat([{
+            type: root.currentPageType,
+            section: root.currentSection,
+            id: root.currentDetailId
+        }])
+
+        root.currentPageType = "history"
+        root.currentDetailId = "history"
+
+        root.requestPageLoad()
+    }
+
     function openGenrePage(genreId, title, image, color) {
         root.pushPage("genre", genreId, {
             title: title || "",
@@ -183,6 +221,10 @@ Item {
                 return "../Pages/AlbumPage.qml"
             case "playlist":
                 return "../Pages/PlaylistPage.qml"
+            case "entities":
+                return "../Pages/EntitiesPage.qml"
+            case "history":
+                return "../Pages/HistoryPage.qml"
             case "genre":
                 return "../Pages/GenrePage.qml"
             case "station":

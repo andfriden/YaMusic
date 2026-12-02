@@ -10,6 +10,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkRequest>
+#include <QRandomGenerator>
 #include <QUrl>
 #include <QUrlQuery>
 #include <QUuid>
@@ -17,6 +18,8 @@
 namespace {
 constexpr auto YandexApiBaseUrl = "https://api.music.yandex.net";
 }
+
+bool YandexClient::s_lessAiEnabled = false;
 
 // TODO(YM-2241): вынести общий разбор ответа (сетевая ошибка + JSON) в один колбэк.
 YandexClient::YandexClient(QObject *parent) : QObject(parent) {}
@@ -27,6 +30,14 @@ void YandexClient::setToken(const QString &token) {
 
 bool YandexClient::hasToken() const {
   return !m_token.isEmpty();
+}
+
+void YandexClient::setLessAiEnabled(bool enabled) {
+  s_lessAiEnabled = enabled;
+}
+
+bool YandexClient::lessAiEnabled() {
+  return s_lessAiEnabled;
 }
 
 QNetworkRequest YandexClient::createRequest(
@@ -62,6 +73,12 @@ QNetworkRequest YandexClient::createRequest(
       "X-Yandex-Music-Client",
       "YandexMusicAndroid/24023621");
 
+  if (s_lessAiEnabled && path.startsWith(QLatin1String("/rotor/"))) {
+    request.setRawHeader(
+        "X-Yandex-Music-AI-Content-Rate",
+        "reduced");
+  }
+
   return request;
 }
 
@@ -82,10 +99,31 @@ QNetworkReply *YandexClient::post(
           QJsonDocument::Compact));
 }
 
+QNetworkReply *YandexClient::put(
+    const QString &path,
+    const QJsonObject &body) {
+  const QJsonDocument document(body);
+
+  return m_networkManager.put(
+      createRequest(path),
+      document.toJson(
+          QJsonDocument::Compact));
+}
+
+QNetworkReply *YandexClient::sendJsonRequest(
+    const QByteArray &verb,
+    const QString &path,
+    const QJsonObject &body) {
+  return m_networkManager.sendCustomRequest(
+      createRequest(path),
+      verb,
+      QJsonDocument(body).toJson(
+          QJsonDocument::Compact));
+}
+
 QNetworkReply *YandexClient::postForm(
     const QString &path,
-    const QUrlQuery &body) {
-  QNetworkRequest request =
+    const QUrlQuery &body) {  QNetworkRequest request =
       createRequest(path);
 
   request.setHeader(
@@ -151,6 +189,50 @@ void YandexClient::getAccountStatus() {
 
         emit accountReceived(account);
 
+        reply->deleteLater();
+      });
+}
+
+void YandexClient::loadExperiments() {
+  QNetworkReply *reply =
+      get("/account/experiments/details");
+
+  connect(
+      reply,
+      &QNetworkReply::finished,
+      this,
+      [this, reply]() {
+        const QByteArray data =
+            reply->readAll();
+
+        if (reply->error() !=
+            QNetworkReply::NoError) {
+          reply->deleteLater();
+          return;
+        }
+
+        const QJsonDocument document =
+            QJsonDocument::fromJson(data);
+
+        QStringList enabled;
+
+        if (document.isObject()) {
+          const QJsonObject object =
+              document.object();
+
+          for (auto it = object.begin();
+               it != object.end(); ++it) {
+            const QJsonObject experiment =
+                it.value().toObject();
+
+            if (experiment.value("group").toString() ==
+                QLatin1String("on")) {
+              enabled.append(it.key());
+            }
+          }
+        }
+
+        emit experimentsReceived(enabled);
         reply->deleteLater();
       });
 }
@@ -266,7 +348,9 @@ void YandexClient::searchSuggest(
       trimmed);
 
   const QString path =
-      "/search/suggest?" +
+      (m_suggestLegacyFallback
+           ? QStringLiteral("/search/suggest?")
+           : QStringLiteral("/search/suggestions/q2v?")) +
       queryParameters.toString(
           QUrl::FullyEncoded);
 
@@ -275,11 +359,13 @@ void YandexClient::searchSuggest(
 
   m_suggestReply = reply;
 
+  const bool legacy = m_suggestLegacyFallback;
+
   connect(
       reply,
       &QNetworkReply::finished,
       this,
-      [this, reply, trimmed]() {
+      [this, reply, trimmed, legacy]() {
         if (reply != m_suggestReply) {
           reply->deleteLater();
           return;
@@ -316,13 +402,7 @@ void YandexClient::searchSuggest(
         const QJsonObject object =
             document.object();
 
-        QString best =
-            object.value("best")
-                .toObject()
-                .value("text")
-                .toString()
-                .trimmed();
-
+        QString best;
         QStringList suggestions;
 
         auto appendUnique = [&suggestions, &trimmed](const QString &text) {
@@ -343,17 +423,45 @@ void YandexClient::searchSuggest(
           suggestions.append(value);
         };
 
-        appendUnique(best);
+        if (legacy) {
+          best = object.value("best")
+                     .toObject()
+                     .value("text")
+                     .toString()
+                     .trimmed();
 
-        const QJsonArray array =
-            object.value("suggestions").toArray();
+          appendUnique(best);
 
-        for (const QJsonValue &value : array) {
-          const QString text = value.isString()
-              ? value.toString()
-              : value.toObject().value("text").toString();
+          const QJsonArray array =
+              object.value("suggestions").toArray();
 
-          appendUnique(text);
+          for (const QJsonValue &value : array) {
+            const QString text = value.isString()
+                ? value.toString()
+                : value.toObject().value("text").toString();
+
+            appendUnique(text);
+          }
+        } else {
+          // q2v: items[].query — так же, как в официальном клиенте.
+          const QJsonArray items =
+              object.value("items").toArray();
+
+          for (const QJsonValue &value : items) {
+            const QString text = value.isObject()
+                ? value.toObject().value("query").toString()
+                : value.toString();
+
+            appendUnique(text);
+          }
+
+          // Пустой ответ — переключаемся на старый /search/suggest.
+          if (items.isEmpty()) {
+            m_suggestLegacyFallback = true;
+            reply->deleteLater();
+            searchSuggest(trimmed);
+            return;
+          }
         }
 
         while (suggestions.size() > 10) {
@@ -481,89 +589,87 @@ void YandexClient::getTracks(
       });
 }
 
-void YandexClient::reportPlayback(
-    const QString &trackId,
-    const QString &albumId,
-    const QString &uid,
-    int trackLengthSeconds,
-    int playedSeconds,
-    int endPositionSeconds) {
-  if (trackId.trimmed().isEmpty() ||
-      uid.trimmed().isEmpty()) {
+void YandexClient::reportPlays(const PlayReport &report) {
+  const QString trackId = report.trackId.trimmed();
+  const QString uid = report.uid.trimmed();
+
+  if (trackId.isEmpty() || uid.isEmpty()) {
     return;
   }
 
-  /*
-   * Yandex requires playId for /play-audio.
-   *
-   * It identifies this particular playback event.
-   * The current PlaybackController sends one report
-   * per track after the listening threshold is reached,
-   * so generating it here is sufficient.
-   */
-  const QString playId =
-      QUuid::createUuid()
-          .toString(QUuid::WithoutBraces);
-
-  QUrlQuery body;
-
-  body.addQueryItem(
-      "track-id",
-      trackId.trimmed());
-
-  body.addQueryItem(
-      "album-id",
-      albumId.trimmed());
-
-  body.addQueryItem(
-      "uid",
-      uid.trimmed());
-
-  body.addQueryItem(
-      "from",
-      "web-home_playlist-of-the-day-default");
-
-  body.addQueryItem(
-      "from-cache",
-      "false");
-
-  body.addQueryItem(
-      "play-id",
-      playId);
-
-  body.addQueryItem(
-      "playlist-id",
-      "");
-
+  // Время в формате официального клиента: милисекунды и Z.
   const QString now =
-      QDateTime::currentDateTimeUtc()
-          .toString(Qt::ISODateWithMs);
+      QDateTime::currentDateTimeUtc().toString(
+          QStringLiteral("yyyy-MM-dd'T'HH:mm:ss.zzz'Z'"));
+  const QString startTimestamp =
+      report.startTimestamp.isEmpty() ? now : report.startTimestamp;
+  const QString addTime =
+      report.addTracksToPlayerTime.isEmpty()
+          ? QStringLiteral("%1-%2")
+                .arg(QRandomGenerator::global()->bounded(100000000),
+                     10, 10, QLatin1Char('0'))
+                .arg(QDateTime::currentSecsSinceEpoch())
+          : report.addTracksToPlayerTime;
 
-  body.addQueryItem(
-      "timestamp",
-      now);
+  QJsonObject play;
+  play.insert(QStringLiteral("playId"),
+              QUuid::createUuid().toString(QUuid::WithoutBraces));
+  play.insert(QStringLiteral("from"), report.from);
+  play.insert(QStringLiteral("totalPlayedSeconds"), report.totalPlayedSeconds);
+  play.insert(QStringLiteral("endPositionSeconds"), report.endPositionSeconds);
+  play.insert(QStringLiteral("trackLengthSeconds"), report.trackLengthSeconds);
+  play.insert(QStringLiteral("timestamp"), now);
+  play.insert(QStringLiteral("startTimestamp"), startTimestamp);
+  play.insert(QStringLiteral("context"), report.context);
+  play.insert(QStringLiteral("addTracksToPlayerTime"), addTime);
+  play.insert(QStringLiteral("fromCache"), false);
+  play.insert(QStringLiteral("isRestored"), false);
+  play.insert(QStringLiteral("audioAuto"), QStringLiteral("none"));
+  play.insert(QStringLiteral("audioOutputName"), QStringLiteral("Динамик"));
+  play.insert(QStringLiteral("audioOutputType"), QStringLiteral("Speaker"));
+  play.insert(QStringLiteral("trackId"), trackId);
+  play.insert(QStringLiteral("seek"), report.seek);
+  play.insert(QStringLiteral("pause"), false);
+  play.insert(QStringLiteral("maxPlayerStage"), QStringLiteral("play"));
+  play.insert(QStringLiteral("isRepeated"), report.repeated);
+  play.insert(QStringLiteral("changeReason"), report.changeReason);
+  play.insert(QStringLiteral("isLivePlayableIndex"),
+              report.context == QLatin1String("radio"));
 
-  body.addQueryItem(
-      "client-now",
-      now);
+  if (!report.contextItem.trimmed().isEmpty()) {
+    play.insert(QStringLiteral("contextItem"), report.contextItem.trimmed());
+  }
 
-  body.addQueryItem(
-      "track-length-seconds",
-      QString::number(
-          qMax(0, trackLengthSeconds)));
+  if (!report.albumId.trimmed().isEmpty()) {
+    play.insert(QStringLiteral("albumId"), report.albumId.trimmed());
+  }
 
-  body.addQueryItem(
-      "total-played-seconds",
-      QString::number(
-          qMax(0, playedSeconds)));
+  if (!report.playlistId.trimmed().isEmpty()) {
+    play.insert(QStringLiteral("playlistId"), report.playlistId.trimmed());
+  }
 
-  body.addQueryItem(
-      "end-position-seconds",
-      QString::number(
-          qMax(0, endPositionSeconds)));
+  if (report.context == QLatin1String("radio")) {
+    if (!report.radioSessionId.trimmed().isEmpty()) {
+      play.insert(QStringLiteral("radioSessionId"), report.radioSessionId.trimmed());
+    }
+    if (!report.batchId.trimmed().isEmpty()) {
+      play.insert(QStringLiteral("batchId"), report.batchId.trimmed());
+    }
+    play.insert(QStringLiteral("isFromAutoflow"), false);
+    play.insert(QStringLiteral("isFromPumpkin"), false);
+  }
 
-  QNetworkReply *reply =
-      postForm("/play-audio", body);
+  const QJsonObject body{
+      {QStringLiteral("plays"), QJsonArray{play}}};
+
+  QNetworkRequest request = createRequest(
+      QStringLiteral("/plays?clientNow=%1")
+          .arg(QString::fromLatin1(QUrl::toPercentEncoding(now))));
+  request.setRawHeader("X-Yandex-Music-Multi-Auth-User-Id", uid.toUtf8());
+
+  QNetworkReply *reply = rawPost(
+      request,
+      QJsonDocument(body).toJson(QJsonDocument::Compact));
 
   if (reply == nullptr) {
     emit playbackReported(false);

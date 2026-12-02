@@ -8,6 +8,7 @@
 #include "../Yandex/Catalog/SearchPlaylistsModel.h"
 #include "../Yandex/Catalog/SimilarTracksModel.h"
 #include "../Yandex/Personal/NewPlaylistsService.h"
+#include "../Yandex/Personal/PinsService.h"
 #include "../Ynison/YnisonClient.h"
 #include "../Import/PlaylistImportController.h"
 #include "../Ynison/YnisonReporter.h"
@@ -165,6 +166,26 @@ class AppController : public QObject {
   // Автоматически пропускать треки ИИ-артистов.
   Q_PROPERTY(bool skipAiTracks READ skipAiTracks WRITE setSkipAiTracks NOTIFY
                  skipAiTracksChanged)
+
+  // «Меньше ИИ»: сервер получает заголовок
+  // X-Yandex-Music-AI-Content-Rate: reduced на запросы ротора.
+  Q_PROPERTY(bool lessAi READ lessAi WRITE setLessAi NOTIFY lessAiChanged)
+
+  // Включённые эксперименты аккаунта (имена с группой "on").
+  Q_PROPERTY(QStringList serverExperiments READ serverExperiments NOTIFY
+                 serverExperimentsChanged)
+
+  // Закреплённое в сайдбаре: [{title, subtitle, coverUri, target, round}].
+  Q_PROPERTY(QVariantList pins READ pins NOTIFY pinsChanged)
+
+  // «Смотреть всё» у блока лендинга: карточки и заголовок страницы.
+  Q_PROPERTY(QVariantList entities READ entities NOTIFY entitiesChanged)
+  Q_PROPERTY(QString entitiesTitle READ entitiesTitle NOTIFY entitiesTitleChanged)
+  Q_PROPERTY(bool entitiesLoading READ entitiesLoading NOTIFY entitiesChanged)
+
+  // Вкладки лендинга: «Для вас / Тренды».
+  Q_PROPERTY(QStringList landingTabs READ landingTabs NOTIFY landingTabsChanged)
+  Q_PROPERTY(int landingTabIndex READ landingTabIndex NOTIFY landingTabsChanged)
 
   // Язык интерфейса: ru или en. Применяется при следующем запуске.
   Q_PROPERTY(QString uiLanguage READ uiLanguage WRITE setUiLanguage NOTIFY uiLanguageChanged)
@@ -355,6 +376,29 @@ public:
   bool skipAiTracks() const;
   void setSkipAiTracks(bool enabled);
 
+  bool lessAi() const;
+  void setLessAi(bool enabled);
+  QStringList serverExperiments() const;
+
+  QVariantList pins() const;
+  Q_INVOKABLE void loadPins();
+  Q_INVOKABLE void openPin(const QString &target);
+  Q_INVOKABLE void setPinned(const QString &target, bool pinned);
+
+  QVariantList entities() const;
+  QString entitiesTitle() const;
+  bool entitiesLoading() const;
+  Q_INVOKABLE void openViewAll(const QString &target, const QString &title);
+  Q_INVOKABLE void openEntity(int index);
+
+  // Тестовая страница истории прослушиваний и переход к лайкам.
+  Q_INVOKABLE void openHistoryPage();
+  Q_INVOKABLE void openLikesPage();
+
+  QStringList landingTabs() const;
+  int landingTabIndex() const;
+  Q_INVOKABLE void selectLandingTab(int index);
+
   QString currentPlaylistTitle() const;
   QString currentPlaylistCoverUri() const;
   int currentPlaylistTrackCount() const;
@@ -439,6 +483,15 @@ signals:
   void closeToTrayChanged();
   void autoDislikeAiTracksChanged();
   void skipAiTracksChanged();
+  void lessAiChanged();
+  void serverExperimentsChanged();
+  void pinsChanged();
+  void entitiesChanged();
+  void entitiesTitleChanged();
+  void entitiesPageRequested();
+  void historyPageRequested();
+  void likesPageRequested();
+  void landingTabsChanged();
 
   void positionChanged();
   void durationChanged();
@@ -530,5 +583,12 @@ private:
   bool m_hideAiTracks = false;
   bool m_autoDislikeAiTracks = false;
   bool m_skipAiTracks = false;
+  bool m_lessAi = false;
+  QStringList m_serverExperiments;
+  PinsService *m_pinsService = nullptr;
+  QVariantList m_pins;
+  QVariantList m_entities;
+  QString m_entitiesTitle;
+  bool m_entitiesLoading = false;
   int m_aiSkipStreak = 0;
 };

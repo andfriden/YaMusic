@@ -35,22 +35,34 @@ QString QueueService::sourceType() const {
   return m_sourceType;
 }
 
-void QueueService::setSource(const QString &title, const QString &type) {
+QString QueueService::sourceId() const {
+  return m_sourceId;
+}
+
+void QueueService::setSource(const QString &title, const QString &type,
+                             const QString &id) {
   const QString trimmedTitle = title.trimmed();
   const QString trimmedType = type.trimmed();
+  const QString trimmedId = id.trimmed();
 
-  if (m_sourceTitle == trimmedTitle && m_sourceType == trimmedType) return;
+  if (m_sourceTitle == trimmedTitle && m_sourceType == trimmedType &&
+      m_sourceId == trimmedId)
+    return;
 
   m_sourceTitle = trimmedTitle;
   m_sourceType = trimmedType;
+  m_sourceId = trimmedId;
   emit queueChanged();
 }
 
 void QueueService::clearSource() {
-  if (m_sourceTitle.isEmpty() && m_sourceType.isEmpty()) return;
+  if (m_sourceTitle.isEmpty() && m_sourceType.isEmpty() &&
+      m_sourceId.isEmpty())
+    return;
 
   m_sourceTitle.clear();
   m_sourceType.clear();
+  m_sourceId.clear();
   emit queueChanged();
 }
 

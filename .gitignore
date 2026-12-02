@@ -89,3 +89,6 @@ cmake-build-*/
 /.tools/
 /build/appdir/
 *.AppImage
+
+# Локальные артефакты инструментов
+/.gigatool/

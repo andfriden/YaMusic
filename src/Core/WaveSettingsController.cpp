@@ -1,6 +1,7 @@
 #include "WaveSettingsController.h"
 #include <QCoreApplication>
 
+#include <QJsonArray>
 #include <QSettings>
 #include <QVariantMap>
 
@@ -93,7 +94,12 @@ QString WaveSettingsController::language() const {
 }
 
 void WaveSettingsController::setLanguage(const QString &language) {
-  setOption(m_language, language, kLanguages, kLanguageKey);
+  QStringList allowed = kLanguages;
+  if (!m_serverLanguage.isEmpty()) {
+    allowed.clear();
+    for (const ServerOption &option : m_serverLanguage) allowed.append(option.value);
+  }
+  setOption(m_language, language, allowed, kLanguageKey);
 }
 
 QString WaveSettingsController::diversity() const {
@@ -101,7 +107,12 @@ QString WaveSettingsController::diversity() const {
 }
 
 void WaveSettingsController::setDiversity(const QString &diversity) {
-  setOption(m_diversity, diversity, kDiversities, kDiversityKey);
+  QStringList allowed = kDiversities;
+  if (!m_serverDiversity.isEmpty()) {
+    allowed.clear();
+    for (const ServerOption &option : m_serverDiversity) allowed.append(option.value);
+  }
+  setOption(m_diversity, diversity, allowed, kDiversityKey);
 }
 
 QString WaveSettingsController::moodEnergy() const {
@@ -109,19 +120,192 @@ QString WaveSettingsController::moodEnergy() const {
 }
 
 void WaveSettingsController::setMoodEnergy(const QString &moodEnergy) {
-  setOption(m_moodEnergy, moodEnergy, kMoodEnergies, kMoodEnergyKey);
+  QStringList allowed = kMoodEnergies;
+  if (!m_serverMoodEnergy.isEmpty()) {
+    allowed.clear();
+    for (const ServerOption &option : m_serverMoodEnergy) allowed.append(option.value);
+  }
+  setOption(m_moodEnergy, moodEnergy, allowed, kMoodEnergyKey);
 }
 
 QVariantList WaveSettingsController::languageOptions() const {
+  if (!m_serverLanguage.isEmpty()) {
+    QVariantList out;
+    for (const ServerOption &option : m_serverLanguage)
+      out.append(::option(option.value, option.name));
+    return out;
+  }
   return ::languageOptions();
 }
 
 QVariantList WaveSettingsController::diversityOptions() const {
+  if (!m_serverDiversity.isEmpty()) {
+    QVariantList out;
+    for (const ServerOption &option : m_serverDiversity)
+      out.append(::option(option.value, option.name));
+    return out;
+  }
   return ::diversityOptions();
 }
 
 QVariantList WaveSettingsController::moodEnergyOptions() const {
+  if (!m_serverMoodEnergy.isEmpty()) {
+    QVariantList out;
+    for (const ServerOption &option : m_serverMoodEnergy)
+      out.append(::option(option.value, option.name));
+    return out;
+  }
   return ::moodEnergyOptions();
+}
+
+QString WaveSettingsController::valueFromSeed(const QString &seed) {
+  const int equals = seed.lastIndexOf(QLatin1Char('='));
+  if (equals >= 0) return seed.mid(equals + 1);
+  const int colon = seed.lastIndexOf(QLatin1Char(':'));
+  if (colon >= 0) return seed.mid(colon + 1);
+  return seed;
+}
+
+QString WaveSettingsController::seedFor(const QVector<ServerOption> &options,
+                                        const QString &value) {
+  for (const ServerOption &option : options) {
+    if (option.value == value) return option.seed;
+  }
+  return {};
+}
+
+void WaveSettingsController::selectOption(QString &field,
+                                          const QVector<ServerOption> &options,
+                                          const QString &stored) {
+  if (options.isEmpty()) return;
+
+  for (const ServerOption &option : options) {
+    if (option.value == stored) {
+      field = option.value;
+      return;
+    }
+  }
+
+  // Нейтральный вариант: «любой / любое / по умолчанию».
+  for (const ServerOption &option : options) {
+    if (option.value == QLatin1String("any") || option.value == QLatin1String("all") ||
+        option.value == QLatin1String("default")) {
+      field = option.value;
+      return;
+    }
+  }
+
+  field = options.first().value;
+}
+
+void WaveSettingsController::applyServerSettings(const QJsonObject &json) {
+  const QJsonObject restrictions = json.value(QStringLiteral("settingRestrictions")).toObject();
+
+  auto readGroup = [](const QJsonObject &group, QVector<ServerOption> &out) {
+    out.clear();
+    const QJsonArray values = group.value(QStringLiteral("possibleValues")).toArray();
+    for (const QJsonValue &value : values) {
+      const QJsonObject object = value.toObject();
+      const QString seed = object.value(QStringLiteral("serializedSeed")).toString();
+      if (seed.isEmpty()) continue;
+      ServerOption option;
+      option.seed = seed;
+      option.value = valueFromSeed(seed);
+      option.name = object.value(QStringLiteral("name")).toString(option.value);
+      out.append(option);
+    }
+  };
+
+  readGroup(restrictions.value(QStringLiteral("language")).toObject(), m_serverLanguage);
+  readGroup(restrictions.value(QStringLiteral("diversity")).toObject(), m_serverDiversity);
+  readGroup(restrictions.value(QStringLiteral("moodEnergy")).toObject(), m_serverMoodEnergy);
+
+  m_serverActivity.clear();
+  const QJsonArray blocks = json.value(QStringLiteral("blocks")).toArray();
+  for (const QJsonValue &value : blocks) {
+    const QJsonObject block = value.toObject();
+    if (block.value(QStringLiteral("type")).toString() != QLatin1String("contexts")) continue;
+
+    const QJsonArray items = block.value(QStringLiteral("items")).toArray();
+    for (const QJsonValue &itemValue : items) {
+      const QJsonObject item = itemValue.toObject();
+      const QJsonObject id = item.value(QStringLiteral("id")).toObject();
+      const QString type = id.value(QStringLiteral("type")).toString();
+      const QString tag = id.value(QStringLiteral("tag")).toString();
+      if (type.isEmpty() || tag.isEmpty()) continue;
+
+      ServerOption option;
+      option.seed = type + QLatin1Char(':') + tag;
+      option.value = option.seed;
+      option.name = item.value(QStringLiteral("name")).toString(option.seed);
+      m_serverActivity.append(option);
+    }
+  }
+
+  m_serverReady = !m_serverLanguage.isEmpty() || !m_serverDiversity.isEmpty() ||
+                  !m_serverMoodEnergy.isEmpty();
+  if (!m_serverReady) return;
+
+  QSettings settings;
+  selectOption(m_language, m_serverLanguage, settings.value(kLanguageKey).toString());
+  selectOption(m_diversity, m_serverDiversity, settings.value(kDiversityKey).toString());
+  selectOption(m_moodEnergy, m_serverMoodEnergy, settings.value(kMoodEnergyKey).toString());
+}
+
+void WaveSettingsController::applyLastWave(const QJsonObject &json) {
+  const QJsonArray seeds = json.value(QStringLiteral("seeds")).toArray();
+
+  for (const QJsonValue &value : seeds) {
+    const QString seed = value.toString();
+    if (seed.isEmpty()) continue;
+
+    auto matches = [&seed](const QVector<ServerOption> &options) {
+      for (const ServerOption &option : options) {
+        if (option.seed == seed) return true;
+      }
+      return false;
+    };
+    auto apply = [&seed](const QVector<ServerOption> &options, QString &field) {
+      for (const ServerOption &option : options) {
+        if (option.seed == seed) {
+          field = option.value;
+          return true;
+        }
+      }
+      return false;
+    };
+
+    if (apply(m_serverLanguage, m_language)) continue;
+    if (apply(m_serverDiversity, m_diversity)) continue;
+    if (apply(m_serverMoodEnergy, m_moodEnergy)) continue;
+    if (matches(m_serverActivity)) m_activity = seed;
+  }
+
+  QSettings settings;
+  settings.setValue(kLanguageKey, m_language);
+  settings.setValue(kDiversityKey, m_diversity);
+  settings.setValue(kMoodEnergyKey, m_moodEnergy);
+}
+
+bool WaveSettingsController::hasServerSettings() const {
+  return m_serverReady;
+}
+
+QStringList WaveSettingsController::seeds() const {
+  QStringList out;
+
+  const QString languageSeed = seedFor(m_serverLanguage, m_language);
+  if (!languageSeed.isEmpty()) out.append(languageSeed);
+
+  const QString diversitySeed = seedFor(m_serverDiversity, m_diversity);
+  if (!diversitySeed.isEmpty()) out.append(diversitySeed);
+
+  const QString moodSeed = seedFor(m_serverMoodEnergy, m_moodEnergy);
+  if (!moodSeed.isEmpty()) out.append(moodSeed);
+
+  if (!m_activity.isEmpty()) out.append(m_activity);
+
+  return out;
 }
 
 QJsonObject WaveSettingsController::toJson() const {

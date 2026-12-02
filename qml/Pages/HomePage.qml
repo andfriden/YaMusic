@@ -47,6 +47,12 @@ Item {
     readonly property int cardWidth: 150
     readonly property int cardSpacing: 18
 
+    // 0 — «Для вас», 1 и дальше — остальные вкладки лендинга.
+    readonly property int landingTab:
+        root.controller !== null && root.controller !== undefined
+            ? Number(root.controller.landingTabIndex || 0)
+            : 0
+
     Component.onCompleted: {
         if (root.controller !== null && root.controller !== undefined) {
             // «Мою волну» не трогаем: она загружается своей страницей,
@@ -177,10 +183,67 @@ Item {
             }
         }
 
+        // ---- Вкладки лендинга ----
+        Row {
+            width: content.width
+            height: 34
+            spacing: 8
+
+            visible: root.controller !== null && root.controller !== undefined &&
+                     root.controller.landingTabs !== undefined &&
+                     root.controller.landingTabs.length > 1
+
+            Repeater {
+                model: root.controller ? root.controller.landingTabs : []
+
+                delegate: Rectangle {
+                    id: tabButton
+
+                    required property var modelData
+                    required property int index
+
+                    readonly property bool active:
+                        root.landingTab === index
+
+                    width: tabLabel.implicitWidth + 28
+                    height: 32
+                    radius: 8
+
+                    color: tabButton.active
+                        ? AppTheme.panelActive
+                        : tabMouse.containsMouse ? AppTheme.panelHover : AppTheme.panel
+
+                    border.width: 1
+                    border.color: AppTheme.borderSubtle
+
+                    Text {
+                        id: tabLabel
+
+                        anchors.centerIn: parent
+                        text: tabButton.modelData
+                        color: tabButton.active ? AppTheme.textPrimary : AppTheme.textSecondary
+                        font.pixelSize: 13
+                    }
+
+                    MouseArea {
+                        id: tabMouse
+
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+
+                        onClicked: {
+                            if (root.controller) root.controller.selectLandingTab(tabButton.index)
+                        }
+                    }
+                }
+            }
+        }
+
         // ---- Новое для тебя ----
         SectionCardGrid {
             width: content.width
-            visible: root.picks.length > 0
+            visible: root.landingTab === 0 && root.picks.length > 0
             title: qsTr("Новое для тебя")
             model: root.picks
             cardWidth: root.cardWidth
@@ -199,7 +262,7 @@ Item {
         // ---- Волны по настроению ----
         SectionCardGrid {
             width: content.width
-            visible: root.waves.length > 0
+            visible: root.landingTab === 0 && root.waves.length > 0
             title: qsTr("Волны по настроению")
             model: root.waves
             cardWidth: root.cardWidth

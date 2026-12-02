@@ -3,6 +3,8 @@
 #include "../Player/PlayerService.h"
 #include "../Yandex/Catalog/TrackService.h"
 
+#include <QVariantMap>
+
 LyricsController::LyricsController(TrackService *trackService,
                                    PlaybackController *playbackController,
                                    PlayerService *playerService, QObject *parent)
@@ -29,6 +31,51 @@ LyricsController::LyricsController(TrackService *trackService,
 
   connect(m_playerService, &PlayerService::positionChanged, this,
           [this]() { updateCurrentLyricLine(); });
+
+  connect(m_trackService, &TrackService::trackAboutReceived, this,
+          [this](const QString &, const QList<QPair<QString, QString>> &credits,
+                 const QString &description, const QString &albumTitle) {
+            m_trackDescription = description;
+            if (!albumTitle.isEmpty()) {
+              if (!m_trackDescription.isEmpty()) m_trackDescription += QStringLiteral("\n\n");
+              m_trackDescription += albumTitle;
+            }
+
+            m_trackCredits.clear();
+            for (const QPair<QString, QString> &pair : credits) {
+              QVariantMap item;
+              item.insert(QStringLiteral("role"), pair.first);
+              item.insert(QStringLiteral("value"), pair.second);
+              m_trackCredits.append(item);
+            }
+
+            m_trackAboutLoading = false;
+            emit trackAboutChanged();
+          });
+}
+
+void LyricsController::loadTrackAbout(const QString &trackId, const QString &albumId) {
+  const QString id = trackId.trimmed();
+  if (id.isEmpty()) return;
+
+  m_trackDescription.clear();
+  m_trackCredits.clear();
+  m_trackAboutLoading = true;
+  emit trackAboutChanged();
+
+  m_trackService->loadTrackAbout(id, albumId);
+}
+
+QString LyricsController::trackDescription() const {
+  return m_trackDescription;
+}
+
+QVariantList LyricsController::trackCredits() const {
+  return m_trackCredits;
+}
+
+bool LyricsController::trackAboutLoading() const {
+  return m_trackAboutLoading;
 }
 
 void LyricsController::loadLyrics() {

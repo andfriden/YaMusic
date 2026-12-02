@@ -271,6 +271,7 @@ set(
         src/Yandex/Personal/NewPlaylistsService.cpp
         src/Yandex/Personal/PersonalLanding.cpp
         src/Yandex/Personal/PersonalPlaylistsModel.cpp
+        src/Yandex/Personal/PinsService.cpp
         src/Yandex/Personal/PlaylistModel.cpp
         src/Yandex/Personal/PlaylistLink.cpp
         src/Yandex/Personal/PlaylistService.cpp
@@ -490,6 +491,8 @@ set(
         "${YAMUSIC_QML_ROOT}/Pages/PodcastsPage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/LoginPage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/StatisticsPage.qml"
+        "${YAMUSIC_QML_ROOT}/Pages/EntitiesPage.qml"
+        "${YAMUSIC_QML_ROOT}/Pages/HistoryPage.qml"
 
         # Home
         "${YAMUSIC_QML_ROOT}/Home/PersonalPlaylistsSection.qml"

@@ -19,6 +19,9 @@ ArtistController::ArtistController(ArtistService *artistService, AlbumService *a
             m_loading = false;
             m_artistId = artist.id;
             m_artistName = artist.name;
+            m_familiarTracks = 0;
+            m_familiarAlbums = 0;
+            emit familiarChanged();
 
             m_artistCoverUri = artist.coverUri;
 
@@ -85,6 +88,14 @@ ArtistController::ArtistController(ArtistService *artistService, AlbumService *a
                 applyAlbumFilter();
               }
             }
+          });
+
+  connect(m_artistService, &ArtistService::artistFamiliarReceived, this,
+          [this](const QString &artistId, int trackCount, int albumCount) {
+            if (!m_artistId.isEmpty() && artistId != m_artistId) return;
+            m_familiarTracks = trackCount;
+            m_familiarAlbums = albumCount;
+            emit familiarChanged();
           });
 
   connect(m_artistService, &ArtistService::similarArtistsReceived, this,
@@ -178,7 +189,8 @@ void ArtistController::selectTrack(int index) {
   }
 
   emit trackSelected(track);
-  m_playbackController->playFromSource(m_artistModel->tracks(), index, m_artistName, "artist");
+  m_playbackController->playFromSource(m_artistModel->tracks(), index, m_artistName, "artist",
+                                       artistId());
 }
 
 void ArtistController::selectSimilarArtist(int index) {
@@ -322,7 +334,8 @@ int ArtistController::appendRadioAlbumTracks(const QList<Track> &tracks) {
   for (const Track &track : toAdd) {
     queue->addTrack(track);
   }
-  queue->setSource(m_radioCurrentArtistName, "artistRadio");
+  queue->setSource(m_radioCurrentArtistName, "artistRadio",
+                   QStringLiteral("artist:%1").arg(m_radioCurrentArtistId));
   tryAdvanceRadio();
   return toAdd.size();
 }
@@ -495,6 +508,14 @@ QString ArtistController::artistDescription() const {
 
 QString ArtistController::artistGenres() const {
   return m_artistGenres;
+}
+
+int ArtistController::familiarTrackCount() const {
+  return m_familiarTracks;
+}
+
+int ArtistController::familiarAlbumCount() const {
+  return m_familiarAlbums;
 }
 
 QString ArtistController::newReleaseId() const {

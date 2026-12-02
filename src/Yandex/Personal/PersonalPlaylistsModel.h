@@ -11,7 +11,7 @@ class PersonalPlaylistsModel : public QAbstractListModel {
   Q_OBJECT
 
 public:
-  enum Roles { TitleRole = Qt::UserRole + 1, TypeRole, PlaylistsRole, AlbumsRole };
+  enum Roles { TitleRole = Qt::UserRole + 1, TypeRole, PlaylistsRole, AlbumsRole, ViewAllRole };
 
   Q_ENUM(Roles)
 

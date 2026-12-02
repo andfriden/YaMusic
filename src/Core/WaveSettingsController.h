@@ -3,7 +3,9 @@
 #include <QJsonObject>
 #include <QObject>
 #include <QString>
+#include <QStringList>
 #include <QVariantList>
+#include <QVector>
 
 // Настройки «Моей волны»: язык, характер подборки и настроение.
 //
@@ -39,6 +41,18 @@ public:
   QVariantList diversityOptions() const;
   QVariantList moodEnergyOptions() const;
 
+  // Варианты, которые прислал сервер: `GET /rotor/wave/settings`. Пока их
+  // нет, работают встроенные списки выше.
+  void applyServerSettings(const QJsonObject &json);
+  // Выбор, сделанный в другом клиенте: seeds последней волны из
+  // `GET /rotor/wave/last`. Совпадения по seed выбирают те же варианты.
+  void applyLastWave(const QJsonObject &json);
+  bool hasServerSettings() const;
+
+  // Сиды настроек для сессии волны (`POST /rotor/session/new`): значения в
+  // том виде, в каком их прислал сервер. Пусто, если серверных данных нет.
+  QStringList seeds() const;
+
   // Тело запроса settings3.
   QJsonObject toJson() const;
 
@@ -55,12 +69,31 @@ signals:
   void settingsChanged();
 
 private:
+  // Вариант из ответа сервера: короткое значение для settings3 и полный
+  // seed для сессии волны.
+  struct ServerOption {
+    QString value;
+    QString seed;
+    QString name;
+  };
+
   bool setOption(QString &field, const QString &value, const QStringList &allowed,
                  const char *key);
+  static QString valueFromSeed(const QString &seed);
+  static QString seedFor(const QVector<ServerOption> &options, const QString &value);
+  static void selectOption(QString &field, const QVector<ServerOption> &options,
+                           const QString &stored);
 
   QString m_language;
   QString m_diversity;
   QString m_moodEnergy;
+  QString m_activity;
   bool m_pendingApply = false;
   int m_revision = 0;
+
+  bool m_serverReady = false;
+  QVector<ServerOption> m_serverLanguage;
+  QVector<ServerOption> m_serverDiversity;
+  QVector<ServerOption> m_serverMoodEnergy;
+  QVector<ServerOption> m_serverActivity;
 };

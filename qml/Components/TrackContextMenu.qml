@@ -26,6 +26,11 @@ Menu {
     readonly property bool hasController:
         root.controller !== null && root.controller !== undefined
 
+    readonly property var about:
+        root.hasController && root.controller.lyricsController !== undefined
+            ? root.controller.lyricsController
+            : null
+
     readonly property bool hasTrack: root.trackId.length > 0
 
     padding: 6
@@ -144,6 +149,18 @@ Menu {
         }
     }
 
+    TrackMenuItem {
+        text: qsTr("О треке")
+
+        enabled: root.hasTrack && root.about !== null
+
+        onTriggered: {
+            if (root.about === null) return
+            root.about.loadTrackAbout(root.trackId, root.albumId)
+            aboutDialog.open()
+        }
+    }
+
     TrackMenuSeparator {}
 
     TrackMenuItem {
@@ -178,6 +195,107 @@ Menu {
         onTriggered: {
             if (root.hasController) {
                 root.controller.copyTrack(root.trackTitle, root.artist)
+            }
+        }
+    }
+
+    Dialog {
+        id: aboutDialog
+
+        parent: Overlay.overlay
+        anchors.centerIn: Overlay.overlay
+        modal: true
+        padding: 16
+
+        width: Math.min(460, (parent ? parent.width : 460) - 48)
+        height: Math.min(520, (parent ? parent.height : 520) - 80)
+
+        background: Rectangle {
+            radius: 12
+            color: AppTheme.panel
+            border.width: 1
+            border.color: AppTheme.border
+        }
+
+        contentItem: Column {
+            spacing: 8
+
+            Text {
+                width: parent.width
+                text: qsTr("О треке")
+                color: AppTheme.textPrimary
+                font.pixelSize: 16
+                font.bold: true
+                elide: Text.ElideRight
+            }
+
+            Text {
+                width: parent.width
+                text: root.trackTitle
+                color: AppTheme.textPrimary
+                font.pixelSize: 13
+                elide: Text.ElideRight
+            }
+
+            Text {
+                width: parent.width
+                text: root.artist
+                color: AppTheme.textSecondary
+                font.pixelSize: 12
+                elide: Text.ElideRight
+            }
+
+            ScrollView {
+                width: parent.width
+                height: Math.max(80, aboutDialog.availableHeight - 96)
+                clip: true
+
+                Column {
+                    width: parent.width
+                    spacing: 8
+
+                    Text {
+                        width: parent.width
+                        text: root.about !== null ? root.about.trackDescription : ""
+                        visible: text.length > 0
+                        color: AppTheme.textSecondary
+                        font.pixelSize: 12
+                        wrapMode: Text.WordWrap
+                    }
+
+                    Repeater {
+                        model: root.about !== null ? root.about.trackCredits : []
+
+                        delegate: Row {
+                            width: parent.width
+                            spacing: 6
+
+                            Text {
+                                width: 130
+                                text: modelData.role
+                                color: AppTheme.textSecondary
+                                font.pixelSize: 12
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                width: Math.max(0, parent.width - 136)
+                                text: modelData.value
+                                color: AppTheme.textPrimary
+                                font.pixelSize: 12
+                                wrapMode: Text.WordWrap
+                            }
+                        }
+                    }
+
+                    Text {
+                        width: parent.width
+                        text: qsTr("Загрузка…")
+                        visible: root.about !== null && root.about.trackAboutLoading
+                        color: AppTheme.textMuted
+                        font.pixelSize: 12
+                    }
+                }
             }
         }
     }

@@ -30,6 +30,7 @@ public:
   void setPlaylist(const Playlist &playlist);
   void clear();
   QString title() const;
+  QString uid() const;
   int kind() const;
   int revision() const;
   int trackCount() const;

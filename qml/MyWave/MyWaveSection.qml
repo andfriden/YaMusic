@@ -7,6 +7,7 @@ Item {
 
     property var controller: null
     property bool compactMode: false
+    property bool waveLiked: false
 
     readonly property bool hasController:
         root.controller !== null && root.controller !== undefined
@@ -59,6 +60,50 @@ Item {
         border.color: AppTheme.borderSubtle
     }
 
+    Row {
+        visible: root.hasTracks
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.rightMargin: root.horizontalMargin
+        anchors.topMargin: root.verticalMargin
+        spacing: 12
+        z: 2
+
+        Text {
+            text: root.waveLiked ? "♥" : "♡"
+            color: root.waveLiked ? AppTheme.accent : AppTheme.textSecondary
+            font.pixelSize: 16
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+
+                onClicked: {
+                    if (!root.hasController) return
+                    root.waveLiked = !root.waveLiked
+                    root.controller.likeMyWave(root.waveLiked)
+                }
+            }
+        }
+
+        Text {
+            height: 18
+            text: qsTr("Поделиться")
+            color: AppTheme.textSecondary
+            font.pixelSize: 12
+            verticalAlignment: Text.AlignVCenter
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+
+                onClicked: {
+                    if (root.hasController) root.controller.shareMyWave()
+                }
+            }
+        }
+    }
+
     Column {
         id: contentColumn
 
@@ -72,7 +117,7 @@ Item {
         spacing: root.contentSpacing
 
         Label {
-            width: parent.width
+            width: root.hasTracks ? Math.max(0, parent.width - 96) : parent.width
             height: root.headerHeight
 
             text: qsTr("Моя волна")

@@ -210,6 +210,8 @@ void StationsController::selectStation(const QString &type, const QString &tag,
   m_stationActive = false;
   m_stationLoading = true;
   m_stationTitle = title;
+  m_stationType = stationType;
+  m_stationTag = stationTag;
   m_trackWave = false;
   m_trackWaveSeedId.clear();
   emit stationLoadingChanged();
@@ -230,6 +232,8 @@ void StationsController::startTrackWave(const QString &trackId, const QString &t
   m_trackWave = true;
   m_trackWaveSeedId = id;
   m_stationTitle = title.trimmed();
+  m_stationType = QStringLiteral("track");
+  m_stationTag = id;
   emit stationLoadingChanged();
   emit statusChanged(QCoreApplication::translate("YaMusic", "Запуск волны по треку: %1").arg(m_stationTitle));
   m_stationService->startTrackWaveSession(id);
@@ -269,7 +273,10 @@ void StationsController::appendTrackBatch(const QList<Track> &tracks) {
   for (const Track &track : toAdd) {
     queue->addTrack(track);
   }
-  queue->setSource(sourceLabel(), "station");
+  queue->setSource(sourceLabel(), "station",
+                   m_stationType.isEmpty() || m_stationTag.isEmpty()
+                       ? QString()
+                       : QStringLiteral("%1:%2").arg(m_stationType, m_stationTag));
   m_tracksModel->appendTracks(toAdd);
   tryAdvanceStation();
 }

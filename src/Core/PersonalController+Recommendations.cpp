@@ -46,8 +46,10 @@ void PersonalController::connectRecommendations() {
             }
           });
 
-  connect(m_personalLanding, &PersonalLanding::errorOccurred, this, [this](const QString &message) {
-m_loadingRecommendations = false;
+  connect(m_personalLanding, &PersonalLanding::tabsChanged, this,
+          [this]() { emit landingTabsChanged(); });
+
+  connect(m_personalLanding, &PersonalLanding::errorOccurred, this, [this](const QString &message) {m_loadingRecommendations = false;
   emit loadingRecommendationsChanged();
   m_recommendationSections.clear();
   m_recommendationPlaylists.clear();
@@ -154,4 +156,29 @@ QVariantList PersonalController::newReleasesAlbums() const {
   }
 
   return out;
+}
+
+QStringList PersonalController::landingTabs() const {
+  return m_personalLanding != nullptr ? m_personalLanding->tabTitles() : QStringList{};
+}
+
+int PersonalController::landingTabIndex() const {
+  return m_personalLanding != nullptr ? m_personalLanding->selectedTab() : 0;
+}
+
+void PersonalController::selectLandingTab(int index) {
+  if (m_personalLanding == nullptr) return;
+  if (index == m_personalLanding->selectedTab()) return;
+
+  m_loadingRecommendations = true;
+  emit loadingRecommendationsChanged();
+
+  m_recommendationSections.clear();
+  m_recommendationPlaylists.clear();
+  m_podcasts.clear();
+  emit podcastsChanged();
+
+  m_personalPlaylistsModel->clear();
+
+  m_personalLanding->selectTab(index);
 }

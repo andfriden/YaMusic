@@ -11,6 +11,72 @@
 #include <QNetworkReply>
 #include <QSet>
 
+#include <QHash>
+#include <QPair>
+#include <functional>
+#include <memory>
+
+namespace {
+
+// Ключ элемента истории: тип + itemId. По нему ответ /music-history/items
+// сопоставляется с контекстами и треками дня.
+QString historyItemKey(const QString &type, const QJsonValue &itemId) {
+  if (type.isEmpty() || itemId.isUndefined() || itemId.isNull()) return {};
+
+  const QByteArray id =
+      QJsonDocument(QJsonObject{{QStringLiteral("id"), itemId}})
+          .toJson(QJsonDocument::Compact);
+  return type + QLatin1Char('|') + QString::fromUtf8(id);
+}
+
+// Обходит контексты и треки истории, отдавая каждый узел в fn.
+template <typename Fn>
+void forEachHistoryNode(QJsonObject &result, Fn fn) {
+  QJsonArray tabs = result.value(QStringLiteral("historyTabs")).toArray();
+
+  for (int t = 0; t < tabs.size(); ++t) {
+    QJsonObject tab = tabs.at(t).toObject();
+    QJsonArray items = tab.value(QStringLiteral("items")).toArray();
+
+    for (int i = 0; i < items.size(); ++i) {
+      QJsonObject item = items.at(i).toObject();
+
+      if (item.value(QStringLiteral("context")).isObject()) {
+        QJsonObject context = item.value(QStringLiteral("context")).toObject();
+        fn(context);
+        item.insert(QStringLiteral("context"), context);
+      }
+
+      QJsonArray tracks = item.value(QStringLiteral("tracks")).toArray();
+      for (int k = 0; k < tracks.size(); ++k) {
+        QJsonObject track = tracks.at(k).toObject();
+        fn(track);
+        tracks.replace(k, track);
+      }
+
+      item.insert(QStringLiteral("tracks"), tracks);
+      items.replace(i, item);
+    }
+
+    tab.insert(QStringLiteral("items"), items);
+    tabs.replace(t, tab);
+  }
+
+  result.insert(QStringLiteral("historyTabs"), tabs);
+
+  if (result.value(QStringLiteral("historyTracks")).isArray()) {
+    QJsonArray tracks = result.value(QStringLiteral("historyTracks")).toArray();
+    for (int k = 0; k < tracks.size(); ++k) {
+      QJsonObject track = tracks.at(k).toObject();
+      fn(track);
+      tracks.replace(k, track);
+    }
+    result.insert(QStringLiteral("historyTracks"), tracks);
+  }
+}
+
+} // namespace
+
 RecentListeningService::RecentListeningService(YandexAuth *auth,
                                                QObject *parent)
     : YandexServiceBase(auth, parent) {}
@@ -73,12 +139,124 @@ void RecentListeningService::load(int trackCount, int contextCount) {
               return;
             }
 
-            const QList<Track> tracks =
-                parseHistory(data, trackCount);
+            auto finishWith = [this, trackCount](const QJsonObject &historyResult) {
+              const QByteArray json =
+                  QJsonDocument(QJsonObject{{QStringLiteral("result"), historyResult}})
+                      .toJson(QJsonDocument::Compact);
+              const QList<Track> tracks = parseHistory(json, trackCount);
 
-            m_loading = false;
-            emit loadingChanged(false);
-            emit tracksReceived(tracks);
+              m_loading = false;
+              emit loadingChanged(false);
+              emit tracksReceived(tracks);
+            };
+
+            const QJsonDocument historyDocument = QJsonDocument::fromJson(data);
+            const QJsonObject result =
+                historyDocument.object().value(QStringLiteral("result")).toObject();
+
+            if (result.isEmpty()) {
+              finishWith(result);
+              return;
+            }
+
+            // Полные модели сервер присылает только для первых элементов.
+            // Остальные догружаем чанками по 200, как официальный клиент.
+            auto enriched = std::make_shared<QJsonObject>(result);
+            auto models = std::make_shared<QHash<QString, QJsonObject>>();
+            auto wants = std::make_shared<QList<QPair<QString, QJsonValue>>>();
+            QSet<QString> seen;
+
+            forEachHistoryNode(*enriched, [&wants, &seen](QJsonObject &node) {
+              const QJsonObject itemData = node.value(QStringLiteral("data")).toObject();
+              if (itemData.contains(QStringLiteral("fullModel"))) return;
+
+              const QString type = node.value(QStringLiteral("type")).toString();
+              const QJsonValue itemId = itemData.value(QStringLiteral("itemId"));
+              const QString key = historyItemKey(type, itemId);
+              if (key.isEmpty() || seen.contains(key)) return;
+
+              seen.insert(key);
+              wants->append(qMakePair(type, itemId));
+            });
+
+            auto pump = std::make_shared<std::function<void()>>();
+            *pump = [this, enriched, wants, models, pump, finishWith]() {
+              if (wants->isEmpty()) {
+                forEachHistoryNode(*enriched, [&models](QJsonObject &node) {
+                  QJsonObject itemData = node.value(QStringLiteral("data")).toObject();
+                  if (itemData.contains(QStringLiteral("fullModel"))) return;
+
+                  const QString key = historyItemKey(
+                      node.value(QStringLiteral("type")).toString(),
+                      itemData.value(QStringLiteral("itemId")));
+                  if (!models->contains(key)) return;
+
+                  itemData.insert(QStringLiteral("fullModel"), models->value(key));
+                  node.insert(QStringLiteral("data"), itemData);
+                });
+
+                finishWith(*enriched);
+                return;
+              }
+
+              const int count = qMin(200, int(wants->size()));
+              QJsonArray chunk;
+
+              for (int i = 0; i < count; ++i) {
+                QJsonObject entry;
+                entry.insert(QStringLiteral("type"), wants->at(i).first);
+                entry.insert(QStringLiteral("data"),
+                             QJsonObject{{QStringLiteral("itemId"), wants->at(i).second}});
+                chunk.append(entry);
+              }
+
+              wants->erase(wants->begin(), wants->begin() + count);
+
+              QNetworkReply *itemsReply = m_yandexClient->post(
+                  QStringLiteral("/music-history/items"),
+                  QJsonObject{{QStringLiteral("items"), chunk}});
+
+              if (itemsReply == nullptr) {
+                finishWith(*enriched);
+                return;
+              }
+
+              connect(itemsReply, &QNetworkReply::finished, this,
+                      [itemsReply, models, pump]() {
+                        const QByteArray payload = itemsReply->readAll();
+                        const bool ok = itemsReply->error() == QNetworkReply::NoError;
+                        itemsReply->deleteLater();
+
+                        if (ok) {
+                          const QJsonObject root =
+                              QJsonDocument::fromJson(payload).object();
+                          QJsonArray items = root.value(QStringLiteral("items")).toArray();
+                          if (items.isEmpty()) {
+                            items = root.value(QStringLiteral("result")).toObject()
+                                        .value(QStringLiteral("items")).toArray();
+                          }
+
+                          for (const QJsonValue &value : items) {
+                            if (!value.isObject()) continue;
+                            const QJsonObject item = value.toObject();
+                            const QJsonObject itemData =
+                                item.value(QStringLiteral("data")).toObject();
+                            const QString key = historyItemKey(
+                                item.value(QStringLiteral("type")).toString(),
+                                itemData.value(QStringLiteral("itemId")));
+                            const QJsonObject model =
+                                itemData.value(QStringLiteral("fullModel")).toObject();
+
+                            if (key.isEmpty() || model.isEmpty()) continue;
+                            models->insert(key, model);
+                          }
+                        }
+
+                        (*pump)();
+                      });
+            };
+
+            (*pump)();
           });
 }
 

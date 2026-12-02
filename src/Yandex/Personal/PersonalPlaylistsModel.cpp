@@ -46,6 +46,8 @@ QVariant PersonalPlaylistsModel::data(const QModelIndex &index, int role) const 
     }
     return albums;
   }
+  case ViewAllRole:
+    return section.viewAllTarget;
   default:
     return {};
   }
@@ -55,10 +57,10 @@ QHash<int, QByteArray> PersonalPlaylistsModel::roleNames() const {
   return {{TitleRole, "title"},
           {TypeRole, "type"},
           {PlaylistsRole, "playlists"},
-          {AlbumsRole, "albums"}};
+          {AlbumsRole, "albums"},
+          {ViewAllRole, "viewAll"}};
 }
 
-// TODO(#180): добавить роли для кнопки «показать все» в секции
 void PersonalPlaylistsModel::setSections(const QList<PersonalLandingSection> &sections) {
   beginResetModel();
   m_sections = sections;

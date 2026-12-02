@@ -104,6 +104,9 @@ private:
   bool m_stationPlaying = false;
   bool m_stationNeedsResume = false;
   QString m_stationTitle;
+  // Тип и тег активной станции: сид для контекста прослушивания.
+  QString m_stationType;
+  QString m_stationTag;
 
   // Запущена ли «волна по треку» и какой трек был сидом: сид не должен
   // попасть в первую партию ротора.

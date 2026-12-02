@@ -272,6 +272,40 @@ Item {
                     Label {
                         width: parent.width
 
+                        text: {
+                            if (!root.artistController) return ""
+                            const tracks = Number(root.artistController.familiarTrackCount || 0)
+                            const albums = Number(root.artistController.familiarAlbumCount || 0)
+                            if (tracks <= 0 && albums <= 0) return ""
+
+                            function word(n, one, few, many) {
+                                const last = n % 10
+                                const hundred = n % 100
+                                if (last === 1 && hundred !== 11) return one
+                                if (last >= 2 && last <= 4 && (hundred < 12 || hundred > 14)) return few
+                                return many
+                            }
+
+                            const parts = []
+                            if (tracks > 0) {
+                                parts.push(tracks + " " + word(tracks, qsTr("трек"), qsTr("трека"), qsTr("треков")))
+                            }
+                            if (albums > 0) {
+                                parts.push(albums + " " + word(albums, qsTr("альбом"), qsTr("альбома"), qsTr("альбомов")))
+                            }
+                            return qsTr("Уже в коллекции: ") + parts.join(qsTr(" и "))
+                        }
+
+                        color: AppTheme.textSecondary
+                        font.pixelSize: 12
+
+                        wrapMode: Text.WordWrap
+                        visible: text.length > 0
+                    }
+
+                    Label {
+                        width: parent.width
+
                         text: root.artistDescription
                         color: AppTheme.textSecondary
                         font.pixelSize: 12

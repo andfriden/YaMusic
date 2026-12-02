@@ -115,7 +115,8 @@ void AlbumController::selectAlbumTrack(int index) {
   }
 
   emit trackSelected(tracks.at(index));
-  m_playbackController->playFromSource(playable, playIndex, m_albumModel->title(), "album");
+  m_playbackController->playFromSource(playable, playIndex, m_albumModel->title(), "album",
+                                       albumId());
 }
 
 void AlbumController::playAlbum() {
@@ -131,7 +132,7 @@ void AlbumController::playAlbum() {
     return;
   }
 
-  m_playbackController->playFromSource(playable, 0, m_albumModel->title(), "album");
+  m_playbackController->playFromSource(playable, 0, m_albumModel->title(), "album", albumId());
 }
 
 QString AlbumController::unavailableMessage() const {

@@ -104,6 +104,89 @@ void ArtistService::loadArtistAlbums(const QString &id) {
     return;
   }
 
+  // Так же, как официальный клиент: студийные альбомы и остальное берутся
+  // из блоков страницы артиста, а не из общей ленты direct-albums.
+  const QStringList blocks = {QStringLiteral("artist-studio-albums"),
+                              QStringLiteral("artist-albums")};
+  auto remaining = std::make_shared<int>(blocks.size());
+  auto albums = std::make_shared<QList<Album>>();
+
+  auto finish = [this, artistId, cacheKey, remaining, albums]() {
+    if (--*remaining > 0) return;
+
+    if (albums->isEmpty()) {
+      requestDirectAlbums(artistId, cacheKey);
+      return;
+    }
+
+    std::stable_sort(albums->begin(), albums->end(), [](const Album &left, const Album &right) {
+      return left.year > right.year;
+    });
+
+    m_albumsCache.put(cacheKey, *albums);
+    emit artistAlbumsReceived(artistId, *albums);
+  };
+
+  for (const QString &block : blocks) {
+    QNetworkReply *reply = m_yandexClient->get(
+        QStringLiteral("/artists/%1/blocks/%2").arg(artistId, block));
+
+    if (reply == nullptr) {
+      finish();
+      continue;
+    }
+
+    connect(reply, &QNetworkReply::finished, this,
+            [this, reply, albums, finish]() {
+              const QByteArray data = reply->readAll();
+              const bool ok = reply->error() == QNetworkReply::NoError;
+              reply->deleteLater();
+
+              if (!ok) {
+                finish();
+                return;
+              }
+
+              const QJsonDocument document = QJsonDocument::fromJson(data);
+              const QJsonObject root = document.object();
+              QJsonArray items = root.value(QStringLiteral("items")).toArray();
+              if (items.isEmpty()) items = root.value(QStringLiteral("result")).toObject()
+                                                .value(QStringLiteral("items")).toArray();
+
+              for (const QJsonValue &value : items) {
+                if (!value.isObject()) continue;
+                const QJsonObject item = value.toObject();
+                const QString type = item.value(QStringLiteral("type")).toString();
+                if (!type.isEmpty() && type != QLatin1String("album_item")) continue;
+
+                const QJsonObject itemData = item.value(QStringLiteral("data")).toObject();
+                QJsonObject albumObject = itemData.value(QStringLiteral("album")).toObject();
+                if (albumObject.isEmpty()) albumObject = itemData;
+                if (!albumObject.contains(QStringLiteral("artists")) &&
+                    itemData.value(QStringLiteral("artists")).isArray()) {
+                  albumObject.insert(QStringLiteral("artists"),
+                                     itemData.value(QStringLiteral("artists")));
+                }
+
+                const Album album = ::parseAlbum(albumObject);
+                if (album.id.isEmpty()) continue;
+
+                bool duplicate = false;
+                for (const Album &existing : *albums) {
+                  if (existing.id == album.id) {
+                    duplicate = true;
+                    break;
+                  }
+                }
+                if (!duplicate) albums->append(album);
+              }
+
+              finish();
+            });
+  }
+}
+
+void ArtistService::requestDirectAlbums(const QString &artistId, const QString &cacheKey) {
   QUrlQuery query;
   query.addQueryItem("page", "0");
   query.addQueryItem("pageSize", "100");
@@ -216,6 +299,8 @@ void ArtistService::loadArtist(const QString &id) {
     emit errorOccurred(QCoreApplication::translate("YaMusic", "ID исполнителя не указан"));
     return;
   }
+
+  requestFamiliar(artistId);
 
   // L1-кэш: отдаём сразу, если данные ещё свежие.
   ArtistDetails cachedArtist;
@@ -481,4 +566,35 @@ void ArtistService::loadArtist(const QString &id) {
             restoreArtistArtwork(artist);
             loadAdditionalData(artist);
           });
+}
+void ArtistService::requestFamiliar(const QString &artistId) {
+  QNetworkReply *reply = m_yandexClient->get(
+      QStringLiteral("/artists/%1/familiar-you/info?withWaveInfo=true&withCollectionInfo=true")
+          .arg(artistId));
+
+  if (reply == nullptr) return;
+
+  connect(reply, &QNetworkReply::finished, this, [this, reply, artistId]() {
+    const QByteArray data = reply->readAll();
+    const bool ok = reply->error() == QNetworkReply::NoError;
+    reply->deleteLater();
+
+    if (!ok) return;
+
+    const QJsonDocument document = QJsonDocument::fromJson(data);
+    const QJsonObject result = unwrapResult(document);
+    if (result.isEmpty()) return;
+
+    const int collectionTracks =
+        result.value(QStringLiteral("collection")).toObject()
+            .value(QStringLiteral("trackCount")).toInt();
+    const int collectionAlbums =
+        result.value(QStringLiteral("collection")).toObject()
+            .value(QStringLiteral("albumCount")).toInt();
+    const int waveTracks =
+        result.value(QStringLiteral("wave")).toObject()
+            .value(QStringLiteral("trackCount")).toInt();
+
+    emit artistFamiliarReceived(artistId, collectionTracks + waveTracks, collectionAlbums);
+  });
 }

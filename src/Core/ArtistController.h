@@ -43,6 +43,11 @@ class ArtistController : public QObject {
 
   Q_PROPERTY(int newReleaseYear READ newReleaseYear NOTIFY artistChanged)
 
+  // Сколько треков и альбомов исполнителя уже в коллекции пользователя
+  // (familiar-you/info).
+  Q_PROPERTY(int familiarTrackCount READ familiarTrackCount NOTIFY familiarChanged)
+  Q_PROPERTY(int familiarAlbumCount READ familiarAlbumCount NOTIFY familiarChanged)
+
   Q_PROPERTY(QString albumFilterType READ albumFilterType NOTIFY albumFilterChanged)
 
   Q_PROPERTY(bool radioLoading READ radioLoading NOTIFY radioLoadingChanged)
@@ -95,6 +100,9 @@ public:
 
   QString artistGenres() const;
 
+  int familiarTrackCount() const;
+  int familiarAlbumCount() const;
+
   QString newReleaseId() const;
 
   QString newReleaseTitle() const;
@@ -111,6 +119,7 @@ signals:
   void loadingChanged();
 
   void artistChanged();
+  void familiarChanged();
 
   void trackSelected(const Track &track);
 
@@ -160,6 +169,8 @@ private:
   QString m_artistCoverUri;
   QString m_artistDescription;
   QString m_artistGenres;
+  int m_familiarTracks = 0;
+  int m_familiarAlbums = 0;
 
   Album m_newRelease;
 

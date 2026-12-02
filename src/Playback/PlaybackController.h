@@ -67,7 +67,8 @@ public:
       const QList<Track> &tracks,
       int index,
       const QString &sourceTitle = {},
-      const QString &sourceType = {});
+      const QString &sourceType = {},
+      const QString &sourceId = {});
 
   void playQueue();
   void playCurrent();
@@ -173,7 +174,8 @@ private:
 
   void releaseStaleProxies();
 
-  void maybeReportPlayback();
+  void maybeReportPlayback(const QString &reason = QStringLiteral("other_track"));
+  void beginListen();
   void resetReportState();
 
   ~PlaybackController() override;
@@ -227,4 +229,7 @@ private:
   // Отправка статистики прослушивания.
   std::function<QString()> m_uidProvider;
   bool m_reportSubmitted = false;
+  QString m_listenStartTimestamp;
+  QString m_listenAddTime;
+  bool m_listenRepeated = false;
 };

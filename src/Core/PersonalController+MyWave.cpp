@@ -1,5 +1,7 @@
 #include "../Playback/PlaybackController.h"
+#include <QClipboard>
 #include <QCoreApplication>
+#include <QGuiApplication>
 #include <QSet>
 #include <QTimer>
 #include "../Player/PlayerService.h"
@@ -27,6 +29,17 @@ void PersonalController::connectMyWave() {
     }
     m_waitingForMoreMyWave = false;
     emit statusChanged(message);
+  });
+
+  connect(m_yandexPersonal, &YandexPersonal::waveLiked, this, [this](bool liked) {
+    emit statusChanged(liked
+                           ? QCoreApplication::translate("YaMusic", "Волна добавлена в коллекцию")
+                           : QCoreApplication::translate("YaMusic", "Волна убрана из коллекции"));
+  });
+
+  connect(m_yandexPersonal, &YandexPersonal::waveShared, this, [this](const QString &url) {
+    QGuiApplication::clipboard()->setText(url);
+    emit statusChanged(QCoreApplication::translate("YaMusic", "Ссылка на волну скопирована: %1").arg(url));
   });
 }
 
@@ -59,8 +72,15 @@ void PersonalController::loadMyWave() {
   m_yandexPersonal->loadMyWave();
 }
 
-void PersonalController::loadMoreMyWave() {
-  if (!m_myWaveQueueActive || m_loadingMyWave || m_loadingMoreMyWave
+void PersonalController::likeMyWave(bool liked) {
+  m_yandexPersonal->likeWave(liked);
+}
+
+void PersonalController::shareMyWave() {
+  m_yandexPersonal->shareWave();
+}
+
+void PersonalController::loadMoreMyWave() {  if (!m_myWaveQueueActive || m_loadingMyWave || m_loadingMoreMyWave
       || !m_pendingMyWaveTracks.isEmpty()) {
     return;
   }
@@ -148,7 +168,7 @@ void PersonalController::installMyWaveBatch(const QList<Track> &tracks,
   QueueService *queue = m_playbackController->queueService();
   queue->clear();
   queue->addTracks(tracks);
-  queue->setSource(QCoreApplication::translate("YaMusic", "Моя волна"), "myWave");
+  queue->setSource(QCoreApplication::translate("YaMusic", "Моя волна"), "myWave", QStringLiteral("user:onyourwave"));
   emit statusChanged(QCoreApplication::translate("YaMusic", "Моя волна: %1 треков")
                          .arg(m_myWaveModel->count()));
 
@@ -212,7 +232,7 @@ void PersonalController::startMyWaveQueue(int index) {
 
   queue->clear();
   queue->addTracks(tracks);
-  queue->setSource(QCoreApplication::translate("YaMusic", "Моя волна"), "myWave");
+  queue->setSource(QCoreApplication::translate("YaMusic", "Моя волна"), "myWave", QStringLiteral("user:onyourwave"));
 
   if (!queue->setCurrentIndex(index)) {
     emit statusChanged(QCoreApplication::translate("YaMusic", "Не удалось выбрать трек My Wave"));

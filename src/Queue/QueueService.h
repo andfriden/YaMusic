@@ -23,7 +23,11 @@ public:
 
   QString sourceTitle() const;
   QString sourceType() const;
-  void setSource(const QString &title, const QString &type);
+  // Идентификатор источника: id альбома/исполнителя, uid:kind плейлиста
+  // или сид станции. Нужен для контекста прослушивания (POST /plays).
+  QString sourceId() const;
+  void setSource(const QString &title, const QString &type,
+                 const QString &id = {});
   void clearSource();
 
   void addTrack(const Track &track);
@@ -61,6 +65,7 @@ private:
   int m_currentIndex = -1;
   QString m_sourceTitle;
   QString m_sourceType;
+  QString m_sourceId;
   RepeatMode m_repeatMode = RepeatOff;
   bool m_shuffleEnabled = false;
 };

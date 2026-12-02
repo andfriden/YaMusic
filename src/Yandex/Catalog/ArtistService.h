@@ -31,9 +31,14 @@ signals:
   void artistReceived(const ArtistDetails &artist);
   void artistAlbumsReceived(const QString &artistId, const QList<Album> &albums);
   void similarArtistsReceived(const QString &artistId, const QList<Artist> &artists);
+  // Сколько треков и альбомов исполнителя уже в коллекции пользователя.
+  void artistFamiliarReceived(const QString &artistId, int trackCount, int albumCount);
   void errorOccurred(const QString &message);
 
 private:
+  void requestDirectAlbums(const QString &artistId, const QString &cacheKey);
+  void requestFamiliar(const QString &artistId);
+
   MemoryCache<ArtistDetails> m_artistCache;
   MemoryCache<QList<Album>> m_albumsCache;
 };

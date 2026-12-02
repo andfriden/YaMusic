@@ -3,6 +3,7 @@
 #include "../Models/Track.h"
 #include <QObject>
 #include <QString>
+#include <QVariantList>
 
 class TrackService;
 class PlaybackController;
@@ -17,11 +18,23 @@ class LyricsController : public QObject {
   Q_PROPERTY(bool lyricsAvailable READ lyricsAvailable NOTIFY lyricsChanged)
   Q_PROPERTY(int currentLyricLine READ currentLyricLine NOTIFY currentLyricLineChanged)
 
+  // Окно «О треке»: описание выпуска и участники записи.
+  Q_PROPERTY(QString trackDescription READ trackDescription NOTIFY trackAboutChanged)
+  Q_PROPERTY(QVariantList trackCredits READ trackCredits NOTIFY trackAboutChanged)
+  Q_PROPERTY(bool trackAboutLoading READ trackAboutLoading NOTIFY trackAboutChanged)
+
 public:
   explicit LyricsController(TrackService *trackService, PlaybackController *playbackController,
                             PlayerService *playerService, QObject *parent = nullptr);
 
   Q_INVOKABLE void loadLyrics();
+
+  // Загружает описание и участников записи для конкретного трека.
+  Q_INVOKABLE void loadTrackAbout(const QString &trackId, const QString &albumId);
+
+  QString trackDescription() const;
+  QVariantList trackCredits() const;
+  bool trackAboutLoading() const;
 
   QString lyricsText() const;
 
@@ -38,6 +51,7 @@ public:
 signals:
   void lyricsChanged();
   void currentLyricLineChanged();
+  void trackAboutChanged();
 
 private:
   void updateCurrentLyricLine();
@@ -48,4 +62,8 @@ private:
 
   TrackSupplementary m_supplementary;
   int m_currentLyricLine = -1;
+
+  QString m_trackDescription;
+  QVariantList m_trackCredits;
+  bool m_trackAboutLoading = false;
 };

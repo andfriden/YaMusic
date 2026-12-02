@@ -269,7 +269,8 @@ void LibraryController::selectLikedTrack(int index) {
     return;
   }
 
-  m_playbackController->playFromSource(tracks, index, QCoreApplication::translate("YaMusic", "Понравившиеся треки"), "likes");
+  m_playbackController->playFromSource(tracks, index, QCoreApplication::translate("YaMusic", "Понравившиеся треки"), "likes",
+                                       m_userId + QStringLiteral(":3"));
 }
 
 LikedTracksModel *LibraryController::likedTracksModel() const {
@@ -379,7 +380,10 @@ void LibraryController::selectPlaylistTrack(int index) {
     return;
   }
 
-  m_playbackController->playFromSource(tracks, index, m_currentPlaylistTitle, "playlist");
+  m_playbackController->playFromSource(tracks, index, m_currentPlaylistTitle, "playlist",
+                                       QStringLiteral("%1:%2")
+                                           .arg(m_playlistModel->uid())
+                                           .arg(m_playlistModel->kind()));
 }
 
 PlaylistModel *LibraryController::playlistModel() const {

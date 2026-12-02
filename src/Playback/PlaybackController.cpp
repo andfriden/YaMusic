@@ -16,6 +16,7 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QRandomGenerator>
 #include <QStandardPaths>
 #include <QUrl>
 
@@ -263,7 +264,14 @@ void PlaybackController::playTrack(const Track &track) {
   if (changingTrack)
     maybeReportPlayback();
 
-  resetReportState();
+  // Новое прослушивание начинается только при смене трека или после
+  // остановки: пауза и повторное нажатие play не должны слать второй отчёт.
+  const bool newListen =
+      changingTrack || m_currentTrack.id.isEmpty() ||
+      m_state == Stopped || m_state == Idle || m_state == Error;
+
+  if (newListen)
+    beginListen();
 
   cancelPreparedNext();
 
@@ -332,7 +340,8 @@ void PlaybackController::playFromSource(
     const QList<Track> &tracks,
     int index,
     const QString &sourceTitle,
-    const QString &sourceType) {
+    const QString &sourceType,
+    const QString &sourceId) {
   if (index < 0 || index >= tracks.size()) {
     setState(Error);
     emit playbackError(QCoreApplication::translate("YaMusic", "Некорректный индекс трека"));
@@ -354,7 +363,8 @@ void PlaybackController::playFromSource(
   if (!sourceTitle.isEmpty()) {
     m_queueService->setSource(
         sourceTitle,
-        sourceType);
+        sourceType,
+        sourceId);
   }
 
   playTrack(track);
@@ -383,7 +393,6 @@ void PlaybackController::playCurrent() {
 }
 
 void PlaybackController::pause() {
-  maybeReportPlayback();
   m_playerService->pause();
 }
 
@@ -401,6 +410,7 @@ void PlaybackController::stop() {
 
 bool PlaybackController::next() {
   if (m_queueService->hasNext()) {
+    maybeReportPlayback(QStringLiteral("skip"));
     m_queueService->next();
     return playQueueCurrentTrack();
   }
@@ -408,6 +418,7 @@ bool PlaybackController::next() {
   if (m_queueService->repeatMode() ==
           QueueService::RepeatAll &&
       m_queueService->count() > 0) {
+    maybeReportPlayback(QStringLiteral("skip"));
     m_queueService->setCurrentIndex(0);
     return playQueueCurrentTrack();
   }
@@ -417,6 +428,7 @@ bool PlaybackController::next() {
 
 bool PlaybackController::previous() {
   if (m_queueService->hasPrevious()) {
+    maybeReportPlayback(QStringLiteral("back_skip"));
     m_queueService->previous();
     return playQueueCurrentTrack();
   }
@@ -424,6 +436,7 @@ bool PlaybackController::previous() {
   if (m_queueService->repeatMode() ==
           QueueService::RepeatAll &&
       m_queueService->count() > 0) {
+    maybeReportPlayback(QStringLiteral("back_skip"));
     m_queueService->setCurrentIndex(
         m_queueService->count() - 1);
 
@@ -911,7 +924,7 @@ void PlaybackController::handlePlaybackFinished() {
     }
   }
 
-  maybeReportPlayback();
+  maybeReportPlayback(QStringLiteral("finish"));
 
   const QueueService::RepeatMode mode =
       m_queueService->repeatMode();
@@ -1207,13 +1220,13 @@ void PlaybackController::setUidProvider(
   m_uidProvider = provider;
 }
 
-void PlaybackController::maybeReportPlayback() {
+void PlaybackController::maybeReportPlayback(const QString &reason) {
   if (m_reportSubmitted ||
       m_currentTrack.id.isEmpty()) {
     return;
   }
 
-  if (!m_uidProvider)
+  if (!m_uidProvider || m_trackService == nullptr)
     return;
 
   const QString uid =
@@ -1223,7 +1236,7 @@ void PlaybackController::maybeReportPlayback() {
     return;
 
   const qint64 positionMs =
-      m_playerService->position();
+      qMax<qint64>(0, m_playerService->position());
 
   const qint64 durationMs =
       m_playerService->duration();
@@ -1231,28 +1244,100 @@ void PlaybackController::maybeReportPlayback() {
   if (durationMs <= 0)
     return;
 
-  const bool reachedThreshold =
-      positionMs >= 30000 ||
-      positionMs * 2 >= durationMs;
+  const bool finished =
+      reason == QLatin1String("finish");
+  const double lengthSeconds = durationMs / 1000.0;
+  const double playedSeconds =
+      finished ? lengthSeconds
+               : qMin(positionMs / 1000.0, lengthSeconds);
+  const double endSeconds =
+      finished ? lengthSeconds : playedSeconds;
 
-  if (!reachedThreshold)
+  // Почти сразу пропущенный трек в историю не пишем.
+  if (!finished && playedSeconds <= 0.0)
     return;
 
   m_reportSubmitted = true;
 
-  QString albumId;
+  const QString sourceType =
+      m_queueService->sourceType();
+  const QString sourceId =
+      m_queueService->sourceId();
+
+  PlayReport report;
+  report.trackId = m_currentTrack.id;
+  report.uid = uid;
+  report.changeReason = reason;
+  report.trackLengthSeconds = lengthSeconds;
+  report.totalPlayedSeconds = playedSeconds;
+  report.endPositionSeconds = endSeconds;
+  report.startTimestamp = m_listenStartTimestamp;
+  report.addTracksToPlayerTime = m_listenAddTime;
+  report.repeated = m_listenRepeated;
 
   if (!m_currentTrack.albums.isEmpty())
-    albumId =
-        m_currentTrack.albums.first().id;
+    report.albumId = m_currentTrack.albums.first().id;
 
-  m_trackService->reportPlayback(
-      m_currentTrack.id,
-      albumId,
-      uid,
-      int(durationMs / 1000),
-      int(positionMs / 1000),
-      int(positionMs / 1000));
+  // Контекст источника — как у официального клиента. От него зависит,
+  // куда сервер запишет прослушивание и что учтёт в рекомендациях.
+  if (sourceType == QLatin1String("myWave")) {
+    report.context = QStringLiteral("radio");
+    report.from = QStringLiteral("desktop-wave_landing_screen-my_wave-radio-default");
+    report.contextItem = QStringLiteral("user:onyourwave");
+    report.seek = true;
+  } else if (sourceType == QLatin1String("station") ||
+             sourceType == QLatin1String("artistRadio")) {
+    report.context = QStringLiteral("radio");
+    report.contextItem = sourceId;
+    report.seek = true;
+    if (sourceId.isEmpty()) {
+      report.from = QStringLiteral("desktop-radio-unknown-default");
+    } else {
+      QString slug = sourceId;
+      slug.replace(QLatin1Char(':'), QLatin1Char('-'));
+      report.from = QStringLiteral("desktop-radio-%1-default").arg(slug);
+    }
+  } else if (sourceType == QLatin1String("album")) {
+    report.context = QStringLiteral("album");
+    report.from = QStringLiteral("desktop-album-album-default");
+    report.contextItem = sourceId;
+  } else if (sourceType == QLatin1String("artist")) {
+    report.context = QStringLiteral("artist");
+    report.from = QStringLiteral("desktop-artist-artist-default");
+    report.contextItem = sourceId;
+  } else if (sourceType == QLatin1String("playlist")) {
+    report.context = QStringLiteral("playlist");
+    report.from = QStringLiteral("desktop-playlist-playlist-default");
+    report.contextItem = sourceId;
+    report.playlistId = sourceId;
+  } else if (sourceType == QLatin1String("likes")) {
+    report.context = QStringLiteral("playlist");
+    report.from = QStringLiteral("desktop-playlist-playlist-default");
+    report.contextItem = uid + QStringLiteral(":3");
+    report.playlistId = report.contextItem;
+  } else if (sourceType == QLatin1String("search")) {
+    report.context = QStringLiteral("search");
+    report.from = QStringLiteral("desktop-search-search-default");
+  } else {
+    report.context = QStringLiteral("other");
+    report.from = QStringLiteral("desktop-other-other-default");
+  }
+
+  m_trackService->reportPlayback(report);
+}
+
+void PlaybackController::beginListen() {
+  const QDateTime now = QDateTime::currentDateTimeUtc();
+
+  m_listenStartTimestamp =
+      now.toString(QStringLiteral("yyyy-MM-dd'T'HH:mm:ss.zzz'Z'"));
+  m_listenAddTime =
+      QStringLiteral("%1-%2")
+          .arg(QRandomGenerator::global()->generate64() % 10000000000000000ULL,
+               16, 10, QLatin1Char('0'))
+          .arg(now.toSecsSinceEpoch());
+  m_listenRepeated = false;
+  m_reportSubmitted = false;
 }
 
 void PlaybackController::resetReportState() {

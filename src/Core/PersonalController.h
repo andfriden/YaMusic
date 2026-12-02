@@ -40,6 +40,10 @@ class PersonalController : public QObject {
 
   Q_PROPERTY(QVariantList wheelItems READ wheelItems NOTIFY wheelItemsChanged)
 
+  // Вкладки лендинга: «Для вас / Тренды».
+  Q_PROPERTY(QStringList landingTabs READ landingTabs NOTIFY landingTabsChanged)
+  Q_PROPERTY(int landingTabIndex READ landingTabIndex NOTIFY landingTabsChanged)
+
 public:
   explicit PersonalController(YandexPersonal *yandexPersonal,
                               PersonalLanding *personalLanding,
@@ -55,7 +59,15 @@ public:
 
   Q_INVOKABLE void selectMyWaveTrack(int index);
 
+  // Лайк текущей волны и ссылка на неё (music.yandex.ru/myvibe/…).
+  Q_INVOKABLE void likeMyWave(bool liked);
+  Q_INVOKABLE void shareMyWave();
+
   Q_INVOKABLE void loadRecommendations();
+
+  QStringList landingTabs() const;
+  int landingTabIndex() const;
+  Q_INVOKABLE void selectLandingTab(int index);
 
   Q_INVOKABLE void loadWheel();
 
@@ -115,6 +127,8 @@ signals:
   void loadingMoreMyWaveChanged();
 
   void loadingRecommendationsChanged();
+
+  void landingTabsChanged();
 
   void recommendationsLoaded();
 

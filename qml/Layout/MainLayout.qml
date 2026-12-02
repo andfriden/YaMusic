@@ -54,6 +54,7 @@ Item {
         width: root.sidebarWidth
 
         currentSection: root.currentSection
+        controller: root.controller
 
         onSectionSelected: function(section) {
             navigationController.selectSection(section)

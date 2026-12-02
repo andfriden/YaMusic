@@ -9,11 +9,116 @@
 #include <QJsonDocument>
 #include <QJsonParseError>
 #include <QNetworkReply>
+#include <QSettings>
 #include <QUrlQuery>
 
 YandexPersonal::YandexPersonal(YandexAuth *auth, QObject *parent)
     : QObject(parent), m_auth(auth), m_yandexClient(new YandexClient(this)) {
   Q_ASSERT(m_auth);
+
+  connect(m_yandexClient, &YandexClient::experimentsReceived, this,
+          &YandexPersonal::experimentsLoaded);
+
+  // Сессия прошлого запуска: продолжение волны начнётся клоном, чтобы
+  // сервер помнил историю подборки.
+  m_waveSessionId =
+      QSettings().value(QStringLiteral("wave/sessionId")).toString().trimmed();
+  m_clonePending = !m_waveSessionId.isEmpty();
+}
+
+void YandexPersonal::loadExperiments() {
+  if (!m_auth->isAuthenticated()) return;
+
+  m_yandexClient->setToken(m_auth->token());
+  m_yandexClient->loadExperiments();
+}
+
+QStringList YandexPersonal::waveSeeds() const {
+  QStringList seeds;
+  seeds.append(QStringLiteral("user:onyourwave"));
+  if (m_waveSettings != nullptr) seeds.append(m_waveSettings->seeds());
+  return seeds;
+}
+
+void YandexPersonal::likeWave(bool like) {
+  if (!m_auth->isAuthenticated()) {
+    emit feedbackError(QCoreApplication::translate("YaMusic", "Токен Яндекс Музыки не установлен"));
+    return;
+  }
+
+  QJsonArray seeds;
+  for (const QString &seed : waveSeeds()) seeds.append(seed);
+
+  const QJsonObject wave{{QStringLiteral("seeds"), seeds}};
+  const QJsonObject body{{QStringLiteral("waves"), QJsonArray{wave}}};
+
+  m_yandexClient->setToken(m_auth->token());
+  QNetworkReply *reply = m_yandexClient->post(
+      like ? QStringLiteral("/collection/v1/waves/like")
+           : QStringLiteral("/collection/v1/waves/unlike"),
+      body);
+
+  if (reply == nullptr) {
+    emit feedbackError(QCoreApplication::translate("YaMusic", "Не удалось изменить лайк волны"));
+    return;
+  }
+
+  connect(reply, &QNetworkReply::finished, this, [this, reply, like]() {
+    const QByteArray response = reply->readAll();
+    if (reply->error() != QNetworkReply::NoError) {
+      QString message = reply->errorString();
+      if (!response.isEmpty()) message += " | " + QString::fromUtf8(response);
+      emit feedbackError(message);
+      reply->deleteLater();
+      return;
+    }
+
+    emit waveLiked(like);
+    reply->deleteLater();
+  });
+}
+
+void YandexPersonal::shareWave() {
+  if (!m_auth->isAuthenticated()) {
+    emit feedbackError(QCoreApplication::translate("YaMusic", "Токен Яндекс Музыки не установлен"));
+    return;
+  }
+
+  QJsonArray seeds;
+  for (const QString &seed : waveSeeds()) seeds.append(seed);
+
+  m_yandexClient->setToken(m_auth->token());
+  QNetworkReply *reply = m_yandexClient->put(
+      QStringLiteral("/wave/v1/shares"), QJsonObject{{QStringLiteral("seeds"), seeds}});
+
+  if (reply == nullptr) {
+    emit feedbackError(QCoreApplication::translate("YaMusic", "Не удалось поделиться волной"));
+    return;
+  }
+
+  connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+    const QByteArray response = reply->readAll();
+    const bool failed = reply->error() != QNetworkReply::NoError;
+    reply->deleteLater();
+
+    if (failed) {
+      emit feedbackError(QString::fromUtf8(response));
+      return;
+    }
+
+    const QJsonDocument document = QJsonDocument::fromJson(response);
+    const QJsonObject root = document.object();
+    QJsonObject payload = root.value(QStringLiteral("result")).toObject();
+    if (payload.isEmpty()) payload = root;
+
+    const QString shareId = payload.value(QStringLiteral("shareId")).toString().trimmed();
+    if (shareId.isEmpty()) {
+      emit feedbackError(QCoreApplication::translate("YaMusic", "В ответе нет ссылки на волну"));
+      return;
+    }
+
+    emit waveShared(QStringLiteral("https://music.yandex.ru/myvibe/%1").arg(shareId));
+  });
 }
 
 void YandexPersonal::loadMyWave() {
@@ -56,39 +161,22 @@ void YandexPersonal::sendMyWaveFeedback(const QString &event, const QString &tra
   }
 
   m_yandexClient->setToken(m_auth->token());
-  QJsonObject body;
-  body.insert("type", type);
-  body.insert("timestamp", QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
-  body.insert("trackId", id);
-  if (type == "trackFinished" || type == "skip") {
-    body.insert("totalPlayedSeconds", qMax(0LL, totalPlayedSeconds));
-  }
 
-  QUrlQuery query;
-  query.addQueryItem(QStringLiteral("batch-id"), batch);
+  const QJsonObject body = sessionEvent(type, id, batch, totalPlayedSeconds);
 
-  const QString path =
-      "/rotor/station/user:onyourwave/feedback?" + query.toString(QUrl::FullyEncoded);
-  QNetworkReply *reply = m_yandexClient->post(path, body);
-
-  if (reply == nullptr) {
-    emit feedbackError(QCoreApplication::translate("YaMusic", "Не удалось создать запрос feedback"));
+  // Пропуск и дослушивание ждут следующего запроса партии: так сервер
+  // подбирает продолжение уже с их учётом.
+  if (type == QLatin1String("skip") || type == QLatin1String("trackFinished")) {
+    m_deferredFeedbacks.append(body);
     return;
   }
 
-  connect(reply, &QNetworkReply::finished, this, [this, reply, type]() {
-    const QByteArray response = reply->readAll();
-    if (reply->error() != QNetworkReply::NoError) {
-      QString message = reply->errorString();
-      if (!response.isEmpty()) message += " | " + QString::fromUtf8(response);
-      emit feedbackError(message);
-      reply->deleteLater();
-      return;
-    }
+  if (m_waveSessionId.isEmpty()) {
+    emit feedbackError(QCoreApplication::translate("YaMusic", "Сессия волны не запущена"));
+    return;
+  }
 
-    emit feedbackSent(type);
-    reply->deleteLater();
-  });
+  postSessionFeedback(body);
 }
 
 void YandexPersonal::setWaveSettings(WaveSettingsController *settings) {
@@ -103,7 +191,22 @@ void YandexPersonal::loadMyWaveInternal(const QString &queueTrackId) {
     return;
   }
 
+  // Первый запуск волны: забираем у сервера варианты настроек и выбор,
+  // сделанный в другом клиенте. Дальше работаем с ними из памяти.
+  if (queueTrackId.isEmpty() && m_waveSettings != nullptr && !m_waveSettingsLoaded) {
+    m_loading = true;
+    fetchWaveSettings(queueTrackId);
+    return;
+  }
+
   m_loading = true;
+
+  if (queueTrackId.isEmpty()) {
+    // Новая волна: своя сессия, отложенные фидбеки прошлой не нужны.
+    m_waveSessionId.clear();
+    m_clonePending = false;
+    m_deferredFeedbacks = QJsonArray();
+  }
 
   // Настройки станции отправляются только перед новой волной: продолжение
   // играет ту же подборку, и лишний запрос ему не нужен.
@@ -145,18 +248,101 @@ void YandexPersonal::applyWaveSettings() {
   });
 }
 
-void YandexPersonal::requestMyWaveTracks(const QString &queueTrackId) {
-  m_loading = true;
+void YandexPersonal::fetchWaveSettings(const QString &queueTrackId) {
   m_yandexClient->setToken(m_auth->token());
-  QUrlQuery query;
-  query.addQueryItem("settings2", "true");
-  if (!queueTrackId.isEmpty()) {
-    query.addQueryItem("queue", queueTrackId);
+
+  auto finish = [this, queueTrackId]() {
+    m_waveSettingsLoaded = true;
+    m_loading = false;
+    loadMyWaveInternal(queueTrackId);
+  };
+
+  QNetworkReply *settingsReply = m_yandexClient->get(QStringLiteral("/rotor/wave/settings"));
+  if (settingsReply == nullptr) {
+    finish();
+    return;
   }
 
-  const QString path =
-      "/rotor/station/user:onyourwave/tracks?" + query.toString(QUrl::FullyEncoded);
-  QNetworkReply *reply = m_yandexClient->get(path);
+  connect(settingsReply, &QNetworkReply::finished, this,
+          [this, settingsReply, finish]() {
+            const QByteArray data = settingsReply->readAll();
+            settingsReply->deleteLater();
+
+            if (m_waveSettings != nullptr && !data.isEmpty()) {
+              const QJsonDocument document = QJsonDocument::fromJson(data);
+              if (document.isObject()) m_waveSettings->applyServerSettings(document.object());
+            }
+
+            // Выбор из другого клиента читаем после вариантов: по ним
+            // сопоставляются seeds последней волны.
+            QNetworkReply *lastReply =
+                m_yandexClient->get(QStringLiteral("/rotor/wave/last"));
+            if (lastReply == nullptr) {
+              finish();
+              return;
+            }
+
+            connect(lastReply, &QNetworkReply::finished, this,
+                    [this, lastReply, finish]() {
+                      const QByteArray lastData = lastReply->readAll();
+                      lastReply->deleteLater();
+
+                      if (m_waveSettings != nullptr && !lastData.isEmpty()) {
+                        const QJsonDocument document = QJsonDocument::fromJson(lastData);
+                        if (document.isObject()) m_waveSettings->applyLastWave(document.object());
+                      }
+
+                      finish();
+                    });
+          });
+}
+
+void YandexPersonal::requestMyWaveTracks(const QString &queueTrackId, bool allowRestart) {
+  m_loading = true;
+  m_yandexClient->setToken(m_auth->token());
+
+  const bool startingNew = m_waveSessionId.isEmpty();
+  const bool cloning = !startingNew && m_clonePending;
+
+  QJsonObject body;
+  QString path;
+
+  if (startingNew) {
+    // Новая сессия волны: станция и выбранные настройки отдельными сидами.
+    QJsonArray seeds;
+    seeds.append(QStringLiteral("user:onyourwave"));
+    if (m_waveSettings != nullptr) {
+      for (const QString &seed : m_waveSettings->seeds()) seeds.append(seed);
+    }
+    body.insert(QStringLiteral("seeds"), seeds);
+    body.insert(QStringLiteral("includeTracksInResponse"), true);
+    body.insert(QStringLiteral("includeWaveModel"), true);
+    body.insert(QStringLiteral("interactive"), true);
+    path = QStringLiteral("/rotor/session/new");
+  } else if (cloning) {
+    QJsonArray queue;
+    if (!queueTrackId.isEmpty()) queue.append(queueTrackId);
+    body.insert(QStringLiteral("queue"), queue);
+    body.insert(QStringLiteral("includeTracksInResponse"), true);
+    body.insert(QStringLiteral("includeWaveModel"), true);
+    body.insert(QStringLiteral("interactive"), false);
+    path = QStringLiteral("/rotor/session/%1/clone").arg(m_waveSessionId);
+    m_clonePending = false;
+  } else {
+    // Следующая партия: очередь и отложенные фидбеки уходят вместе с ней,
+    // чтобы сервер подбирал продолжение уже с их учётом.
+    QJsonArray queue;
+    if (!queueTrackId.isEmpty()) queue.append(queueTrackId);
+    body.insert(QStringLiteral("queue"), queue);
+    body.insert(QStringLiteral("includeTracksInResponse"), true);
+    if (!m_deferredFeedbacks.isEmpty()) {
+      body.insert(QStringLiteral("feedbacks"), m_deferredFeedbacks);
+      m_deferredFeedbacks = QJsonArray();
+    }
+    path = QStringLiteral("/rotor/session/%1/tracks").arg(m_waveSessionId);
+  }
+
+  QNetworkReply *reply = m_yandexClient->post(path, body);
 
   if (reply == nullptr) {
     m_loading = false;
@@ -164,46 +350,140 @@ void YandexPersonal::requestMyWaveTracks(const QString &queueTrackId) {
     return;
   }
 
-  connect(reply, &QNetworkReply::finished, this, [this, reply, queueTrackId]() {
-    auto fail = [&](const QString &msg) {
-      emit errorOccurred(msg);
+  connect(reply, &QNetworkReply::finished, this,
+          [this, reply, queueTrackId, startingNew, allowRestart]() {
+            const QString networkError = reply->errorString();
+            const bool failed = reply->error() != QNetworkReply::NoError;
+            const QByteArray data = reply->readAll();
+            reply->deleteLater();
+
+            m_loading = false;
+
+            if (failed) {
+              // Сессия могла истечь: один раз начинаем новую.
+              if (!m_waveSessionId.isEmpty() && allowRestart) {
+                m_waveSessionId.clear();
+                m_clonePending = false;
+                m_deferredFeedbacks = QJsonArray();
+                requestMyWaveTracks(queueTrackId, false);
+                return;
+              }
+              emit errorOccurred(networkError);
+              return;
+            }
+
+            QJsonParseError parseError;
+            const QJsonDocument document = QJsonDocument::fromJson(data, &parseError);
+            if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+              emit errorOccurred(QCoreApplication::translate("YaMusic", "Некорректный ответ My Wave"));
+              return;
+            }
+
+            const QJsonObject result = unwrapResult(document);
+            if (result.isEmpty()) {
+              emit errorOccurred(QCoreApplication::translate("YaMusic", "Ответ My Wave пуст"));
+              return;
+            }
+
+            const QString sessionId = result.value("radioSessionId").toString().trimmed();
+            if (!sessionId.isEmpty()) m_waveSessionId = sessionId;
+
+            const QString batchId = result.value("batchId").toString().trimmed();
+            const QJsonArray sequence = result.value("sequence").toArray();
+
+            if (sequence.isEmpty()) {
+              const QString message =
+                  queueTrackId.isEmpty()
+                      ? QCoreApplication::translate("YaMusic", "Яндекс Музыка не вернула первую партию My Wave")
+                      : QCoreApplication::translate("YaMusic", "Яндекс Музыка не вернула следующую партию My Wave");
+              emit errorOccurred(message);
+              return;
+            }
+
+            QList<Track> tracks;
+            for (const QJsonValue &value : sequence) {
+              if (!value.isObject()) continue;
+              const QJsonObject item = value.toObject();
+              const QJsonObject trackObject = item.value("track").toObject();
+              if (trackObject.isEmpty()) continue;
+              const QString type = item.value("type").toString();
+              if (!type.isEmpty() && type != "track") continue;
+              const Track track = parseTrack(trackObject);
+              if (!track.id.isEmpty()) tracks.append(track);
+            }
+
+            if (tracks.isEmpty()) {
+              emit errorOccurred(QCoreApplication::translate("YaMusic", "В ответе My Wave нет корректных треков"));
+              return;
+            }
+
+            saveWaveSession();
+
+            if (startingNew && !m_waveSessionId.isEmpty()) {
+              postSessionFeedback(sessionEvent(QStringLiteral("radioStarted"), {}, {}, 0));
+            }
+
+            emit myWaveReceived(tracks, batchId);
+          });
+}
+
+QJsonObject YandexPersonal::sessionEvent(const QString &type, const QString &trackId,
+                                         const QString &batchId,
+                                         qint64 totalPlayedSeconds) const {
+  QJsonObject event;
+  event.insert(QStringLiteral("type"), type);
+  event.insert(QStringLiteral("timestamp"),
+               QDateTime::currentDateTimeUtc().toString(
+                   QStringLiteral("yyyy-MM-dd'T'HH:mm:ss.zzz'Z'")));
+
+  if (!trackId.isEmpty()) event.insert(QStringLiteral("trackId"), trackId);
+  if (totalPlayedSeconds > 0 || type == QLatin1String("skip") ||
+      type == QLatin1String("trackFinished")) {
+    event.insert(QStringLiteral("totalPlayedSeconds"), qMax<qint64>(0, totalPlayedSeconds));
+  }
+
+  QJsonObject body;
+  body.insert(QStringLiteral("event"), event);
+  body.insert(QStringLiteral("from"),
+              QStringLiteral("desktop-wave_landing_screen-my_wave-radio-default"));
+  if (!batchId.isEmpty() && type != QLatin1String("radioStarted")) {
+    body.insert(QStringLiteral("batchId"), batchId);
+  }
+  return body;
+}
+
+void YandexPersonal::postSessionFeedback(const QJsonObject &body) {
+  if (m_waveSessionId.isEmpty()) return;
+
+  QNetworkReply *reply = m_yandexClient->post(
+      QStringLiteral("/rotor/session/%1/feedback/").arg(m_waveSessionId), body);
+
+  if (reply == nullptr) {
+    emit feedbackError(QCoreApplication::translate("YaMusic", "Не удалось создать запрос feedback"));
+    return;
+  }
+
+  const QString type = body.value(QStringLiteral("event")).toObject()
+                           .value(QStringLiteral("type")).toString();
+
+  connect(reply, &QNetworkReply::finished, this, [this, reply, type]() {
+    const QByteArray response = reply->readAll();
+    if (reply->error() != QNetworkReply::NoError) {
+      QString message = reply->errorString();
+      if (!response.isEmpty()) message += " | " + QString::fromUtf8(response);
+      emit feedbackError(message);
       reply->deleteLater();
-    };
-
-    m_loading = false;
-    const QByteArray data = reply->readAll();
-    if (reply->error() != QNetworkReply::NoError) return fail(reply->errorString());
-    QJsonParseError parseError;
-    const QJsonDocument document = QJsonDocument::fromJson(data, &parseError);
-    if (parseError.error != QJsonParseError::NoError || !document.isObject())
-      return fail(QCoreApplication::translate("YaMusic", "Некорректный ответ My Wave"));
-    const QJsonObject result = unwrapResult(document);
-    if (result.isEmpty()) return fail(QCoreApplication::translate("YaMusic", "Ответ My Wave пуст"));
-    const QString batchId = result.value("batchId").toString().trimmed();
-    const QJsonArray sequence = result.value("sequence").toArray();
-    if (sequence.isEmpty()) {
-      const QString message = queueTrackId.isEmpty()
-                                  ? QCoreApplication::translate("YaMusic", "Яндекс Музыка не вернула первую партию My Wave")
-                                  : QCoreApplication::translate("YaMusic", "Яндекс Музыка не вернула следующую партию My Wave");
-      return fail(message);
+      return;
     }
 
-    QList<Track> tracks;
-    for (const QJsonValue &value : sequence) {
-      if (!value.isObject()) continue;
-      const QJsonObject item = value.toObject();
-      const QJsonObject trackObject = item.value("track").toObject();
-      if (trackObject.isEmpty()) continue;
-      const QString type = item.value("type").toString();
-      if (!type.isEmpty() && type != "track") continue;
-      const Track track = parseTrack(trackObject);
-      if (!track.id.isEmpty()) tracks.append(track);
-    }
-
-    if (tracks.isEmpty()) return fail(QCoreApplication::translate("YaMusic", "В ответе My Wave нет корректных треков"));
-    emit myWaveReceived(tracks, batchId);
+    emit feedbackSent(type);
     reply->deleteLater();
   });
+}
+
+void YandexPersonal::saveWaveSession() {
+  QSettings settings;
+  settings.setValue(QStringLiteral("wave/sessionId"), m_waveSessionId);
 }
 
 Track YandexPersonal::parseTrack(const QJsonObject &object) const {

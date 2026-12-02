@@ -15,10 +15,13 @@
 #include "../Yandex/Catalog/StationService.h"
 #include "../Yandex/Catalog/TrackListModelBase.h"
 #include "../Yandex/Catalog/TrackService.h"
+#include "../Yandex/YandexClient.h"
 #include "../Download/DownloadService.h"
 #include "../Yandex/Personal/LikesService.h"
 #include "../Import/PlaylistSource.h"
 #include "../Yandex/Personal/NewPlaylistsService.h"
+#include "../Yandex/Personal/PinsService.h"
+#include "../Models/Pin.h"
 #include "../Yandex/Personal/PersonalLanding.h"
 #include "../Yandex/Personal/PlaylistService.h"
 #include "../Yandex/Personal/RecentListeningService.h"
@@ -29,6 +32,8 @@
 
 #include <QClipboard>
 #include <QGuiApplication>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QSettings>
 
 AppController::AppController(YandexAuth *auth, AccountService *accountService, QObject *parent)
@@ -41,6 +46,7 @@ AppController::AppController(YandexAuth *auth, AccountService *accountService, Q
       m_playlistService(new PlaylistService(m_auth, this)),
       m_newPlaylistsService(new NewPlaylistsService(m_auth, m_playlistService, this)),
       m_likesService(new LikesService(m_auth, this)),
+      m_pinsService(new PinsService(m_auth, this)),
       m_albumService(new AlbumService(m_auth, this)),
       m_artistRadioAlbumService(new AlbumService(m_auth, this)),
       m_artistService(new ArtistService(m_auth, this)),
@@ -87,6 +93,107 @@ AppController::AppController(YandexAuth *auth, AccountService *accountService, Q
 
   m_yandexPersonal->setWaveSettings(m_waveSettingsController);
 
+  connect(m_yandexPersonal, &YandexPersonal::experimentsLoaded, this,
+          [this](const QStringList &enabled) {
+            m_serverExperiments = enabled;
+            emit serverExperimentsChanged();
+          });
+
+  connect(m_pinsService, &PinsService::pinsReceived, this,
+          [this](const QList<PinItem> &items) {
+            m_pins.clear();
+            for (const PinItem &pin : items) {
+              QVariantMap map;
+              map.insert(QStringLiteral("title"), pin.title);
+              map.insert(QStringLiteral("subtitle"), pin.subtitle);
+              map.insert(QStringLiteral("coverUri"), pin.coverUri);
+              map.insert(QStringLiteral("target"), pin.target);
+              map.insert(QStringLiteral("round"), pin.round);
+              m_pins.append(map);
+            }
+            emit pinsChanged();
+          });
+
+  connect(m_pinsService, &PinsService::pinChanged, this,
+          [this](const QString &, bool) { loadPins(); });
+
+  connect(m_pinsService, &PinsService::errorOccurred, this,
+          [this](const QString &message) { emit statusChanged(message); });
+
+  connect(m_personalController, &PersonalController::landingTabsChanged,
+          this, &AppController::landingTabsChanged);
+
+  connect(m_personalLanding, &PersonalLanding::blockEntitiesReceived, this,
+          [this](const QString &, const QJsonArray &items) {
+            m_entities.clear();
+
+            auto coverOf = [](const QJsonObject &object) {
+              return object.value(QStringLiteral("cover")).toObject()
+                  .value(QStringLiteral("uri")).toString();
+            };
+
+            for (const QJsonValue &value : items) {
+              if (!value.isObject()) continue;
+              const QJsonObject item = value.toObject();
+              const QString type = item.value(QStringLiteral("type")).toString();
+              const QJsonObject itemData = item.value(QStringLiteral("data")).toObject();
+
+              QVariantMap card;
+
+              if (type == QLatin1String("album_item")) {
+                const QJsonObject album = itemData.value(QStringLiteral("album")).toObject();
+                const QString id = album.value(QStringLiteral("id")).toString();
+                if (id.isEmpty()) continue;
+
+                QStringList artists;
+                for (const QJsonValue &artist : itemData.value(QStringLiteral("artists")).toArray()) {
+                  const QString name = artist.toObject().value(QStringLiteral("name")).toString();
+                  if (!name.isEmpty()) artists.append(name);
+                }
+
+                card.insert(QStringLiteral("title"), album.value(QStringLiteral("title")).toString());
+                card.insert(QStringLiteral("subtitle"), artists.join(QStringLiteral(", ")));
+                card.insert(QStringLiteral("coverUri"), coverOf(album));
+                card.insert(QStringLiteral("target"), QStringLiteral("album:") + id);
+              } else if (type == QLatin1String("playlist_item") ||
+                         type == QLatin1String("personal_playlist_item") ||
+                         type == QLatin1String("liked_playlist_item")) {
+                const QJsonObject playlist = itemData.value(QStringLiteral("playlist")).toObject();
+                const QJsonValue uidValue = playlist.value(QStringLiteral("uid"));
+                const QString uid = uidValue.isString()
+                    ? uidValue.toString()
+                    : QString::number(uidValue.toInteger());
+                const int kind = playlist.value(QStringLiteral("kind")).toInt();
+                if (uid.isEmpty() || kind <= 0) continue;
+
+                card.insert(QStringLiteral("title"), playlist.value(QStringLiteral("title")).toString());
+                card.insert(QStringLiteral("subtitle"),
+                            itemData.value(QStringLiteral("description")).toString());
+                card.insert(QStringLiteral("coverUri"), coverOf(playlist));
+                card.insert(QStringLiteral("target"),
+                            QStringLiteral("playlist:%1:%2").arg(uid).arg(kind));
+              } else if (type == QLatin1String("artist_item")) {
+                const QJsonObject artist = itemData.value(QStringLiteral("artist")).toObject();
+                const QString id = artist.value(QStringLiteral("id")).toString();
+                if (id.isEmpty()) continue;
+
+                card.insert(QStringLiteral("title"), artist.value(QStringLiteral("name")).toString());
+                card.insert(QStringLiteral("subtitle"),
+                            QCoreApplication::translate("YaMusic", "Артист"));
+                card.insert(QStringLiteral("coverUri"), coverOf(artist));
+                card.insert(QStringLiteral("target"), QStringLiteral("artist:") + id);
+                card.insert(QStringLiteral("round"), true);
+              } else {
+                continue;
+              }
+
+              m_entities.append(card);
+            }
+
+            m_entitiesLoading = false;
+            emit entitiesChanged();
+          });
+
   // Скрытие AI-треков: настройка хранится между запусками, а общий
   // фильтр моделей пересобирает все списки сразу.
   QSettings settings;
@@ -94,6 +201,8 @@ AppController::AppController(YandexAuth *auth, AccountService *accountService, Q
   m_autoDislikeAiTracks =
       settings.value(QStringLiteral("content/autoDislikeAi"), false).toBool();
   m_skipAiTracks = settings.value(QStringLiteral("content/skipAi"), false).toBool();
+  m_lessAi = settings.value(QStringLiteral("content/lessAi"), false).toBool();
+  YandexClient::setLessAiEnabled(m_lessAi);
   m_closeToTray = settings.value(QStringLiteral("window/closeToTray"), true).toBool();
 
   TrackListModelBase::setTrackFilter([this](const Track &track) {
@@ -216,6 +325,8 @@ void AppController::connectAccount() {
 
             m_recentListeningService->setUserId(m_accountUid);
             m_recentListeningService->load(50, 10);
+            m_yandexPersonal->loadExperiments();
+            loadPins();
             m_libraryController->setUserId(m_accountUid);
             m_importController->setUserId(m_accountUid);
 
@@ -717,6 +828,130 @@ void AppController::setSkipAiTracks(bool enabled) {
   settings.setValue(QStringLiteral("content/skipAi"), enabled);
 
   emit skipAiTracksChanged();
+}
+
+bool AppController::lessAi() const {
+  return m_lessAi;
+}
+
+void AppController::setLessAi(bool enabled) {
+  if (m_lessAi == enabled) return;
+
+  m_lessAi = enabled;
+  YandexClient::setLessAiEnabled(enabled);
+
+  QSettings settings;
+  settings.setValue(QStringLiteral("content/lessAi"), enabled);
+
+  emit lessAiChanged();
+}
+
+QStringList AppController::serverExperiments() const {
+  return m_serverExperiments;
+}
+
+QVariantList AppController::pins() const {
+  return m_pins;
+}
+
+void AppController::loadPins() {
+  if (m_auth->isAuthenticated()) m_pinsService->load();
+}
+
+void AppController::setPinned(const QString &target, bool pinned) {
+  m_pinsService->setPinned(target, pinned);
+}
+
+QVariantList AppController::entities() const {
+  return m_entities;
+}
+
+QString AppController::entitiesTitle() const {
+  return m_entitiesTitle;
+}
+
+bool AppController::entitiesLoading() const {
+  return m_entitiesLoading;
+}
+
+void AppController::openViewAll(const QString &target, const QString &title) {
+  const QString trimmed = target.trimmed();
+  const QStringList parts = trimmed.split(QLatin1Char('/'), Qt::SkipEmptyParts);
+
+  // /entities/<тип>/<id> — страница блока; /chart и прочее пока не открываем.
+  if (parts.size() < 3 || parts.first() != QLatin1String("entities")) return;
+
+  m_entitiesTitle = title.trimmed();
+  m_entities.clear();
+  m_entitiesLoading = true;
+  emit entitiesTitleChanged();
+  emit entitiesChanged();
+
+  m_personalLanding->loadBlockEntities(parts.last());
+  emit entitiesPageRequested();
+}
+
+void AppController::openEntity(int index) {
+  if (index < 0 || index >= m_entities.size()) return;
+
+  const QString target =
+      m_entities.at(index).toMap().value(QStringLiteral("target")).toString();
+  const QStringList parts = target.split(QLatin1Char(':'));
+  if (parts.size() < 2) return;
+
+  if (parts.first() == QLatin1String("album")) {
+    loadAlbum(parts.at(1));
+  } else if (parts.first() == QLatin1String("artist")) {
+    loadArtist(parts.at(1));
+  } else if (parts.size() == 3 && parts.first() == QLatin1String("playlist")) {
+    m_libraryController->loadPlaylist(parts.at(1), parts.at(2).toInt());
+    emit playlistPageRequested();
+  }
+}
+
+void AppController::openHistoryPage() {
+  if (m_recentListeningService != nullptr) {
+    m_recentListeningService->load(50, 10);
+  }
+  emit historyPageRequested();
+}
+
+void AppController::openLikesPage() {
+  emit likesPageRequested();
+}
+
+QStringList AppController::landingTabs() const {
+  return m_personalController->landingTabs();
+}
+
+int AppController::landingTabIndex() const {
+  return m_personalController->landingTabIndex();
+}
+
+void AppController::selectLandingTab(int index) {
+  m_personalController->selectLandingTab(index);
+}
+
+void AppController::openPin(const QString &target) {
+  const QStringList parts = target.split(QLatin1Char(':'));
+  if (parts.size() < 2) return;
+
+  if (parts.first() == QLatin1String("album")) {
+    loadAlbum(parts.at(1));
+    return;
+  }
+  if (parts.first() == QLatin1String("artist")) {
+    loadArtist(parts.at(1));
+    return;
+  }
+  if (parts.size() == 3 && parts.first() == QLatin1String("playlist")) {
+    m_libraryController->loadPlaylist(parts.at(1), parts.at(2).toInt());
+    emit playlistPageRequested();
+    return;
+  }
+  if (target == QLatin1String("station:user:onyourwave")) {
+    loadMyWave();
+  }
 }
 
 bool AppController::isAiTrack(const Track &track) const {

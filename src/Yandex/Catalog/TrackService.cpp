@@ -72,6 +72,12 @@ void TrackService::loadStreamInfo(
     const QString &quality) {
   const QString trimmedTrackId = trackId.trimmed();
 
+  // FLAC отдаёт только /get-file-info; download-info lossless не знает.
+  if (quality == QLatin1String("lossless")) {
+    requestLossless(trimmedTrackId);
+    return;
+  }
+
   // Используем классический download-info (он надёжно отдаёт URL и
   // codec/bitrate). Прямой /get-file-info возвращает 400 для многих
   // треков, поэтому не задействуем его для обычного стриминга.
@@ -85,6 +91,86 @@ void TrackService::loadStreamInfo(
         emit streamUrlReceived(trimmedTrackId, url);
         emit streamQualityReceived(trimmedTrackId, codec, bitrateKbps);
       });
+}
+
+void TrackService::requestLossless(const QString &trackId) {
+  auto fallback = [this, trackId]() {
+    requestDownloadInfo(
+        trackId, {},
+        [this, trackId](const QString &url, const QString &codec, int bitrateKbps) {
+          emit streamUrlReceived(trackId, url);
+          emit streamQualityReceived(trackId, codec, bitrateKbps);
+        });
+  };
+
+  if (trackId.isEmpty() || !ensureAuthenticated()) {
+    fallback();
+    return;
+  }
+
+  const qint64 ts = QDateTime::currentSecsSinceEpoch();
+  const QString quality = QStringLiteral("lossless");
+  const QString codecs = QStringLiteral("flac-mp4,flac");
+  const QString transports = QStringLiteral("raw");
+
+  // Подпись официального клиента: ts + trackId + quality + codecs +
+  // transports без запятых, HMAC-SHA256, и последний символ base64
+  // отбрасывается.
+  QString message = QString::number(ts) + trackId + quality + codecs + transports;
+  message.remove(QLatin1Char(','));
+
+  QMessageAuthenticationCode hmac(QCryptographicHash::Sha256, QByteArray(FileInfoSecret));
+  hmac.addData(message.toUtf8());
+  QByteArray sign = hmac.result().toBase64();
+  sign.chop(1);
+
+  QUrlQuery query;
+  query.addQueryItem(QStringLiteral("ts"), QString::number(ts));
+  query.addQueryItem(QStringLiteral("trackId"), trackId);
+  query.addQueryItem(QStringLiteral("quality"), quality);
+  query.addQueryItem(QStringLiteral("codecs"), codecs);
+  query.addQueryItem(QStringLiteral("transports"), transports);
+  query.addQueryItem(QStringLiteral("sign"), QString::fromLatin1(sign));
+
+  const QString path = QStringLiteral("/get-file-info?") + query.toString(QUrl::FullyEncoded);
+  QNetworkReply *reply = m_yandexClient->get(path);
+
+  if (reply == nullptr) {
+    fallback();
+    return;
+  }
+
+  connect(reply, &QNetworkReply::finished, this, [this, reply, trackId, fallback]() {
+    const QByteArray data = reply->readAll();
+    const bool ok = reply->error() == QNetworkReply::NoError;
+    reply->deleteLater();
+
+    if (ok) {
+      const QJsonDocument document = QJsonDocument::fromJson(data);
+      if (document.isObject()) {
+        const QJsonObject root = document.object();
+        QJsonObject payload = root.value(QStringLiteral("result")).toObject();
+        if (payload.isEmpty()) payload = root;
+
+        const QJsonObject info = payload.value(QStringLiteral("downloadInfo")).toObject();
+        QString url = info.value(QStringLiteral("url")).toString();
+        if (url.isEmpty()) {
+          const QJsonArray urls = info.value(QStringLiteral("urls")).toArray();
+          if (!urls.isEmpty()) url = urls.first().toString();
+        }
+
+        if (!url.isEmpty()) {
+          QString codec = info.value(QStringLiteral("codec")).toString();
+          if (codec.isEmpty()) codec = QStringLiteral("FLAC");
+          emit streamUrlReceived(trackId, url);
+          emit streamQualityReceived(trackId, codec.toUpper(), 0);
+          return;
+        }
+      }
+    }
+
+    fallback();
+  });
 }
 
 void TrackService::loadDownloadUrl(
@@ -508,27 +594,16 @@ void TrackService::parseLrc(
 }
 
 void TrackService::reportPlayback(
-    const QString &trackId,
-    const QString &albumId,
-    const QString &uid,
-    int trackLengthSeconds,
-    int playedSeconds,
-    int endPositionSeconds) {
+    const PlayReport &report) {
   if (!ensureAuthenticated())
     return;
 
-  if (trackId.trimmed().isEmpty() ||
-      uid.trimmed().isEmpty()) {
+  if (report.trackId.trimmed().isEmpty() ||
+      report.uid.trimmed().isEmpty()) {
     return;
   }
 
-  m_yandexClient->reportPlayback(
-      trackId.trimmed(),
-      albumId.trimmed(),
-      uid.trimmed(),
-      trackLengthSeconds,
-      playedSeconds,
-      endPositionSeconds);
+  m_yandexClient->reportPlays(report);
 }
 
 void TrackService::loadSimilarTracks(
@@ -1053,4 +1128,88 @@ void TrackService::loadSyncLyrics(const QString &trackId, const QString &title,
           });
         });
       });
+}
+
+void TrackService::loadTrackAbout(const QString &trackId, const QString &albumId) {
+  if (!ensureAuthenticated()) return;
+
+  const QString id = trackId.trimmed();
+  if (id.isEmpty()) return;
+
+  auto credits = std::make_shared<QList<QPair<QString, QString>>>();
+  auto description = std::make_shared<QString>();
+  auto albumTitle = std::make_shared<QString>();
+  auto pending = std::make_shared<int>(2);
+
+  auto done = [this, id, credits, description, albumTitle, pending]() {
+    if (--*pending > 0) return;
+    emit trackAboutReceived(id, *credits, *description, *albumTitle);
+  };
+
+  QNetworkReply *creditsReply =
+      m_yandexClient->get(QStringLiteral("/tracks/%1/credits").arg(id));
+  if (creditsReply == nullptr) {
+    done();
+  } else {
+    connect(creditsReply, &QNetworkReply::finished, this,
+            [creditsReply, credits, done]() {
+              const QByteArray data = creditsReply->readAll();
+              const bool ok = creditsReply->error() == QNetworkReply::NoError;
+              creditsReply->deleteLater();
+              if (ok) {
+                const QJsonDocument document = QJsonDocument::fromJson(data);
+                const QJsonObject root = document.object();
+                QJsonArray items = root.value(QStringLiteral("credits")).toArray();
+                if (items.isEmpty()) {
+                  items = root.value(QStringLiteral("result")).toObject()
+                              .value(QStringLiteral("credits")).toArray();
+                }
+                for (const QJsonValue &value : items) {
+                  if (!value.isObject()) continue;
+                  const QJsonObject item = value.toObject();
+                  const QString role = item.value(QStringLiteral("title")).toString().trimmed();
+                  const QString name = item.value(QStringLiteral("value")).toString().trimmed();
+                  if (role.isEmpty() || name.isEmpty()) continue;
+                  credits->append(qMakePair(role, name));
+                }
+              }
+              done();
+            });
+  }
+
+  const QString trimmedAlbum = albumId.trimmed();
+  const QString infoPath =
+      trimmedAlbum.isEmpty()
+          ? QStringLiteral("/tracks/%1/full-info").arg(id)
+          : QStringLiteral("/tracks/%1:%2/full-info").arg(id, trimmedAlbum);
+
+  QNetworkReply *infoReply = m_yandexClient->get(infoPath);
+  if (infoReply == nullptr) {
+    done();
+  } else {
+    connect(infoReply, &QNetworkReply::finished, this,
+            [infoReply, description, albumTitle, done]() {
+              const QByteArray data = infoReply->readAll();
+              const bool ok = infoReply->error() == QNetworkReply::NoError;
+              infoReply->deleteLater();
+              if (ok) {
+                const QJsonDocument document = QJsonDocument::fromJson(data);
+                const QJsonObject root = document.object();
+                QJsonObject payload = root;
+                if (root.value(QStringLiteral("result")).isObject()) {
+                  payload = root.value(QStringLiteral("result")).toObject();
+                }
+                QJsonObject trackObject = payload.value(QStringLiteral("track")).toObject();
+                if (trackObject.isEmpty()) trackObject = payload;
+                *description =
+                    trackObject.value(QStringLiteral("shortDescription")).toString().trimmed();
+                const QJsonArray albums = trackObject.value(QStringLiteral("albums")).toArray();
+                if (!albums.isEmpty()) {
+                  *albumTitle = albums.first().toObject()
+                                    .value(QStringLiteral("title")).toString().trimmed();
+                }
+              }
+              done();
+            });
+  }
 }

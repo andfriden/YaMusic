@@ -12,6 +12,7 @@ Item {
     readonly property int sectionSpacing: 32
     readonly property int titleSpacing: 14
     readonly property int cardSpacing: 18
+    readonly property int maxCardWidth: 260
     readonly property int artworkTextSpacing: 10
     readonly property int titleHeight: 20
     readonly property int trackCountHeight: 16
@@ -36,15 +37,21 @@ Item {
                 required property string type
                 required property var playlists
                 required property var albums
+                required property string viewAll
 
                 // На главной остаётся только подборка «Собираем для вас»:
                 // новые плейлисты и релизы открываются кнопками-разделами.
                 readonly property bool allowedOnHome:
                     !root.homeMode ||
-                    sectionItem.type === "personal-playlists"
+                    sectionItem.type === "personal-playlists" ||
+                    sectionItem.type === "likes-and-history" ||
+                    (root.controller !== null && root.controller !== undefined &&
+                     Number(root.controller.landingTabIndex || 0) > 0)
 
                 readonly property bool isAlbumsSection:
-                    sectionItem.type === "new-releases"
+                    sectionItem.type === "new-releases" ||
+                    (sectionItem.playlists.length === 0 &&
+                     sectionItem.albums.length > 0)
 
                 // На главной — не больше 4 карточек в ряду
                 readonly property var visiblePlaylists:
@@ -74,27 +81,61 @@ Item {
                         return 0
                     }
 
-                    return (sectionItem.width -
-                        Math.max(0, count - 1) * root.cardSpacing) / count
+                    // Один-два элемента в блоке не должны растягиваться
+                    // на всю ширину страницы.
+                    return Math.min(
+                        (sectionItem.width -
+                            Math.max(0, count - 1) * root.cardSpacing) / count,
+                        root.maxCardWidth)
                 }
 
                 readonly property real cardHeight:
                     sectionItem.cardWidth + root.artworkTextSpacing +
                     root.titleHeight + root.trackCountHeight + 8
 
-                Label {
+                Row {
                     width: parent.width
                     height: 26
+                    spacing: 12
 
-                    text: sectionItem.title
+                    Label {
+                        width: Math.max(0, parent.width -
+                            (viewAllText.visible ? viewAllText.implicitWidth + 12 : 0))
+                        height: parent.height
 
-                    color: AppTheme.textPrimary
-                    font.pixelSize: 20
-                    font.weight: Font.DemiBold
+                        text: sectionItem.title
 
-                    verticalAlignment: Text.AlignVCenter
-                    elide: Text.ElideRight
-                    maximumLineCount: 1
+                        color: AppTheme.textPrimary
+                        font.pixelSize: 20
+                        font.weight: Font.DemiBold
+
+                        verticalAlignment: Text.AlignVCenter
+                        elide: Text.ElideRight
+                        maximumLineCount: 1
+                    }
+
+                    Text {
+                        id: viewAllText
+
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        visible: String(sectionItem.viewAll || "").length > 0
+                        text: qsTr("Смотреть всё")
+                        color: AppTheme.textSecondary
+                        font.pixelSize: 13
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: {
+                                if (root.controller) {
+                                    root.controller.openViewAll(sectionItem.viewAll,
+                                                                sectionItem.title)
+                                }
+                            }
+                        }
+                    }
                 }
 
                 // Градиентный акцентный штрих под заголовком секции.
@@ -292,6 +333,17 @@ Item {
 
                                         root.controller.loadAlbum(albumId)
                                     } else {
+                                        const specialId = String(playlistCard.modelData.id || "")
+
+                                        if (specialId === "likes") {
+                                            root.controller.openLikesPage()
+                                            return
+                                        }
+                                        if (specialId === "history") {
+                                            root.controller.openHistoryPage()
+                                            return
+                                        }
+
                                         const uid = String(playlistCard.modelData.uid || "")
                                         const kind = Number(playlistCard.modelData.kind || 0)
 

@@ -423,7 +423,7 @@ void GenreController::selectStationTrack(int index) {
   emit stationTrackSelected(index);
 
   m_playbackController->playFromSource(tracks, index, QCoreApplication::translate("YaMusic", "Радио: %1").arg(m_stationGenreId),
-                                     "station");
+                                     "station", QStringLiteral("genre:%1").arg(m_stationGenreId));
 }
 
 QList<QPair<QString, int>> GenreController::loadPlaylistIdsFromCsv(const QString &genreId) {

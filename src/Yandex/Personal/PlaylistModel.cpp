@@ -53,6 +53,10 @@ QString PlaylistModel::title() const {
   return m_playlist.title;
 }
 
+QString PlaylistModel::uid() const {
+  return m_playlist.uid;
+}
+
 int PlaylistModel::kind() const {
   return m_playlist.kind;
 }
