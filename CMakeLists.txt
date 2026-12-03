@@ -869,7 +869,26 @@ if(UNIX AND NOT APPLE AND BUILD_WITH_QT_DEPLOYMENT)
   # EXCLUDE_PLUGIN_TYPES/EXCLUDE_PLUGINS нет, а qt6ct-плагин туда не входит,
   # поэтому генерируем опцию исключения только если qt6ct реально установлен
   # в этом окружении (иначе локальный плагин бандлится и падает на RPATH).
-  set(YAMUSIC_EXCLUDE_QT6CT "")
+  # Тип "styles" исключаем только тогда, когда в системе реально установлен
+  # breeze6.so: у него нет ни RPATH, ни RUNPATH, поэтому deployqt падает на
+  # file(RPATH_SET) при копировании. Если breeze в системе нет — исключение
+  # не применяется и styles бандлится как обычно. Аналогично для platformthemes
+  # с qt6ct. Так правки применяются только там, где есть проблема.
+  set(YAMUSIC_EXCLUDE_PLUGIN_TYPES "")
+
+  find_file(YAMUSIC_BREEZE_PLUGIN
+          breeze6.so
+          HINTS
+          "${CMAKE_PREFIX_PATH}/lib/qt6/plugins/styles"
+          "/usr/lib/qt6/plugins/styles"
+          "/usr/lib/x86_64-linux-gnu/qt6/plugins/styles"
+          "/usr/local/qt6/plugins/styles"
+  )
+
+  if(YAMUSIC_BREEZE_PLUGIN)
+      list(APPEND YAMUSIC_EXCLUDE_PLUGIN_TYPES "styles")
+      message(STATUS "YaMusic: найден ${YAMUSIC_BREEZE_PLUGIN}, исключаю тип 'styles'")
+  endif()
 
   find_file(YAMUSIC_QT6CT_PLUGIN
           libqt6ct.so
@@ -881,7 +900,14 @@ if(UNIX AND NOT APPLE AND BUILD_WITH_QT_DEPLOYMENT)
   )
 
   if(YAMUSIC_QT6CT_PLUGIN)
-      set(YAMUSIC_EXCLUDE_QT6CT "EXCLUDE_PLUGIN_TYPES \"platformthemes\"")
+      list(APPEND YAMUSIC_EXCLUDE_PLUGIN_TYPES "platformthemes")
+      message(STATUS "YaMusic: найден ${YAMUSIC_QT6CT_PLUGIN}, исключаю тип 'platformthemes'")
+  endif()
+
+  list(REMOVE_DUPLICATES YAMUSIC_EXCLUDE_PLUGIN_TYPES)
+
+  if(YAMUSIC_EXCLUDE_PLUGIN_TYPES)
+      set(YAMUSIC_EXCLUDE_TYPES_ARG "EXCLUDE_PLUGIN_TYPES \"${YAMUSIC_EXCLUDE_PLUGIN_TYPES}\"")
   endif()
 
   set(YAMUSIC_DEPLOY_SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/deploy_qml_app_manual.cmake")
@@ -899,7 +925,7 @@ if(UNIX AND NOT APPLE AND BUILD_WITH_QT_DEPLOYMENT)
       "    ADDITIONAL_MODULES \${plugins_found}\n"
       "    GENERATE_QT_CONF\n"
       "    NO_TRANSLATIONS\n"
-      "    ${YAMUSIC_EXCLUDE_QT6CT}\n"
+      "    ${YAMUSIC_EXCLUDE_TYPES_ARG}\n"
       ")\n"
   )
 
