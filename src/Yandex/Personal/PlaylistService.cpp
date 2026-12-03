@@ -1,4 +1,5 @@
 #include "PlaylistService.h"
+#include "../../Network/ApiError.h"
 #include <QCoreApplication>
 #include "../Auth/YandexAuth.h"
 #include "../Parsers.h"
@@ -153,7 +154,7 @@ void PlaylistService::loadPlaylist(const QString &uid, int kind, bool useCache) 
     const QByteArray data = reply->readAll();
 
     if (reply->error() != QNetworkReply::NoError) {
-      emit errorOccurred(reply->errorString());
+      emit errorOccurred(Network::describeReplyError(reply));
       reply->deleteLater();
       return;
     }
@@ -204,7 +205,7 @@ void PlaylistService::loadPlaylistByUuid(const QString &uuid) {
     const QByteArray data = reply->readAll();
 
     if (reply->error() != QNetworkReply::NoError) {
-      emit errorOccurred(reply->errorString());
+      emit errorOccurred(Network::describeReplyError(reply));
       reply->deleteLater();
       return;
     }
@@ -340,7 +341,7 @@ void PlaylistService::loadUserPlaylists(const QString &uid) {
     const QByteArray data = reply->readAll();
 
     if (reply->error() != QNetworkReply::NoError) {
-      emit errorOccurred(reply->errorString());
+      emit errorOccurred(Network::describeReplyError(reply));
       reply->deleteLater();
       return;
     }
@@ -479,7 +480,7 @@ void PlaylistService::createPlaylist(const QString &uid, const QString &title) {
 
   connect(reply, &QNetworkReply::finished, this, [this, reply, playlistTitle, userId]() {
     if (reply->error() != QNetworkReply::NoError) {
-      emit errorOccurred(reply->errorString());
+      emit errorOccurred(Network::describeReplyError(reply));
       reply->deleteLater();
       return;
     }
@@ -532,7 +533,7 @@ void PlaylistService::deletePlaylist(const QString &uid, int kind) {
 
   connect(reply, &QNetworkReply::finished, this, [this, reply, userId, kind]() {
     if (reply->error() != QNetworkReply::NoError) {
-      emit errorOccurred(reply->errorString());
+      emit errorOccurred(Network::describeReplyError(reply));
       reply->deleteLater();
       return;
     }
@@ -578,7 +579,7 @@ void PlaylistService::renamePlaylist(const QString &uid, int kind, const QString
 
   connect(reply, &QNetworkReply::finished, this, [this, reply, title, userId, kind]() {
     if (reply->error() != QNetworkReply::NoError) {
-      emit errorOccurred(reply->errorString());
+      emit errorOccurred(Network::describeReplyError(reply));
       reply->deleteLater();
       return;
     }
@@ -639,7 +640,7 @@ void PlaylistService::addTracksToPlaylist(const QString &uid, int kind, const QS
 
   connect(reply, &QNetworkReply::finished, this, [this, reply, trackList, kind, userId]() {
     if (reply->error() != QNetworkReply::NoError) {
-      emit errorOccurred(reply->errorString());
+      emit errorOccurred(Network::describeReplyError(reply));
       reply->deleteLater();
       return;
     }
@@ -704,7 +705,7 @@ void PlaylistService::removeTrackFromPlaylist(const QString &uid, int kind, int 
     if (reply->error() != QNetworkReply::NoError) {
       emit errorOccurred(
           QCoreApplication::translate("YaMusic", "Удаление трека: %1 (HTTP %2) %3")
-              .arg(reply->errorString())
+              .arg(Network::describeReplyError(reply))
               .arg(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt())
               .arg(QString::fromUtf8(data).left(300)));
       reply->deleteLater();

@@ -5,6 +5,7 @@
 #include <QString>
 #include <QVariantList>
 
+class LyricsService;
 class TrackService;
 class PlaybackController;
 class PlayerService;
@@ -24,8 +25,9 @@ class LyricsController : public QObject {
   Q_PROPERTY(bool trackAboutLoading READ trackAboutLoading NOTIFY trackAboutChanged)
 
 public:
-  explicit LyricsController(TrackService *trackService, PlaybackController *playbackController,
-                            PlayerService *playerService, QObject *parent = nullptr);
+  explicit LyricsController(TrackService *trackService, LyricsService *lyricsService,
+                            PlaybackController *playbackController, PlayerService *playerService,
+                            QObject *parent = nullptr);
 
   Q_INVOKABLE void loadLyrics();
 
@@ -57,6 +59,7 @@ private:
   void updateCurrentLyricLine();
 
   TrackService *m_trackService;
+  LyricsService *m_lyricsService = nullptr;
   PlaybackController *m_playbackController;
   PlayerService *m_playerService;
 

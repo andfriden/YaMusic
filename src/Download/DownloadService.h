@@ -6,7 +6,7 @@
 
 class QNetworkAccessManager;
 class QNetworkReply;
-class TrackService;
+class StreamService;
 
 // Скачивает трек в «Downloads» с метаданными (теги) и вложенным
 // артворком.
@@ -39,7 +39,7 @@ public:
   Q_ENUM(DownloadState)
 
   explicit DownloadService(
-      TrackService *trackService,
+      StreamService *streamService,
       QObject *parent = nullptr);
 
   DownloadState state() const;
@@ -87,7 +87,7 @@ private:
 
   void setState(DownloadState state);
 
-  TrackService *m_trackService = nullptr;
+  StreamService *m_streamService = nullptr;
   QNetworkAccessManager *m_network = nullptr;
   QPointer<QNetworkReply> m_activeReply;
 

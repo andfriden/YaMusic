@@ -3,6 +3,7 @@
 
 #include "../Parsers.h"
 #include "../YandexClient.h"
+#include "../../Network/ApiError.h"
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -126,7 +127,7 @@ void RecentListeningService::load(int trackCount, int contextCount) {
             const QByteArray data = reply->readAll();
             const QNetworkReply::NetworkError networkError =
                 reply->error();
-            const QString errorString = reply->errorString();
+            const QString errorString = Network::describeReplyError(reply);
 
             reply->deleteLater();
 

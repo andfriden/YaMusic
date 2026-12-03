@@ -1,4 +1,6 @@
 #include "StationService.h"
+
+#include "../../Network/ApiError.h"
 #include <QCoreApplication>
 #include "../Auth/YandexAuth.h"
 #include "../Parsers.h"
@@ -87,7 +89,7 @@ void StationService::loadStations() {
       reply->deleteLater();
     };
     const QByteArray data = reply->readAll();
-    if (reply->error() != QNetworkReply::NoError) return fail(reply->errorString());
+    if (reply->error() != QNetworkReply::NoError) return fail(Network::describeReplyError(reply));
     QJsonParseError parseError;
     const QJsonDocument document = QJsonDocument::fromJson(data, &parseError);
     if (parseError.error != QJsonParseError::NoError) return fail(QCoreApplication::translate("YaMusic", "Некорректный ответ списка станций"));
@@ -142,7 +144,7 @@ void StationService::loadStationTracks(const QString &stationType, const QString
     };
     m_loading = false;
     const QByteArray data = reply->readAll();
-    if (reply->error() != QNetworkReply::NoError) return fail(reply->errorString());
+    if (reply->error() != QNetworkReply::NoError) return fail(Network::describeReplyError(reply));
     QJsonParseError parseError;
     const QJsonDocument document = QJsonDocument::fromJson(data, &parseError);
     if (parseError.error != QJsonParseError::NoError || !document.isObject())
@@ -231,7 +233,7 @@ void StationService::sendFeedback(const QString &stationType, const QString &sta
   connect(reply, &QNetworkReply::finished, this, [this, reply, type]() {
     const QByteArray response = reply->readAll();
     if (reply->error() != QNetworkReply::NoError) {
-      QString message = reply->errorString();
+      QString message = Network::describeReplyError(reply);
       if (!response.isEmpty()) message += " | " + QString::fromUtf8(response);
       emit errorOccurred(message);
       reply->deleteLater();
@@ -316,7 +318,7 @@ void StationService::startSession(const QString &seed, bool withSettings) {
       reply->deleteLater();
     };
     const QByteArray data = reply->readAll();
-    if (reply->error() != QNetworkReply::NoError) return fail(reply->errorString());
+    if (reply->error() != QNetworkReply::NoError) return fail(Network::describeReplyError(reply));
     QJsonParseError parseError;
     const QJsonDocument document = QJsonDocument::fromJson(data, &parseError);
     if (parseError.error != QJsonParseError::NoError || !document.isObject())
@@ -424,7 +426,7 @@ void StationService::loadMoreStationSession(const QStringList &queueTokens) {
       reply->deleteLater();
     };
     const QByteArray data = reply->readAll();
-    if (reply->error() != QNetworkReply::NoError) return fail(reply->errorString());
+    if (reply->error() != QNetworkReply::NoError) return fail(Network::describeReplyError(reply));
     QJsonParseError parseError;
     const QJsonDocument document = QJsonDocument::fromJson(data, &parseError);
     if (parseError.error != QJsonParseError::NoError || !document.isObject())

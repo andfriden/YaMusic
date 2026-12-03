@@ -2,7 +2,7 @@
 
 #include <QFile>
 #include "../Player/TrackCache.h"
-#include "../Yandex/Catalog/TrackService.h"
+#include "../Yandex/Catalog/StreamService.h"
 #include <QFile>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
@@ -20,11 +20,11 @@ constexpr int kStallTimeoutMs = 20000;
 
 } // namespace
 
-Preloader::Preloader(TrackCache *cache, TrackService *trackService, QObject *parent)
-    : QObject(parent), m_cache(cache), m_trackService(trackService),
+Preloader::Preloader(TrackCache *cache, StreamService *streamService, QObject *parent)
+    : QObject(parent), m_cache(cache), m_streamService(streamService),
       m_network(new QNetworkAccessManager(this)) {
   Q_ASSERT(m_cache != nullptr);
-  Q_ASSERT(m_trackService != nullptr);
+  Q_ASSERT(m_streamService != nullptr);
 
   m_stallTimer.setSingleShot(true);
   m_stallTimer.setInterval(kStallTimeoutMs);
@@ -33,14 +33,14 @@ Preloader::Preloader(TrackCache *cache, TrackService *trackService, QObject *par
     if (m_reply != nullptr && m_reply->isRunning()) m_reply->abort();
   });
 
-  connect(m_trackService, &TrackService::streamUrlReceived, this,
+  connect(m_streamService, &StreamService::streamUrlReceived, this,
           [this](const QString &trackId, const QString &url) {
             handleStreamUrl(trackId, url);
           });
 
   // Кодек приходит вслед за URL: он нужен для расширения файла и для
   // показа качества, когда трек заиграет из кэша.
-  connect(m_trackService, &TrackService::streamQualityReceived, this,
+  connect(m_streamService, &StreamService::streamQualityReceived, this,
           [this](const QString &trackId, const QString &codec, int bitrateKbps) {
             if (trackId != m_resolvingTrackId && trackId != m_downloadingTrackId) return;
 
@@ -48,11 +48,11 @@ Preloader::Preloader(TrackCache *cache, TrackService *trackService, QObject *par
             m_bitrate = bitrateKbps;
           });
 
-  // Ошибку запроса URL TrackService не связывает с конкретным треком, а
+  // Ошибку запроса URL StreamService не связывает с конкретным треком, а
   // запрос здесь всегда один: если он ждал ответа — виноват он. Ошибки
   // воспроизведения сюда тоже попадают, но худшее, что будет, — этот
   // трек не попадёт в кэш.
-  connect(m_trackService, &TrackService::errorOccurred, this, [this](const QString &) {
+  connect(m_streamService, &StreamService::errorOccurred, this, [this](const QString &) {
     if (m_resolvingTrackId.isEmpty()) return;
 
     const QString trackId = m_resolvingTrackId;
@@ -177,7 +177,7 @@ void Preloader::step() {
     if (m_cache->contains(TrackCache::identityFor(track.id))) continue;
 
     m_resolvingTrackId = track.id;
-    m_trackService->loadStreamInfo(track.id);
+    m_streamService->loadStreamInfo(track.id);
     return;
   }
 }

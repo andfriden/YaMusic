@@ -1,4 +1,6 @@
 #include "LikesService.h"
+
+#include "../../Network/ApiError.h"
 #include <QCoreApplication>
 #include "../Auth/YandexAuth.h"
 #include "../YandexClient.h"
@@ -83,7 +85,7 @@ void LikesService::loadLikedTracks(const QString &uid) {
     const QByteArray data = reply->readAll();
 
     if (reply->error() != QNetworkReply::NoError) {
-      const QString error = reply->errorString();
+      const QString error = Network::describeReplyError(reply);
       reply->deleteLater();
       m_loadingTracks = false;
       emit loadingChanged(false);
@@ -164,7 +166,7 @@ void LikesService::loadLikedAlbums(const QString &uid) {
     emit loadingChanged(false);
 
     if (reply->error() != QNetworkReply::NoError) {
-      const QString error = reply->errorString();
+      const QString error = Network::describeReplyError(reply);
       reply->deleteLater();
       emit errorOccurred(error);
       return;
@@ -246,7 +248,7 @@ void LikesService::loadLikedArtists(const QString &uid) {
     emit loadingChanged(false);
 
     if (reply->error() != QNetworkReply::NoError) {
-      const QString error = reply->errorString();
+      const QString error = Network::describeReplyError(reply);
       reply->deleteLater();
       emit errorOccurred(error);
       return;
@@ -449,7 +451,7 @@ void LikesService::changeLike(const QString &uid, const QString &trackId, bool l
     const QByteArray data = reply->readAll();
 
     if (reply->error() != QNetworkReply::NoError) {
-      const QString error = reply->errorString();
+      const QString error = Network::describeReplyError(reply);
       reply->deleteLater();
       emit errorOccurred(error);
       return;
@@ -504,7 +506,7 @@ void LikesService::changeDislike(const QString &uid, const QString &trackId, boo
 
   connect(reply, &QNetworkReply::finished, this, [this, reply, id, disliked]() {
     if (reply->error() != QNetworkReply::NoError) {
-      const QString error = reply->errorString();
+      const QString error = Network::describeReplyError(reply);
       reply->deleteLater();
       emit errorOccurred(error);
       return;

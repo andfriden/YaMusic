@@ -3,7 +3,7 @@
 
 #include "TagWriter.h"
 
-#include "../Yandex/Catalog/TrackService.h"
+#include "../Yandex/Catalog/StreamService.h"
 
 #include <QDir>
 #include <QFile>
@@ -100,16 +100,16 @@ QString sanitizeFileNamePart(
 } // namespace
 
 DownloadService::DownloadService(
-    TrackService *trackService,
+    StreamService *streamService,
     QObject *parent)
     : QObject(parent),
-      m_trackService(trackService),
+      m_streamService(streamService),
       m_network(new QNetworkAccessManager(this)) {
-  Q_ASSERT(m_trackService != nullptr);
+  Q_ASSERT(m_streamService != nullptr);
 
   connect(
-      m_trackService,
-      &TrackService::downloadUrlReceived,
+      m_streamService,
+      &StreamService::downloadUrlReceived,
       this,
       &DownloadService::onDownloadUrl);
 }
@@ -157,7 +157,7 @@ void DownloadService::downloadCurrentTrack(
   emit trackChanged();
   emit stateChanged();
 
-  m_trackService->loadDownloadUrl(track.id);
+  m_streamService->loadDownloadUrl(track.id);
 }
 
 void DownloadService::reset() {

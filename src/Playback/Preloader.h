@@ -12,7 +12,7 @@
 class QNetworkAccessManager;
 class QNetworkReply;
 class TrackCache;
-class TrackService;
+class StreamService;
 
 namespace Playback {
 
@@ -29,7 +29,7 @@ class Preloader : public QObject {
   Q_OBJECT
 
 public:
-  explicit Preloader(TrackCache *cache, TrackService *trackService, QObject *parent = nullptr);
+  explicit Preloader(TrackCache *cache, StreamService *streamService, QObject *parent = nullptr);
 
   void setEnabled(bool enabled);
   bool isEnabled() const;
@@ -63,7 +63,7 @@ private:
   QList<Track> wantedTracks() const;
 
   TrackCache *m_cache = nullptr;
-  TrackService *m_trackService = nullptr;
+  StreamService *m_streamService = nullptr;
   QNetworkAccessManager *m_network = nullptr;
   QPointer<QNetworkReply> m_reply;
   QTimer m_stallTimer;

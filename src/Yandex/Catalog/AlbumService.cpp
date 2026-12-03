@@ -1,4 +1,6 @@
 #include "AlbumService.h"
+
+#include "../../Network/ApiError.h"
 #include <QCoreApplication>
 #include "../Auth/YandexAuth.h"
 #include "../Parsers.h"
@@ -38,7 +40,7 @@ void AlbumService::loadAlbum(const QString &id) {
     const QByteArray data = reply->readAll();
 
     if (reply->error() != QNetworkReply::NoError) {
-      emit errorOccurred(reply->errorString());
+      emit errorOccurred(Network::describeReplyError(reply));
       reply->deleteLater();
       return;
     }

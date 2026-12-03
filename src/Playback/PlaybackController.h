@@ -10,11 +10,15 @@
 #include "../MediaControls/SystemMediaControls.h"
 #include "../Models/Track.h"
 #include "../Queue/QueueService.h"
+#include "PlaybackReporter.h"
 
+class MediaControlsController;
 class PlayerService;
+class StreamService;
 class TrackService;
 class TrackCache;
 class StreamProxy;
+class StreamProxyPool;
 class AudioQualityController;
 class CensorService;
 class QNetworkAccessManager;
@@ -41,6 +45,7 @@ public:
 
   explicit PlaybackController(
       TrackService *trackService,
+      StreamService *streamService,
       PlayerService *playerService,
       QueueService *queueService,
       AudioQualityController *qualityController,
@@ -91,6 +96,11 @@ public:
   // UID-провайдер для отправки статистики прослушивания.
   void setUidProvider(const std::function<QString()> &provider);
 
+  // Навигация на границе очереди «Моей волны» (в том числе из MPRIS и
+  // медиаклавиш): direction 1 — вперёд, -1 — назад. Возвращает true,
+  // если владелец истории волны выполнил переход.
+  void setMyWaveNavigator(const std::function<bool(int)> &navigator);
+
 signals:
   void playlistExhausted(
       const QString &sourceType,
@@ -104,11 +114,6 @@ signals:
   void repeatModeChanged();
   void shuffleChanged();
   void streamQualityInfoChanged();
-
-  // Синхронная навигация по границе очереди «Моей волны» (в том числе
-  // из MPRIS/медиаклавиш): direction 1 — вперёд, -1 — назад.
-  // handled выставляется получателем, если переход выполнен.
-  void myWaveNavigationRequested(int direction, bool *handled);
 
 private:
   void setState(PlaybackState state);
@@ -163,9 +168,6 @@ private:
 
   bool playQueueCurrentTrack();
 
-  void setupSystemMediaControls();
-
-  void fetchCurrentCover();
 
   void playStream(
       const QString &trackId,
@@ -183,10 +185,12 @@ private:
   void beginListen();
   void resetReportState();
 
+
   ~PlaybackController() override;
 
 private:
   TrackService *m_trackService = nullptr;
+  StreamService *m_streamService = nullptr;
   PlayerService *m_playerService = nullptr;
   QueueService *m_queueService = nullptr;
   AudioQualityController *m_qualityController = nullptr;
@@ -197,10 +201,8 @@ private:
   QString m_currentCodec;
   int m_currentBitrate = 0;
 
-  std::unique_ptr<SystemMediaControls> m_systemMediaControls;
-
-  QNetworkAccessManager *m_coverNetwork = nullptr;
-  QNetworkAccessManager *m_streamNetwork = nullptr;
+  MediaControlsController *m_mediaControls = nullptr;
+  StreamProxyPool *m_proxies = nullptr;
 
   std::unique_ptr<TrackCache> m_trackCache;
   Playback::Preloader *m_preloader = nullptr;
@@ -211,7 +213,6 @@ private:
 
   // Трек, подготовленный на свободном голосе для бесшовного перехода.
   QString m_preparedTrackId;
-  QString m_pendingCoverUri;
 
   // Буферизованные сетевые потоки (обход TLS-проблем FFmpeg на macOS).
   // Старые прокси не удаляются сразу: ffmpeg может ещё читать из них
@@ -224,7 +225,6 @@ private:
   StreamProxy *m_streamProxy = nullptr;
   StreamProxy *m_fadingProxy = nullptr;
   StreamProxy *m_incomingProxy = nullptr;
-  QList<StreamProxy *> m_staleProxies;
   QString m_pendingStreamTrackId;
 
   // Для какого трека уже запрошен поток под предстоящий переход: чтобы не
@@ -232,9 +232,6 @@ private:
   QString m_crossfadeRequestTrackId;
 
   // Отправка статистики прослушивания.
-  std::function<QString()> m_uidProvider;
-  bool m_reportSubmitted = false;
-  QString m_listenStartTimestamp;
-  QString m_listenAddTime;
-  bool m_listenRepeated = false;
+  PlaybackReporter m_reporter;
+  std::function<bool(int)> m_myWaveNavigator;
 };

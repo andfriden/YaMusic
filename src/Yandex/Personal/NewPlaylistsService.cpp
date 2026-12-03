@@ -1,4 +1,6 @@
 #include "NewPlaylistsService.h"
+
+#include "../../Network/ApiError.h"
 #include <QCoreApplication>
 #include "../Auth/YandexAuth.h"
 #include "../Parsers.h"
@@ -37,7 +39,7 @@ void NewPlaylistsService::load() {
     const int statusCode = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
 
     if (reply->error() != QNetworkReply::NoError) {
-      emit errorOccurred(reply->errorString());
+      emit errorOccurred(Network::describeReplyError(reply));
       reply->deleteLater();
       return;
     }

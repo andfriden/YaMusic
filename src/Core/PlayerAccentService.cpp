@@ -1,4 +1,6 @@
 #include "PlayerAccentService.h"
+
+#include "../Network/NetworkTimeouts.h"
 #include <QImage>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
@@ -48,6 +50,7 @@ void PlayerAccentService::updateForCover(const QString &coverUri) {
   }
 
   QNetworkRequest request(url);
+  request.setTransferTimeout(Network::kApiTransferTimeoutMs);
 
   request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
                        QNetworkRequest::NoLessSafeRedirectPolicy);

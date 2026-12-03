@@ -10,6 +10,10 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkRequest>
+
+#include "../Network/ApiError.h"
+#include "../Network/RetryingReply.h"
+#include "../Network/NetworkTimeouts.h"
 #include <QRandomGenerator>
 #include <QUrl>
 #include <QUrlQuery>
@@ -53,6 +57,7 @@ QNetworkRequest YandexClient::createRequest(
   }
 
   QNetworkRequest request{url};
+  request.setTransferTimeout(Network::kApiTransferTimeoutMs);
 
   request.setHeader(
       QNetworkRequest::ContentTypeHeader,
@@ -84,8 +89,8 @@ QNetworkRequest YandexClient::createRequest(
 
 QNetworkReply *YandexClient::get(
     const QString &path) {
-  return m_networkManager.get(
-      createRequest(path));
+  // GET идемпотентен: временные сбои и 429/5xx повторяются автоматически.
+  return new RetryingReply(&m_networkManager, createRequest(path));
 }
 
 QNetworkReply *YandexClient::post(
@@ -123,7 +128,8 @@ QNetworkReply *YandexClient::sendJsonRequest(
 
 QNetworkReply *YandexClient::postForm(
     const QString &path,
-    const QUrlQuery &body) {  QNetworkRequest request =
+    const QUrlQuery &body) {
+  QNetworkRequest request =
       createRequest(path);
 
   request.setHeader(
@@ -159,8 +165,14 @@ void YandexClient::getAccountStatus() {
 
         if (reply->error() !=
             QNetworkReply::NoError) {
+          const int status =
+              reply->attribute(
+                  QNetworkRequest::HttpStatusCodeAttribute).toInt();
+
           emit requestError(
-              reply->errorString());
+              Network::describeReplyError(reply));
+
+          if (status == 401) emit authenticationExpired();
 
           reply->deleteLater();
           return;
@@ -292,7 +304,7 @@ void YandexClient::search(
         if (reply->error() !=
             QNetworkReply::NoError) {
           emit requestError(
-              reply->errorString());
+              Network::describeReplyError(reply));
 
           reply->deleteLater();
           return;
@@ -551,7 +563,7 @@ void YandexClient::getTracks(
         if (reply->error() !=
             QNetworkReply::NoError) {
           emit requestError(
-              reply->errorString());
+              Network::describeReplyError(reply));
 
           reply->deleteLater();
           return;
@@ -625,8 +637,14 @@ void YandexClient::reportPlays(const PlayReport &report) {
   play.insert(QStringLiteral("fromCache"), false);
   play.insert(QStringLiteral("isRestored"), false);
   play.insert(QStringLiteral("audioAuto"), QStringLiteral("none"));
-  play.insert(QStringLiteral("audioOutputName"), QStringLiteral("Динамик"));
-  play.insert(QStringLiteral("audioOutputType"), QStringLiteral("Speaker"));
+  play.insert(QStringLiteral("audioOutputName"),
+              report.audioOutputName.isEmpty()
+                  ? QStringLiteral("Speaker")
+                  : report.audioOutputName);
+  play.insert(QStringLiteral("audioOutputType"),
+              report.audioOutputType.isEmpty()
+                  ? QStringLiteral("Speaker")
+                  : report.audioOutputType);
   play.insert(QStringLiteral("trackId"), trackId);
   play.insert(QStringLiteral("seek"), report.seek);
   play.insert(QStringLiteral("pause"), false);

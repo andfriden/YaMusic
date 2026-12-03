@@ -1,4 +1,6 @@
 #include "PersonalLanding.h"
+#include "LandingBlocks.h"
+#include "../../Network/ApiError.h"
 #include <QCoreApplication>
 
 #include "../Auth/YandexAuth.h"
@@ -19,7 +21,7 @@
 #include <memory>
 
 namespace {
-const QString LandingBlocks =
+const QString kLandingBlocks =
     "personalplaylists,promotions,new-releases,new-playlists,mixes,playlists,podcasts";
 
 const QStringList PlaylistSectionTypes = {"personal-playlists", "new-playlists", "playlists",
@@ -43,17 +45,7 @@ void PersonalLanding::load() {
 }
 
 QString PersonalLanding::sectionTypeForBlock(const QString &type) {
-  if (type == "NEW_RELEASES" || type == "EDITORIAL_NEW_RELEASES") return "new-releases";
-  if (type == "PERSONAL_PLAYLISTS") return "personal-playlists";
-  if (type == "NEW_PLAYLISTS") return "new-playlists";
-  if (type == "EDITORIAL_PLAYLISTS" || type == "RECOMMENDED_PLAYLISTS") return "playlists";
-  if (type.startsWith("PODCASTS")) return "podcasts";
-  if (type.startsWith("MIXES")) return "mixes";
-  if (type == "PROMOTIONS") return "promotions";
-
-  QString lower = type.toLower();
-  lower.replace('_', '-');
-  return lower;
+  return LandingBlocks::sectionType(type);
 }
 
 void PersonalLanding::requestSkeleton() {
@@ -152,7 +144,7 @@ void PersonalLanding::requestSkeleton() {
 
 void PersonalLanding::requestLandingData() {
   QUrlQuery query;
-  query.addQueryItem("blocks", LandingBlocks);
+  query.addQueryItem("blocks", kLandingBlocks);
   const QString path = "/landing3?" + query.toString(QUrl::FullyEncoded);
   QNetworkReply *reply = m_yandexClient->get(path);
 
@@ -160,7 +152,7 @@ void PersonalLanding::requestLandingData() {
     const QByteArray data = reply->readAll();
 
     if (reply->error() != QNetworkReply::NoError) {
-      emit errorOccurred(reply->errorString());
+      emit errorOccurred(Network::describeReplyError(reply));
       reply->deleteLater();
       return;
     }
@@ -233,21 +225,7 @@ void PersonalLanding::requestLandingData() {
       sections.append(section);
     }
 
-    // Порядок секций — как в скелете: «Для вас», новые релизы, подборки
-    // и остальное в том же порядке, что у официального клиента. Секции,
-    // которых нет в скелете, остаются в конце.
-    if (!m_blockOrder.isEmpty()) {
-      std::stable_sort(
-          sections.begin(), sections.end(),
-          [this](const PersonalLandingSection &leftSection,
-                 const PersonalLandingSection &rightSection) {
-            int left = m_blockOrder.indexOf(leftSection.type);
-            int right = m_blockOrder.indexOf(rightSection.type);
-            if (left < 0) left = m_blockOrder.size();
-            if (right < 0) right = m_blockOrder.size();
-            return left < right;
-          });
-    }
+    sortSectionsByBlockOrder(sections);
 
     loadExtraBlocks(sections, allPlaylists, allPodcasts);
 
@@ -272,46 +250,81 @@ void PersonalLanding::loadExtraBlocks(const QList<PersonalLandingSection> &secti
     pending.append(block);
   }
 
-  auto allSections = std::make_shared<QList<PersonalLandingSection>>(sections);
-  auto emitted = std::make_shared<bool>(false);
+  // Плоские подборки и подкасты приходят из /landing3 и при поздних
+  // блоках не меняются, поэтому отдаём их один раз.
+  auto extrasEmitted = std::make_shared<bool>(false);
 
-  auto finish = [this, allSections, playlists, podcasts, emitted]() {
-    if (*emitted) return;
-    *emitted = true;
+  fetchBlockSections(pending, sections,
+                     [this, playlists, podcasts, extrasEmitted](
+                         QList<PersonalLandingSection> result) {
+                       emit loaded(result);
 
-    if (!m_blockOrder.isEmpty()) {
-      std::stable_sort(
-          allSections->begin(), allSections->end(),
-          [this](const PersonalLandingSection &leftSection,
-                 const PersonalLandingSection &rightSection) {
-            int left = m_blockOrder.indexOf(leftSection.type);
-            int right = m_blockOrder.indexOf(rightSection.type);
-            if (left < 0) left = m_blockOrder.size();
-            if (right < 0) right = m_blockOrder.size();
-            return left < right;
-          });
-    }
+                       if (*extrasEmitted) return;
+                       *extrasEmitted = true;
 
-    emit loaded(*allSections);
-    if (!podcasts.isEmpty()) emit podcastsReceived(podcasts);
-    if (!playlists.isEmpty()) emit personalPlaylistsReceived(playlists);
+                       if (!podcasts.isEmpty()) emit podcastsReceived(podcasts);
+                       if (!playlists.isEmpty()) emit personalPlaylistsReceived(playlists);
+                     });
+}
+
+void PersonalLanding::sortSectionsByBlockOrder(
+    QList<PersonalLandingSection> &sections) const {
+  // Порядок секций — как в скелете: «Для вас», новые релизы, подборки
+  // и остальное в том же порядке, что у официального клиента. Секции,
+  // которых нет в скелете, остаются в конце.
+  if (m_blockOrder.isEmpty()) return;
+
+  std::stable_sort(
+      sections.begin(), sections.end(),
+      [this](const PersonalLandingSection &leftSection,
+             const PersonalLandingSection &rightSection) {
+        int left = m_blockOrder.indexOf(leftSection.type);
+        int right = m_blockOrder.indexOf(rightSection.type);
+        if (left < 0) left = m_blockOrder.size();
+        if (right < 0) right = m_blockOrder.size();
+        return left < right;
+      });
+}
+
+void PersonalLanding::fetchBlockSections(
+    const QList<SkeletonBlock> &blocks,
+    const QList<PersonalLandingSection> &initial,
+    const std::function<void(QList<PersonalLandingSection>)> &onDone) {
+  auto sections = std::make_shared<QList<PersonalLandingSection>>(initial);
+  // Поздний блок не теряется: после таймаута каждый пришедший блок
+  // обновляет уже показанную страницу.
+  auto timedOut = std::make_shared<bool>(false);
+  auto completed = std::make_shared<bool>(false);
+
+  auto finish = [this, sections, onDone]() {
+    sortSectionsByBlockOrder(*sections);
+    onDone(*sections);
   };
 
-  if (pending.isEmpty()) {
+  if (blocks.isEmpty()) {
     finish();
     return;
   }
 
-  auto remaining = std::make_shared<int>(pending.size());
-  auto done = [remaining, finish]() {
-    if (--*remaining > 0) return;
+  auto remaining = std::make_shared<int>(blocks.size());
+  auto done = [remaining, finish, timedOut, completed]() {
+    if (--*remaining > 0) {
+      if (*timedOut) finish();
+      return;
+    }
+
+    *completed = true;
     finish();
   };
 
   // Один зависший блок не должен оставлять главную страницу пустой.
-  QTimer::singleShot(3000, this, [finish]() { finish(); });
+  QTimer::singleShot(3000, this, [finish, timedOut, completed]() {
+    if (*completed) return;
+    *timedOut = true;
+    finish();
+  });
 
-  for (const SkeletonBlock &block : pending) {
+  for (const SkeletonBlock &block : blocks) {
     QNetworkReply *reply = m_yandexClient->get(block.uri);
 
     if (reply == nullptr) {
@@ -320,7 +333,7 @@ void PersonalLanding::loadExtraBlocks(const QList<PersonalLandingSection> &secti
     }
 
     connect(reply, &QNetworkReply::finished, this,
-            [this, reply, block, allSections, done]() {
+            [this, reply, block, sections, done]() {
               const QByteArray data = reply->readAll();
               const bool ok = reply->error() == QNetworkReply::NoError;
               reply->deleteLater();
@@ -334,7 +347,7 @@ void PersonalLanding::loadExtraBlocks(const QList<PersonalLandingSection> &secti
 
                 const PersonalLandingSection section = buildSection(block, payload);
                 if (!section.items.isEmpty() || !section.playlists.isEmpty()) {
-                  allSections->append(section);
+                  sections->append(section);
                 }
               }
 
@@ -343,92 +356,6 @@ void PersonalLanding::loadExtraBlocks(const QList<PersonalLandingSection> &secti
   }
 }
 
-PersonalLandingItem PersonalLanding::parseItem(const QJsonObject &object) const {  PersonalLandingItem item;
-  item.id = object.value("id").toString();
-  item.type = object.value("type").toString();
-  item.data = object.value("data").toObject();
-  return item;
-}
-
-PersonalLandingSection PersonalLanding::parseSection(const QJsonObject &object) const {
-  PersonalLandingSection section;
-  section.id = object.value("id").toString();
-  section.title = object.value("title").toString();
-  section.type = object.value("type").toString();
-  section.typeForFrom = object.value("typeForFrom").toString();
-  section.description = object.value("description").toString();
-  section.viewAllTarget =
-      object.value("viewAllAction").toObject()
-          .value("weblink").toString().trimmed();
-  QJsonArray entities = object.value("entities").toArray();
-
-  if (entities.isEmpty()) {
-    entities = object.value("items").toArray();
-  }
-
-  for (const QJsonValue &value : entities) {
-    if (!value.isObject()) continue;
-    section.items.append(parseItem(value.toObject()));
-  }
-
-  return section;
-}
-
-PersonalPlaylist PersonalLanding::parsePersonalPlaylist(const PersonalLandingItem &item) const {
-  PersonalPlaylist playlist;
-  QJsonObject object = item.data;
-
-  if (object.contains("data") && object.value("data").isObject()) {
-    object = object.value("data").toObject();
-  }
-
-  if (object.contains("playlist") && object.value("playlist").isObject()) {
-    object = object.value("playlist").toObject();
-  }
-
-  playlist.title = object.value("title").toString();
-  playlist.description = object.value("description").toString();
-  playlist.trackCount = object.value("trackCount").toInt();
-  playlist.kind = object.value("kind").toInt();
-  const qint64 uid = object.value("uid").toInteger();
-
-  if (uid > 0) {
-    playlist.uid = QString::number(uid);
-  }
-
-  if (!playlist.uid.isEmpty() && playlist.kind > 0) {
-    playlist.id = playlist.uid + ":" + QString::number(playlist.kind);
-  } else {
-    playlist.id = item.id;
-  }
-
-  playlist.coverUri = object.value("coverUri").toString();
-
-  if (playlist.coverUri.isEmpty()) {
-    playlist.coverUri = object.value("cover").toObject().value("uri").toString();
-  }
-
-  return playlist;
-}
-
-Podcast PersonalLanding::parsePodcast(const QJsonObject &object) const {
-  QJsonObject obj = object;
-
-  if (obj.contains("data") && obj.value("data").isObject()) {
-    obj = obj.value("data").toObject();
-  }
-
-  if (obj.contains("podcast") && obj.value("podcast").isObject()) {
-    obj = obj.value("podcast").toObject();
-  }
-
-  Podcast podcast;
-  podcast.id = ::parseId(obj);
-  podcast.title = obj.value("title").toString();
-  podcast.description = obj.value("description").toString();
-  podcast.coverUri = ::parseCoverUri(obj);
-  return podcast;
-}
 void PersonalLanding::loadWheel() {
   if (!m_auth->isAuthenticated()) {
     emit errorOccurred(QCoreApplication::translate("YaMusic", "Токен Яндекс Музыки не установлен"));
@@ -447,7 +374,7 @@ void PersonalLanding::loadWheel() {
   connect(reply, &QNetworkReply::finished, this, [this, reply]() {
     const QByteArray data = reply->readAll();
     if (reply->error() != QNetworkReply::NoError) {
-      emit errorOccurred(reply->errorString());
+      emit errorOccurred(Network::describeReplyError(reply));
       reply->deleteLater();
       return;
     }
@@ -549,7 +476,7 @@ void PersonalLanding::loadBlockEntities(const QString &blockId) {
 
   connect(reply, &QNetworkReply::finished, this, [this, reply, id]() {
     const QByteArray data = reply->readAll();
-    const QString error = reply->errorString();
+    const QString error = Network::describeReplyError(reply);
     const bool ok = reply->error() == QNetworkReply::NoError;
     reply->deleteLater();
 
@@ -618,234 +545,8 @@ void PersonalLanding::requestTabData() {
 
   m_yandexClient->setToken(m_auth->token());
 
-  const QList<SkeletonBlock> blocks = m_skeletonBlocks;
-  auto allSections = std::make_shared<QList<PersonalLandingSection>>();
-  auto emitted = std::make_shared<bool>(false);
-
-  auto finish = [this, allSections, emitted]() {
-    if (*emitted) return;
-    *emitted = true;
-
-    if (!m_blockOrder.isEmpty()) {
-      std::stable_sort(
-          allSections->begin(), allSections->end(),
-          [this](const PersonalLandingSection &leftSection,
-                 const PersonalLandingSection &rightSection) {
-            int left = m_blockOrder.indexOf(leftSection.type);
-            int right = m_blockOrder.indexOf(rightSection.type);
-            if (left < 0) left = m_blockOrder.size();
-            if (right < 0) right = m_blockOrder.size();
-            return left < right;
-          });
-    }
-
-    emit loaded(*allSections);
-  };
-
-  if (blocks.isEmpty()) {
-    finish();
-    return;
-  }
-
-  auto remaining = std::make_shared<int>(blocks.size());
-  auto done = [remaining, finish]() {
-    if (--*remaining > 0) return;
-    finish();
-  };
-
-  QTimer::singleShot(3000, this, [finish]() { finish(); });
-
-  for (const SkeletonBlock &block : blocks) {
-    QNetworkReply *reply = m_yandexClient->get(block.uri);
-
-    if (reply == nullptr) {
-      done();
-      continue;
-    }
-
-    connect(reply, &QNetworkReply::finished, this,
-            [this, reply, block, allSections, done]() {
-              const QByteArray data = reply->readAll();
-              const bool ok = reply->error() == QNetworkReply::NoError;
-              reply->deleteLater();
-
-              if (ok) {
-                const QJsonDocument document = QJsonDocument::fromJson(data);
-                QJsonObject payload = document.object();
-                if (payload.value(QStringLiteral("result")).isObject()) {
-                  payload = payload.value(QStringLiteral("result")).toObject();
-                }
-
-                const PersonalLandingSection section = buildSection(block, payload);
-                if (!section.items.isEmpty() || !section.playlists.isEmpty()) {
-                  allSections->append(section);
-                }
-              }
-
-              done();
-            });
-  }
-}
-
-PersonalLandingSection PersonalLanding::buildSection(
-    const SkeletonBlock &block, const QJsonObject &payload) const {
-  if (block.type == QLatin1String("LIKES_AND_HISTORY")) {
-    PersonalLandingSection section;
-    section.id = block.id;
-    section.type = QStringLiteral("likes-and-history");
-    section.title = QCoreApplication::translate("YaMusic", "Ваша музыка");
-
-    const QJsonObject favorites =
-        payload.value(QStringLiteral("favorites")).toObject();
-    if (!favorites.isEmpty()) {
-      PersonalPlaylist playlist;
-      playlist.id = QStringLiteral("likes");
-      playlist.title = favorites.value(QStringLiteral("title")).toString();
-      if (playlist.title.isEmpty())
-        playlist.title = QCoreApplication::translate("YaMusic", "Мне нравится");
-      playlist.coverUri = favorites.value(QStringLiteral("cover")).toObject()
-                              .value(QStringLiteral("uri")).toString();
-      if (playlist.coverUri.isEmpty()) {
-        const QJsonArray covers =
-            favorites.value(QStringLiteral("trackCovers")).toArray();
-        if (!covers.isEmpty())
-          playlist.coverUri =
-              covers.first().toObject().value(QStringLiteral("uri")).toString();
-      }
-      const int count = favorites.value(QStringLiteral("count")).toInt();
-      if (count > 0) {
-        playlist.description =
-            QCoreApplication::translate("YaMusic", "Треков: %1").arg(count);
-      }
-      section.playlists.append(playlist);
-    }
-
-    const QJsonObject history =
-        payload.value(QStringLiteral("history")).toObject();
-    if (!history.isEmpty()) {
-      PersonalPlaylist playlist;
-      playlist.id = QStringLiteral("history");
-      playlist.title = history.value(QStringLiteral("title")).toString();
-      if (playlist.title.isEmpty())
-        playlist.title = QCoreApplication::translate("YaMusic", "История");
-
-      QStringList subtitle;
-      for (const QJsonValue &value :
-           history.value(QStringLiteral("subtitleElements")).toArray()) {
-        const QString part = value.toString();
-        if (!part.isEmpty()) subtitle.append(part);
-      }
-      playlist.description = subtitle.join(QStringLiteral(", "));
-
-      const QJsonArray covers =
-          history.value(QStringLiteral("trackCovers")).toArray();
-      if (!covers.isEmpty())
-        playlist.coverUri =
-            covers.first().toObject().value(QStringLiteral("uri")).toString();
-
-      section.playlists.append(playlist);
-    }
-
-    return section;
-  }
-
-  QJsonObject sectionObject = payload;
-  sectionObject.insert(QStringLiteral("id"), block.id);
-  sectionObject.insert(QStringLiteral("type"), sectionTypeForBlock(block.type));
-  if (!block.title.isEmpty() &&
-      sectionObject.value(QStringLiteral("title")).toString().isEmpty()) {
-    sectionObject.insert(QStringLiteral("title"), block.title);
-  }
-  if (!block.viewAll.isEmpty()) {
-    sectionObject.insert(
-        QStringLiteral("viewAllAction"),
-        QJsonObject{{QStringLiteral("weblink"), block.viewAll}});
-  }
-
-  // OPEN_PLAYLIST: в ответе нет items — сам плейлист и его треки.
-  if (!payload.contains(QStringLiteral("items")) &&
-      payload.value(QStringLiteral("playlist")).isObject()) {
-    PersonalLandingSection section;
-    section.id = block.id;
-    section.type = sectionTypeForBlock(block.type);
-    section.title = block.title;
-
-    PersonalLandingItem item;
-    item.data = payload.value(QStringLiteral("playlist")).toObject();
-    const PersonalPlaylist playlist = parsePersonalPlaylist(item);
-    if (!playlist.title.isEmpty()) {
-      section.playlists.append(playlist);
-      if (section.title.isEmpty()) section.title = playlist.title;
-    }
-
-    return section;
-  }
-
-  // NEW_RELEASES: /landing-blocks/new-releases отдаёт релизы без items.
-  const QJsonArray newReleases =
-      payload.value(QStringLiteral("newReleases")).toArray();
-  if (!newReleases.isEmpty()) {
-    PersonalLandingSection section;
-    section.id = block.id;
-    section.type = sectionTypeForBlock(block.type);
-    section.title = block.title;
-
-    for (const QJsonValue &value : newReleases) {
-      const QJsonObject entry = value.toObject();
-      QJsonObject albumObject = entry.value(QStringLiteral("album")).toObject();
-      if (albumObject.isEmpty()) continue;
-      if (!albumObject.contains(QStringLiteral("artists")) &&
-          entry.value(QStringLiteral("artists")).isArray()) {
-        albumObject.insert(QStringLiteral("artists"),
-                           entry.value(QStringLiteral("artists")));
-      }
-
-      const Album album = parseAlbum(albumObject);
-      if (!album.id.isEmpty() && !album.title.isEmpty()) {
-        section.albums.append(album);
-      }
-    }
-
-    if (!section.albums.isEmpty()) return section;
-  }
-
-  PersonalLandingSection section = parseSection(sectionObject);
-
-  // Блоки «Трендов» приходят карточками item-типов; приводим их к
-  // плейлистам и альбомам, которые умеет рисовать главная.
-  for (const PersonalLandingItem &item : section.items) {
-    if (item.type == QLatin1String("album_item") || item.type == QLatin1String("album")) {
-      QJsonObject albumObject = item.data.value(QStringLiteral("album")).toObject();
-      if (albumObject.isEmpty()) albumObject = item.data;
-      if (!albumObject.contains(QStringLiteral("artists")) &&
-          item.data.value(QStringLiteral("artists")).isArray()) {
-        albumObject.insert(QStringLiteral("artists"),
-                           item.data.value(QStringLiteral("artists")));
-      }
-
-      const Album album = parseAlbum(albumObject);
-      if (!album.id.isEmpty() && !album.title.isEmpty()) section.albums.append(album);
-    } else if (item.type == QLatin1String("playlist_item") ||
-               item.type == QLatin1String("personal_playlist_item") ||
-               item.type == QLatin1String("liked_playlist_item") ||
-               item.type == QLatin1String("playlist") ||
-               item.type == QLatin1String("personal-playlist")) {
-      const PersonalPlaylist playlist = parsePersonalPlaylist(item);
-      if (!playlist.title.isEmpty()) section.playlists.append(playlist);
-    } else if (item.type == QLatin1String("mix_card_item") ||
-               item.type == QLatin1String("mixes_grid_item") ||
-               item.type == QLatin1String("mix_item")) {
-      PersonalPlaylist playlist;
-      playlist.id = QStringLiteral("mix");
-      playlist.title = item.data.value(QStringLiteral("title")).toString();
-      const QJsonArray covers = item.data.value(QStringLiteral("covers")).toArray();
-      if (!covers.isEmpty()) {
-        playlist.coverUri =
-            covers.first().toObject().value(QStringLiteral("uri")).toString();
-      }
-      if (!playlist.title.isEmpty()) section.playlists.append(playlist);
-    }
-  }
-
-  return section;
+  fetchBlockSections(m_skeletonBlocks, {},
+                     [this](QList<PersonalLandingSection> sections) {
+                       emit loaded(sections);
+                     });
 }

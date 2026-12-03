@@ -1,4 +1,5 @@
 #include "../src/Core/NetworkProxyController.h"
+#include "../src/Security/SecretStore.h"
 
 #include <QNetworkProxy>
 #include <QSettings>
@@ -30,6 +31,8 @@ void NetworkProxyTest::init() {
   QCoreApplication::setApplicationName(QStringLiteral("NetworkProxyTest"));
   QSettings::setDefaultFormat(QSettings::IniFormat);
   QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_dir.path());
+
+  SecretStore::setTestMode(true);
 
   QSettings settings;
   settings.clear();
@@ -117,6 +120,7 @@ void NetworkProxyTest::settingsSurviveReload() {
     controller.setType(QStringLiteral("socks5"));
     controller.setHost(QStringLiteral("proxy.example.com"));
     controller.setPort(1080);
+    controller.setPassword(QStringLiteral("secret"));
   }
 
   NetworkProxyController restored;
@@ -125,6 +129,7 @@ void NetworkProxyTest::settingsSurviveReload() {
   QCOMPARE(restored.type(), QStringLiteral("socks5"));
   QCOMPARE(restored.host(), QStringLiteral("proxy.example.com"));
   QCOMPARE(restored.port(), 1080);
+  QCOMPARE(restored.password(), QStringLiteral("secret"));
 }
 
 QTEST_GUILESS_MAIN(NetworkProxyTest)

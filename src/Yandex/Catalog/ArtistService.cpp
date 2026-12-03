@@ -1,4 +1,6 @@
 #include "ArtistService.h"
+
+#include "../../Network/ApiError.h"
 #include <QCoreApplication>
 #include "../Auth/YandexAuth.h"
 #include "../Parsers.h"
@@ -200,7 +202,7 @@ void ArtistService::requestDirectAlbums(const QString &artistId, const QString &
     const QByteArray data = reply->readAll();
 
     if (reply->error() != QNetworkReply::NoError) {
-      const QString message = reply->errorString();
+      const QString message = Network::describeReplyError(reply);
       reply->deleteLater();
       emit errorOccurred(message);
       return;
@@ -252,7 +254,7 @@ void ArtistService::loadSimilarArtists(const QString &id) {
 
     if (reply->error() != QNetworkReply::NoError) {
       reply->deleteLater();
-      emit errorOccurred(reply->errorString());
+      emit errorOccurred(Network::describeReplyError(reply));
       return;
     }
 
@@ -446,7 +448,7 @@ void ArtistService::loadArtist(const QString &id) {
             const QByteArray data = infoReply->readAll();
 
             if (infoReply->error() != QNetworkReply::NoError) {
-              emit errorOccurred(infoReply->errorString());
+              emit errorOccurred(Network::describeReplyError(infoReply));
               infoReply->deleteLater();
               return;
             }
@@ -520,7 +522,7 @@ void ArtistService::loadArtist(const QString &id) {
                         const QByteArray data = tracksReply->readAll();
 
                         if (tracksReply->error() != QNetworkReply::NoError) {
-                          emit errorOccurred(tracksReply->errorString());
+                          emit errorOccurred(Network::describeReplyError(tracksReply));
                           tracksReply->deleteLater();
                           return;
                         }

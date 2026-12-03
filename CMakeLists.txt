@@ -150,6 +150,7 @@ set(
 
         # Core
         src/Core/AppController.cpp
+        src/Core/AppController+Connections.cpp
         src/Core/AppController+Catalog.cpp
         src/Core/AppController+Library.cpp
         src/Core/AppController+Personal.cpp
@@ -163,6 +164,9 @@ set(
         src/Core/ArtistController.cpp
         src/Core/AccentController.cpp
         src/Core/CrashReporter.cpp
+        src/Core/AppSettingsController.cpp
+        src/Core/ContentFilterController.cpp
+        src/Core/HomeFeedController.cpp
         src/Core/GenreController.cpp
         src/Core/StationsController.cpp
         src/Core/LibraryController.cpp
@@ -212,7 +216,10 @@ set(
         src/Player/PlayerService.cpp
         src/Player/StreamProxy.cpp
         src/Player/TrackCache.cpp
+        src/Playback/MediaControlsController.cpp
+        src/Playback/StreamProxyPool.cpp
         src/Playback/PlaybackController.cpp
+        src/Playback/PlaybackReporter.cpp
         src/Playback/Preloader.cpp
 
         # Queue
@@ -230,6 +237,13 @@ set(
 
         # Yandex Account
         src/Yandex/Account/AccountService.cpp
+
+        # Network helpers
+        src/Network/ApiError.cpp
+        src/Network/RetryingReply.cpp
+
+        # Security
+        src/Security/SecretStore.cpp
 
         # Yandex Auth
         src/Yandex/Auth/YandexAuth.cpp
@@ -259,6 +273,9 @@ set(
         src/Yandex/Catalog/StationService.cpp
         src/Yandex/Catalog/GenreStationModel.cpp
         src/Yandex/Catalog/TrackListModelBase.cpp
+        src/Yandex/Catalog/LyricsParser.cpp
+        src/Yandex/Catalog/LyricsService.cpp
+        src/Yandex/Catalog/StreamService.cpp
         src/Yandex/Catalog/TrackService.cpp
 
         # Yandex Personal
@@ -270,8 +287,11 @@ set(
         src/Yandex/Personal/MyWaveModel.cpp
         src/Yandex/Personal/NewPlaylistsService.cpp
         src/Yandex/Personal/PersonalLanding.cpp
+        src/Yandex/Personal/PersonalLandingParsers.cpp
+        src/Yandex/Personal/LandingBlocks.cpp
         src/Yandex/Personal/PersonalPlaylistsModel.cpp
         src/Yandex/Personal/PinsService.cpp
+        src/Yandex/Personal/PinsParser.cpp
         src/Yandex/Personal/PlaylistModel.cpp
         src/Yandex/Personal/PlaylistLink.cpp
         src/Yandex/Personal/PlaylistService.cpp
@@ -686,7 +706,10 @@ if(APPLE)
             PRIVATE
             "-framework MediaPlayer"
             "-framework Cocoa"
+            # Keychain: SecretStore хранит токен и пароль прокси.
+            "-framework Security"
     )
+
 
 endif()
 
@@ -1174,6 +1197,7 @@ qt_add_executable(
         tst_network_proxy
         tests/tst_network_proxy.cpp
         src/Core/NetworkProxyController.cpp
+        src/Security/SecretStore.cpp
 )
 
 set_target_properties(
@@ -1204,10 +1228,13 @@ qt_add_executable(
         src/Yandex/Parsers.cpp
         src/Yandex/YandexServiceBase.cpp
         src/Yandex/YandexClient.cpp
+        src/Network/ApiError.cpp
+        src/Network/RetryingReply.cpp
         src/Yandex/AccountParser.cpp
         src/Yandex/Catalog/SearchParser.cpp
         src/Yandex/Auth/YandexAuth.cpp
         src/Yandex/Auth/YandexTokenStorage.cpp
+        src/Security/SecretStore.cpp
 )
 
 set_target_properties(
@@ -1229,3 +1256,249 @@ add_test(
         NAME podcast_library
         COMMAND tst_podcast_library
 )
+
+qt_add_executable(
+        tst_queue_restore
+        tests/tst_queue_restore.cpp
+        src/Queue/QueueService.cpp
+)
+
+set_target_properties(
+        tst_queue_restore
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_queue_restore
+        PRIVATE
+        Qt6::Core
+        Qt6::Test
+)
+
+add_test(
+        NAME queue_restore
+        COMMAND tst_queue_restore
+)
+
+qt_add_executable(
+        tst_landing_blocks
+        tests/tst_landing_blocks.cpp
+        src/Yandex/Personal/LandingBlocks.cpp
+        src/Yandex/Parsers.cpp
+)
+
+set_target_properties(
+        tst_landing_blocks
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_landing_blocks
+        PRIVATE
+        Qt6::Core
+        Qt6::Test
+)
+
+add_test(
+        NAME landing_blocks
+        COMMAND tst_landing_blocks
+)
+
+qt_add_executable(
+        tst_pins_parser
+        tests/tst_pins_parser.cpp
+        src/Yandex/Personal/PinsParser.cpp
+)
+
+set_target_properties(
+        tst_pins_parser
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_pins_parser
+        PRIVATE
+        Qt6::Core
+        Qt6::Test
+)
+
+add_test(
+        NAME pins_parser
+        COMMAND tst_pins_parser
+)
+
+qt_add_executable(
+        tst_crossfade_policy
+        tests/tst_crossfade_policy.cpp
+)
+
+set_target_properties(
+        tst_crossfade_policy
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_crossfade_policy
+        PRIVATE
+        Qt6::Core
+        Qt6::Test
+)
+
+add_test(
+        NAME crossfade_policy
+        COMMAND tst_crossfade_policy
+)
+
+qt_add_executable(
+        tst_lyrics_parser
+        tests/tst_lyrics_parser.cpp
+        src/Yandex/Catalog/LyricsParser.cpp
+)
+
+set_target_properties(
+        tst_lyrics_parser
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_lyrics_parser
+        PRIVATE
+        Qt6::Core
+        Qt6::Test
+)
+
+add_test(
+        NAME lyrics_parser
+        COMMAND tst_lyrics_parser
+)
+
+qt_add_executable(
+        tst_playback_reporter
+        tests/tst_playback_reporter.cpp
+        src/Playback/PlaybackReporter.cpp
+)
+
+set_target_properties(
+        tst_playback_reporter
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_playback_reporter
+        PRIVATE
+        Qt6::Core
+        Qt6::Test
+)
+
+add_test(
+        NAME playback_reporter
+        COMMAND tst_playback_reporter
+)
+
+qt_add_executable(
+        tst_retrying_reply
+        tests/tst_retrying_reply.cpp
+        src/Network/RetryingReply.cpp
+)
+
+set_target_properties(
+        tst_retrying_reply
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_retrying_reply
+        PRIVATE
+        Qt6::Core
+        Qt6::Network
+        Qt6::Test
+)
+
+add_test(
+        NAME retrying_reply
+        COMMAND tst_retrying_reply
+)
+
+qt_add_executable(
+        tst_api_errors
+        tests/tst_api_errors.cpp
+        src/Network/ApiError.cpp
+)
+
+set_target_properties(
+        tst_api_errors
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_api_errors
+        PRIVATE
+        Qt6::Core
+        Qt6::Network
+        Qt6::Test
+)
+
+add_test(
+        NAME api_errors
+        COMMAND tst_api_errors
+)
+
+qt_add_executable(
+        tst_secret_store
+        tests/tst_secret_store.cpp
+        src/Security/SecretStore.cpp
+)
+
+set_target_properties(
+        tst_secret_store
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_secret_store
+        PRIVATE
+        Qt6::Core
+        Qt6::Test
+)
+
+add_test(
+        NAME secret_store
+        COMMAND tst_secret_store
+)
+
+# Тесты, которые линкуют SecretStore.cpp, тоже нуждаются в Keychain API.
+if(APPLE)
+    target_link_libraries(
+            tst_network_proxy
+            PRIVATE
+            "-framework Security"
+    )
+    target_link_libraries(
+            tst_podcast_library
+            PRIVATE
+            "-framework Security"
+    )
+    target_link_libraries(
+            tst_secret_store
+            PRIVATE
+            "-framework Security"
+    )
+endif()

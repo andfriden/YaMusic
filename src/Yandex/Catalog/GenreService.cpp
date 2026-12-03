@@ -1,4 +1,6 @@
 #include "GenreService.h"
+
+#include "../../Network/ApiError.h"
 #include <QCoreApplication>
 #include "../Auth/YandexAuth.h"
 #include "../Parsers.h"
@@ -66,7 +68,7 @@ void GenreService::loadGenres() {
     const QByteArray data = reply->readAll();
 
     if (reply->error() != QNetworkReply::NoError) {
-      emit errorOccurred(reply->errorString());
+      emit errorOccurred(Network::describeReplyError(reply));
       reply->deleteLater();
       return;
     }
@@ -119,7 +121,7 @@ void GenreService::loadTagPlaylistIds(const QString &tagId) {
     const QByteArray data = reply->readAll();
 
     if (reply->error() != QNetworkReply::NoError) {
-      emit errorOccurred(reply->errorString());
+      emit errorOccurred(Network::describeReplyError(reply));
       reply->deleteLater();
       return;
     }

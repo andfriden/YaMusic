@@ -1,4 +1,6 @@
 #include "UpdateChecker.h"
+
+#include "../Network/NetworkTimeouts.h"
 #include <QCoreApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -102,6 +104,7 @@ void UpdateChecker::check() {
                      .arg(m_repository, query.toString(QUrl::FullyEncoded)));
 
   QNetworkRequest request(url);
+  request.setTransferTimeout(Network::kApiTransferTimeoutMs);
   request.setHeader(QNetworkRequest::UserAgentHeader,
                     QStringLiteral("YaMusic/%1").arg(m_currentVersion));
   request.setRawHeader("Accept", "application/vnd.github+json");

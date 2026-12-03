@@ -1,5 +1,7 @@
 #include "AiService.h"
 
+#include "../../Network/NetworkTimeouts.h"
+
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -72,6 +74,7 @@ void AiService::fetchFromNetwork() {
 
   m_loading = true;
   QNetworkRequest request{QUrl(QString::fromLatin1(kAiListUrl))};
+  request.setTransferTimeout(Network::kApiTransferTimeoutMs);
   request.setAttribute(QNetworkRequest::Http2AllowedAttribute, false);
   QNetworkReply *reply = m_network->get(request);
 

@@ -63,6 +63,9 @@ signals:
   void tracksReceived(const QList<Track> &tracks);
   void experimentsReceived(const QStringList &enabled);
 
+  // 401 на /account/status: токен больше не принимается сервером.
+  void authenticationExpired();
+
   // true — сервер принял факт прослушивания.
   void playbackReported(bool ok);
 

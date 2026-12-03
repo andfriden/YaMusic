@@ -3,17 +3,16 @@
 #include "../Queue/QueueService.h"
 #include "PersonalController.h"
 
+#include <QPointer>
+
 void PersonalController::connectPlayback() {
-  connect(m_playbackController, &PlaybackController::myWaveNavigationRequested,
-          this, [this](int direction, bool *handled) {
-            if (!m_myWaveQueueActive) return;
-            if (direction < 0) {
-              *handled = restoreMyWaveHistory(false);
-            } else {
-              *handled = true;
-              handleMyWavePlaybackFinished();
-            }
-          }, Qt::DirectConnection);
+  QPointer<PersonalController> self(this);
+  m_playbackController->setMyWaveNavigator([self](int direction) {
+    if (self == nullptr || !self->m_myWaveQueueActive) return false;
+    if (direction < 0) return self->restoreMyWaveHistory(false);
+    self->handleMyWavePlaybackFinished();
+    return true;
+  });
 
   /*
    * PlaybackController является единственным владельцем

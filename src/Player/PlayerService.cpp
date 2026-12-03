@@ -1,6 +1,7 @@
 #include "PlayerService.h"
 #include "CrossfadeCurve.h"
 
+#include <QAudioDevice>
 #include <QCoreApplication>
 #include <QSettings>
 #include <cmath>
@@ -160,6 +161,11 @@ float PlayerService::volume() const {
 
 bool PlayerService::isMuted() const {
   return m_muted;
+}
+
+QString PlayerService::audioOutputName() const {
+  const QAudioOutput &output = m_secondVoiceActive ? m_secondOutput : m_audioOutput;
+  return output.device().description().trimmed();
 }
 
 int PlayerService::crossfadeMs() const {

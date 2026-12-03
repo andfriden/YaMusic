@@ -1,16 +1,19 @@
 #include "LyricsController.h"
 #include "../Playback/PlaybackController.h"
 #include "../Player/PlayerService.h"
+#include "../Yandex/Catalog/LyricsService.h"
 #include "../Yandex/Catalog/TrackService.h"
 
 #include <QVariantMap>
 
 LyricsController::LyricsController(TrackService *trackService,
+                                   LyricsService *lyricsService,
                                    PlaybackController *playbackController,
                                    PlayerService *playerService, QObject *parent)
-    : QObject(parent), m_trackService(trackService), m_playbackController(playbackController),
-      m_playerService(playerService) {
+    : QObject(parent), m_trackService(trackService), m_lyricsService(lyricsService),
+      m_playbackController(playbackController), m_playerService(playerService) {
   Q_ASSERT(m_trackService != nullptr);
+  Q_ASSERT(m_lyricsService != nullptr);
   Q_ASSERT(m_playbackController != nullptr);
   Q_ASSERT(m_playerService != nullptr);
 
@@ -21,7 +24,7 @@ LyricsController::LyricsController(TrackService *trackService,
     emit currentLyricLineChanged();
   });
 
-  connect(m_trackService, &TrackService::supplementReceived, this,
+  connect(m_lyricsService, &LyricsService::supplementReceived, this,
           [this](const TrackSupplementary &supplement) {
             m_supplementary = supplement;
             m_currentLyricLine = -1;
@@ -92,7 +95,7 @@ void LyricsController::loadLyrics() {
     artist = track.artists.first().name;
   }
   // Сначала подписанный LRC Яндекса, при неудаче — публичная база LRCLIB.
-  m_trackService->loadSyncLyrics(id, track.title, artist, track.durationMs);
+  m_lyricsService->loadSyncLyrics(id, track.title, artist, track.durationMs);
 }
 
 QString LyricsController::lyricsText() const {

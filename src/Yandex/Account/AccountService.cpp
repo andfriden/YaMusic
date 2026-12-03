@@ -11,6 +11,9 @@ AccountService::AccountService(YandexAuth *auth, QObject *parent)
 
   connect(m_yandexClient, &YandexClient::requestError, this,
           [this](const QString &message) { emit errorOccurred(message); });
+
+  connect(m_yandexClient, &YandexClient::authenticationExpired, this,
+          &AccountService::authenticationExpired);
 }
 
 void AccountService::loadAccount() {

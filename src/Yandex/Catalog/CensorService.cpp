@@ -1,5 +1,7 @@
 #include "CensorService.h"
 
+#include "../../Network/NetworkTimeouts.h"
+
 #include <QDateTime>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -39,6 +41,7 @@ void CensorService::ensureLoaded() {
 
   m_loading = true;
   QNetworkRequest request{QUrl(QString::fromLatin1(kCensorListUrl))};
+  request.setTransferTimeout(Network::kApiTransferTimeoutMs);
   request.setAttribute(QNetworkRequest::Http2AllowedAttribute, false);
   QNetworkReply *reply = m_network->get(request);
 

@@ -1,5 +1,7 @@
 #include "NetworkProxyController.h"
 
+#include "../Security/SecretStore.h"
+
 #include <QNetworkProxy>
 #include <QNetworkProxyFactory>
 #include <QSettings>
@@ -12,6 +14,7 @@ const char *kHostKey = "network/proxy/host";
 const char *kPortKey = "network/proxy/port";
 const char *kUserKey = "network/proxy/user";
 const char *kPasswordKey = "network/proxy/password";
+const char *kPasswordAccount = "network/proxy/password";
 
 QString normalizeMode(const QString &mode) {
   const QString value = mode.trimmed().toLower();
@@ -28,6 +31,23 @@ QString normalizeType(const QString &type) {
   const QString value = type.trimmed().toLower();
 
   return value == QStringLiteral("socks5") ? value : QStringLiteral("http");
+}
+
+// Пароль хранится отдельно от остальных настроек: SecretStore кладёт его
+// в Keychain на подписанных сборках macOS. Старый ключ QSettings читаем
+// один раз и переносим.
+QString loadPassword() {
+  QString password = SecretStore::read(QString::fromLatin1(kPasswordAccount));
+  if (!password.isEmpty()) return password;
+
+  QSettings settings;
+  password = settings.value(QString::fromLatin1(kPasswordKey)).toString();
+  if (password.isEmpty()) return {};
+
+  SecretStore::write(QString::fromLatin1(kPasswordAccount), password);
+  settings.remove(QString::fromLatin1(kPasswordKey));
+  settings.sync();
+  return password;
 }
 
 int normalizePort(int port) {
@@ -83,7 +103,7 @@ void NetworkProxyController::applyFromSettings() {
              settings.value(QString::fromLatin1(kHostKey)).toString(),
              settings.value(QString::fromLatin1(kPortKey), 8080).toInt(),
              settings.value(QString::fromLatin1(kUserKey)).toString(),
-             settings.value(QString::fromLatin1(kPasswordKey)).toString());
+             loadPassword());
 }
 
 void NetworkProxyController::reload() {
@@ -96,7 +116,7 @@ void NetworkProxyController::reload() {
   const QString host = settings.value(QString::fromLatin1(kHostKey)).toString();
   const int port = normalizePort(settings.value(QString::fromLatin1(kPortKey), 8080).toInt());
   const QString user = settings.value(QString::fromLatin1(kUserKey)).toString();
-  const QString password = settings.value(QString::fromLatin1(kPasswordKey)).toString();
+  const QString password = loadPassword();
 
   if (mode == m_mode && type == m_type && host == m_host && port == m_port && user == m_user &&
       password == m_password) {
@@ -185,7 +205,7 @@ void NetworkProxyController::persist() const {
   settings.setValue(QString::fromLatin1(kHostKey), m_host);
   settings.setValue(QString::fromLatin1(kPortKey), m_port);
   settings.setValue(QString::fromLatin1(kUserKey), m_user);
-  settings.setValue(QString::fromLatin1(kPasswordKey), m_password);
+  SecretStore::write(QString::fromLatin1(kPasswordAccount), m_password);
 }
 
 void NetworkProxyController::apply() const {

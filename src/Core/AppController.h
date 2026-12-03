@@ -14,10 +14,13 @@
 #include "../Ynison/YnisonReporter.h"
 #include "AccentController.h"
 #include "AlbumController.h"
+#include "AppSettingsController.h"
 #include "ArtistController.h"
 #include "AudioQualityController.h"
+#include "ContentFilterController.h"
 #include "CrashReporter.h"
 #include "GenreController.h"
+#include "HomeFeedController.h"
 #include "LibraryController.h"
 #include "NetworkProxyController.h"
 #include "LyricsController.h"
@@ -37,12 +40,11 @@
 #include <QVariantMap>
 
 class AccountService;
-class AiService;
 class AlbumService;
 class ArtistService;
-class CensorService;
 class GenreService;
 class LikesService;
+class LyricsService;
 class PersonalLanding;
 class PlayerAccentService;
 class PlayerService;
@@ -50,6 +52,7 @@ class PlaylistService;
 class QueueService;
 class RecentListeningService;
 class SearchService;
+class StreamService;
 class StationService;
 class TrackService;
 class YandexAuth;
@@ -535,6 +538,8 @@ private:
   AccountService *m_accountService;
   SearchService *m_searchService;
   TrackService *m_trackService;
+  StreamService *m_streamService = nullptr;
+  LyricsService *m_lyricsService = nullptr;
   YandexPersonal *m_yandexPersonal;
   PersonalLanding *m_personalLanding;
   RecentListeningService *m_recentListeningService;
@@ -551,12 +556,12 @@ private:
   PlayerAccentService *m_playerAccentService;
   AudioQualityController *m_audioQualityController = nullptr;
   NetworkProxyController *m_networkProxyController = nullptr;
-  CensorService *m_censorService = nullptr;
-  AiService *m_aiService = nullptr;
+  ContentFilterController *m_contentFilters = nullptr;
 
   PlaybackController *m_playbackController;
   LibraryController *m_libraryController;
   PersonalController *m_personalController;
+  HomeFeedController *m_homeFeed = nullptr;
   SearchController *m_searchController;
   SimilarTracksModel *m_similarTracksModel;
   AlbumController *m_albumController;
@@ -565,6 +570,7 @@ private:
   StationsController *m_stationsController;
   LyricsController *m_lyricsController = nullptr;
   ThemeController *m_themeController = nullptr;
+  AppSettingsController *m_settings = nullptr;
   AccentController *m_accentController = nullptr;
   UpdateController *m_updateController = nullptr;
   // Отчёты о падениях: перехват ставится в main.cpp, здесь — только окно.
@@ -581,23 +587,10 @@ private:
   YnisonReporter *m_ynisonReporter = nullptr;
 
   QString m_accountUid;
-  QString m_uiLanguage = QStringLiteral("ru");
-  bool m_closeToTray = true;
   QString m_accountName;
   bool m_playAlbumAfterLoad = false;
   int m_dislikesRevision = 0;
-  int m_aiRevision = 0;
-  int m_censorRevision = 0;
-  bool m_hideAiTracks = false;
-  bool m_showStatusMessages = false;
-  bool m_autoDislikeAiTracks = false;
-  bool m_skipAiTracks = false;
-  bool m_lessAi = false;
   QStringList m_serverExperiments;
   PinsService *m_pinsService = nullptr;
-  QVariantList m_pins;
-  QVariantList m_entities;
-  QString m_entitiesTitle;
-  bool m_entitiesLoading = false;
   int m_aiSkipStreak = 0;
 };

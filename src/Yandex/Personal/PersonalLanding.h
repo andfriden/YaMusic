@@ -10,6 +10,8 @@
 #include <QString>
 #include <QStringList>
 
+#include <functional>
+
 struct PersonalLandingItem {
   QString id;
   QString type;
@@ -86,6 +88,13 @@ private:
                        const QList<PersonalPlaylist> &playlists,
                        const QList<Podcast> &podcasts);
   void requestTabData();
+  // Порядок секций по скелету и общая догрузка блоков: используются
+  // и главной вкладкой, и остальными.
+  void sortSectionsByBlockOrder(QList<PersonalLandingSection> &sections) const;
+  void fetchBlockSections(
+      const QList<SkeletonBlock> &blocks,
+      const QList<PersonalLandingSection> &initial,
+      const std::function<void(QList<PersonalLandingSection>)> &onDone);
   PersonalLandingSection buildSection(const SkeletonBlock &block,
                                       const QJsonObject &payload) const;
   void rebuildCurrentBlocks();

@@ -1,4 +1,7 @@
 #include "YandexTokenStorage.h"
+
+#include "../../Security/SecretStore.h"
+
 #include <QSettings>
 
 #if defined(Q_OS_MACOS)
@@ -9,6 +12,20 @@ namespace {
 constexpr const char *OrganizationName = "my.appyamusic";
 constexpr const char *ApplicationName = "appYaMusic";
 constexpr const char *TokenKey = "yandex/token";
+
+// Тестовый режим: QSettings уходят в отдельные имена, а macOS Preferences
+// (перенос и очистка старых доменов) не трогаются вовсе.
+bool g_testMode = false;
+
+QString organizationName() {
+  return g_testMode ? QStringLiteral("YaMusicTokenTests")
+                    : QString::fromLatin1(OrganizationName);
+}
+
+QString applicationName() {
+  return g_testMode ? QStringLiteral("appYaMusicTests")
+                    : QString::fromLatin1(ApplicationName);
+}
 
 // До версии 0.15 токен хранился настройками по умолчанию: на macOS это
 // домен из bundle id, на Windows и Linux — программа без организации.
@@ -77,6 +94,7 @@ QString legacyTokenFromPreferences() {
 #endif
 
 QString loadLegacyToken() {
+  if (g_testMode) return {};
 #if defined(Q_OS_MACOS)
   return legacyTokenFromPreferences();
 #else
@@ -86,6 +104,7 @@ QString loadLegacyToken() {
 }
 
 void clearLegacyToken() {
+  if (g_testMode) return;
 #if defined(Q_OS_MACOS)
   for (const QString &domain : legacyPreferenceDomains()) {
     const CFStringRef cfDomain = domain.toCFString();
@@ -109,8 +128,35 @@ void clearLegacyToken() {
 }
 } // namespace
 
+void YandexTokenStorage::setTestMode(bool enabled) {
+  g_testMode = enabled;
+}
+
 QString YandexTokenStorage::load() {
-  QSettings settings(OrganizationName, ApplicationName);
+  if (!g_testMode) {
+    QString token = SecretStore::read(QString::fromLatin1(TokenKey)).trimmed();
+    if (!token.isEmpty()) return token;
+
+    // Миграция из прежнего хранилища QSettings: токен лежал в явном
+    // домене настроек и переносится в SecretStore.
+    QSettings settings(organizationName(), applicationName());
+    token = settings.value(TokenKey).toString().trimmed();
+
+    if (!token.isEmpty()) {
+      saveToken(token);
+      settings.remove(TokenKey);
+      settings.sync();
+      return token;
+    }
+
+    token = loadLegacyToken().trimmed();
+    if (token.isEmpty()) return {};
+
+    saveToken(token);
+    return token;
+  }
+
+  QSettings settings(organizationName(), applicationName());
   QString token = settings.value(TokenKey).toString().trimmed();
 
   if (!token.isEmpty()) return token;
@@ -128,14 +174,28 @@ bool YandexTokenStorage::saveToken(const QString &token) {
     return false;
   }
 
-  QSettings settings(OrganizationName, ApplicationName);
+  if (!g_testMode) return SecretStore::write(QString::fromLatin1(TokenKey), token);
+
+  QSettings settings(organizationName(), applicationName());
   settings.setValue(TokenKey, token);
   settings.sync();
   return settings.status() == QSettings::NoError;
 }
 
 bool YandexTokenStorage::clearToken() {
-  QSettings settings(OrganizationName, ApplicationName);
+  if (!g_testMode) {
+    SecretStore::remove(QString::fromLatin1(TokenKey));
+
+    // Подчищаем копии прежних версий, иначе миграция вернёт токен.
+    QSettings settings(organizationName(), applicationName());
+    settings.remove(TokenKey);
+    settings.sync();
+
+    clearLegacyToken();
+    return settings.status() == QSettings::NoError;
+  }
+
+  QSettings settings(organizationName(), applicationName());
   settings.remove(TokenKey);
   settings.sync();
 

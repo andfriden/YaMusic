@@ -1,5 +1,6 @@
 #include "../src/Core/PodcastsController.h"
 #include "../src/Yandex/Auth/YandexAuth.h"
+#include "../src/Yandex/Auth/YandexTokenStorage.h"
 #include <QCoreApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -351,6 +352,9 @@ int main(int argc, char **argv) {
   QCoreApplication app(argc, argv);
   QSettings::setDefaultFormat(QSettings::IniFormat);
   QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, config.path());
+  // Тесты не должны читать и тем более стирать токен из настоящих
+  // настроек: YandexTokenStorage иначе чистит домены macOS Preferences.
+  YandexTokenStorage::setTestMode(true);
   PodcastLibraryTest test;
   return QTest::qExec(&test, argc, argv);
 }

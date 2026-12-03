@@ -29,6 +29,9 @@ public:
   float volume() const;
   bool isMuted() const;
 
+  // Описание активного устройства вывода: уходит в отчёт о прослушивании.
+  QString audioOutputName() const;
+
   // Длительность перекрёстного затухания: 0 — переход встык, как раньше.
   int crossfadeMs() const;
   void setCrossfadeMs(int milliseconds);

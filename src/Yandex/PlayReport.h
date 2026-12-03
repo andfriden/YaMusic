@@ -24,6 +24,12 @@ struct PlayReport {
 
   QString startTimestamp;
   QString addTracksToPlayerTime;
+
+  // Устройство вывода на момент прослушивания: описание из Qt Multimedia.
+  // Пустое — отчёт уйдёт с нейтральным значением.
+  QString audioOutputName;
+  QString audioOutputType;
+
   // finish, skip, back_skip, other_track.
   QString changeReason = QStringLiteral("other_track");
 

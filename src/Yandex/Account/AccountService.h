@@ -19,6 +19,7 @@ signals:
   void accountReceived(const Account &account);
 
   void errorOccurred(const QString &message);
+  void authenticationExpired();
 
 private:
   YandexAuth *m_auth = nullptr;

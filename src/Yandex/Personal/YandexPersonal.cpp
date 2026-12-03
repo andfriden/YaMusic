@@ -1,4 +1,6 @@
 #include "YandexPersonal.h"
+
+#include "../../Network/ApiError.h"
 #include <QCoreApplication>
 #include "../../Core/WaveSettingsController.h"
 #include "../Auth/YandexAuth.h"
@@ -66,7 +68,7 @@ void YandexPersonal::likeWave(bool like) {
   connect(reply, &QNetworkReply::finished, this, [this, reply, like]() {
     const QByteArray response = reply->readAll();
     if (reply->error() != QNetworkReply::NoError) {
-      QString message = reply->errorString();
+      QString message = Network::describeReplyError(reply);
       if (!response.isEmpty()) message += " | " + QString::fromUtf8(response);
       emit feedbackError(message);
       reply->deleteLater();
@@ -352,7 +354,7 @@ void YandexPersonal::requestMyWaveTracks(const QString &queueTrackId, bool allow
 
   connect(reply, &QNetworkReply::finished, this,
           [this, reply, queueTrackId, startingNew, allowRestart]() {
-            const QString networkError = reply->errorString();
+            const QString networkError = Network::describeReplyError(reply);
             const bool failed = reply->error() != QNetworkReply::NoError;
             const QByteArray data = reply->readAll();
             reply->deleteLater();
@@ -469,7 +471,7 @@ void YandexPersonal::postSessionFeedback(const QJsonObject &body) {
   connect(reply, &QNetworkReply::finished, this, [this, reply, type]() {
     const QByteArray response = reply->readAll();
     if (reply->error() != QNetworkReply::NoError) {
-      QString message = reply->errorString();
+      QString message = Network::describeReplyError(reply);
       if (!response.isEmpty()) message += " | " + QString::fromUtf8(response);
       emit feedbackError(message);
       reply->deleteLater();

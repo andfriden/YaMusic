@@ -17,11 +17,20 @@ AuthController::AuthController(YandexAuth *auth, AccountService *accountService,
   });
 
   connect(m_accountService, &AccountService::errorOccurred, this, [this](const QString &message) {
+    // Токен есть — временная ошибка сети не должна выглядеть как выход
+    // из аккаунта. Экран входа показываем только при 401.
+    emit errorOccurred(message);
+  });
+
+  connect(m_accountService, &AccountService::authenticationExpired, this, [this]() {
     const bool wasAuthenticated = m_authenticated;
     m_authenticated = false;
     if (wasAuthenticated != m_authenticated) emit authenticatedChanged();
-    emit errorOccurred(message);
   });
+
+  // Токен уже есть: не держим пользователя на экране входа, пока грузится
+  // профиль. Если сервер ответит 401, вернёмся на вход.
+  m_authenticated = m_auth->isAuthenticated();
 
   if (m_auth->isAuthenticated()) {
     loadAccount();

@@ -3,12 +3,16 @@
 
 #include "../Core/AudioQualityController.h"
 #include "../MediaControls/MediaControlsFactory.h"
+#include "../Player/CrossfadePolicy.h"
 #include "../Player/GaplessPolicy.h"
 #include "../Player/PlayerService.h"
 #include "../Player/StreamProxy.h"
 #include "../Player/TrackCache.h"
 #include "../Yandex/Catalog/CensorService.h"
+#include "../Yandex/Catalog/StreamService.h"
 #include "../Yandex/Catalog/TrackService.h"
+#include "MediaControlsController.h"
+#include "StreamProxyPool.h"
 #include "Preloader.h"
 
 #include <QDir>
@@ -16,57 +20,19 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
-#include <QRandomGenerator>
 #include <QStandardPaths>
 #include <QUrl>
+#include <optional>
 
 #include <utility>
-
-static QString coverCacheDir() {
-  return QStandardPaths::writableLocation(QStandardPaths::CacheLocation) +
-         QStringLiteral("/covers");
-}
 
 // Шаг проверки перехода: полсекунды достаточно, чтобы не промахнуться
 // мимо начала затухания, и незаметно по нагрузке.
 static constexpr int kCrossfadeCheckMs = 500;
 
-// Запас на сеть перед началом перехода: поток следующего трека
-// запрашивается заранее, чтобы к началу затухания он уже отдавал звук.
-static constexpr int kCrossfadeLeadMs = 4000;
-
-// Запрос аудио-потока: играющий трек и трек, готовящийся к переходу,
-// ходят одним и тем же путём.
-static QNetworkRequest makeStreamRequest(const QString &streamUrl) {
-  QNetworkRequest request{QUrl(streamUrl)};
-
-  request.setHeader(
-      QNetworkRequest::UserAgentHeader,
-      QStringLiteral("YaMusic/1.0 (Qt)"));
-
-  request.setAttribute(
-      QNetworkRequest::RedirectPolicyAttribute,
-      QNetworkRequest::NoLessSafeRedirectPolicy);
-
-  // Долгие аудио-стримы надёжнее по HTTP/1.1: на HTTP/2 сервер
-  // Яндекса сбрасывает соединение («Server refused a stream»),
-  // что приводит к обрыву SSL и чтению из закрытого сокета.
-  request.setAttribute(
-      QNetworkRequest::Http2AllowedAttribute,
-      false);
-
-  return request;
-}
-
-static QString coverFilePath(const QString &trackId) {
-  return coverCacheDir() +
-         QStringLiteral("/") +
-         trackId +
-         QStringLiteral(".jpg");
-}
-
 PlaybackController::PlaybackController(
     TrackService *trackService,
+    StreamService *streamService,
     PlayerService *playerService,
     QueueService *queueService,
     AudioQualityController *qualityController,
@@ -74,23 +40,24 @@ PlaybackController::PlaybackController(
     QObject *parent)
     : QObject(parent),
       m_trackService(trackService),
+      m_streamService(streamService),
       m_playerService(playerService),
       m_queueService(queueService),
       m_qualityController(qualityController),
-      m_censorService(censorService),
-      m_coverNetwork(new QNetworkAccessManager(this)),
-      m_streamNetwork(new QNetworkAccessManager(this)) {
+      m_censorService(censorService) {
   Q_ASSERT(m_trackService != nullptr);
+  Q_ASSERT(m_streamService != nullptr);
   Q_ASSERT(m_playerService != nullptr);
   Q_ASSERT(m_queueService != nullptr);
   Q_ASSERT(m_qualityController != nullptr);
 
-  setupSystemMediaControls();
+  m_mediaControls = new MediaControlsController(this, m_playerService, m_queueService);
+  m_proxies = new StreamProxyPool(this);
 
   // Кэш и предзагрузка: треки после играющего качаются заранее, чтобы
   // следующий стартовал с диска, не дожидаясь сети.
   m_trackCache = std::make_unique<TrackCache>();
-  m_preloader = new Playback::Preloader(m_trackCache.get(), m_trackService, this);
+  m_preloader = new Playback::Preloader(m_trackCache.get(), m_streamService, this);
 
   connect(m_queueService, &QueueService::queueChanged, this,
           [this]() { updatePreloadWindow(); });
@@ -159,8 +126,8 @@ PlaybackController::PlaybackController(
       });
 
   connect(
-      m_trackService,
-      &TrackService::streamUrlReceived,
+      m_streamService,
+      &StreamService::streamUrlReceived,
       this,
       [this](
           const QString &trackId,
@@ -169,8 +136,8 @@ PlaybackController::PlaybackController(
       });
 
   connect(
-      m_trackService,
-      &TrackService::streamQualityReceived,
+      m_streamService,
+      &StreamService::streamQualityReceived,
       this,
       [this](
           const QString &trackId,
@@ -186,8 +153,8 @@ PlaybackController::PlaybackController(
       });
 
   connect(
-      m_trackService,
-      &TrackService::errorOccurred,
+      m_streamService,
+      &StreamService::errorOccurred,
       this,
       [this](const QString &message) {
         setState(Error);
@@ -207,14 +174,7 @@ PlaybackController::PlaybackController(
       &PlaybackController::shuffleChanged);
 }
 
-PlaybackController::~PlaybackController() {
-  for (StreamProxy *proxy : std::as_const(m_staleProxies)) {
-    proxy->abort();
-    proxy->deleteLater();
-  }
-
-  m_staleProxies.clear();
-}
+PlaybackController::~PlaybackController() = default;
 
 Track PlaybackController::currentTrack() const {
   return m_currentTrack;
@@ -231,7 +191,7 @@ QueueService *PlaybackController::queueService() const {
 
 SystemMediaControls *
 PlaybackController::systemMediaControls() const {
-  return m_systemMediaControls.get();
+  return m_mediaControls != nullptr ? m_mediaControls->controls() : nullptr;
 }
 
 TrackCache *PlaybackController::trackCache() const {
@@ -297,9 +257,9 @@ void PlaybackController::playTrack(const Track &track) {
 
   setState(Loading);
 
-  if (m_trackService == nullptr) {
+  if (m_streamService == nullptr) {
     setState(Error);
-    emit playbackError(QCoreApplication::translate("YaMusic", "TrackService недоступен"));
+    emit playbackError(QCoreApplication::translate("YaMusic", "StreamService недоступен"));
     return;
   }
 
@@ -332,7 +292,7 @@ void PlaybackController::playTrack(const Track &track) {
     return;
   }
 
-  m_trackService->loadStreamInfo(track.id, quality);
+  m_streamService->loadStreamInfo(track.id, quality);
   updatePreloadWindow();
 }
 
@@ -416,10 +376,9 @@ bool PlaybackController::next() {
   }
 
   // Конец партии волны: история и следующая партия живут в PersonalController.
-  if (m_queueService->sourceType() == QStringLiteral("myWave")) {
-    bool handled = false;
-    emit myWaveNavigationRequested(1, &handled);
-    return handled;
+  if (m_queueService->sourceType() == QStringLiteral("myWave") &&
+      m_myWaveNavigator) {
+    return m_myWaveNavigator(1);
   }
 
   if (m_queueService->repeatMode() ==
@@ -441,10 +400,9 @@ bool PlaybackController::previous() {
   }
 
   // Начало партии волны: вернуться к предыдущей сохранённой партии.
-  if (m_queueService->sourceType() == QStringLiteral("myWave")) {
-    bool handled = false;
-    emit myWaveNavigationRequested(-1, &handled);
-    if (handled) return true;
+  if (m_queueService->sourceType() == QStringLiteral("myWave") &&
+      m_myWaveNavigator) {
+    if (m_myWaveNavigator(-1)) return true;
   }
 
   if (m_queueService->repeatMode() ==
@@ -574,28 +532,11 @@ void PlaybackController::playStream(
 
 StreamProxy *PlaybackController::openStreamProxy(
     const QString &streamUrl) {
-  if (streamUrl.trimmed().isEmpty())
-    return nullptr;
-
-  QNetworkReply *reply =
-      m_streamNetwork->get(makeStreamRequest(streamUrl));
-
-  reply->setReadBufferSize(1024 * 1024);
-
-  auto *proxy = new StreamProxy(this);
-
-  proxy->setReply(reply);
-
-  return proxy;
+  return m_proxies != nullptr ? m_proxies->open(streamUrl) : nullptr;
 }
 
 void PlaybackController::retireProxy(StreamProxy *&proxy) {
-  if (proxy == nullptr)
-    return;
-
-  proxy->abort();
-  m_staleProxies.append(proxy);
-  proxy = nullptr;
+  if (m_proxies != nullptr) m_proxies->retire(proxy);
 }
 
 void PlaybackController::abortStreamProxy() {
@@ -608,10 +549,7 @@ void PlaybackController::abortStreamProxy() {
 }
 
 void PlaybackController::releaseStaleProxies() {
-  for (StreamProxy *proxy : std::as_const(m_staleProxies))
-    proxy->deleteLater();
-
-  m_staleProxies.clear();
+  if (m_proxies != nullptr) m_proxies->releaseStale();
 }
 
 void PlaybackController::playCachedFile(const Track &track, const QString &path) {
@@ -678,8 +616,7 @@ void PlaybackController::checkCrossfade() {
 
   const qint64 duration = m_playerService->duration();
 
-  // Короткие треки не сшиваем: переход занял бы половину песни.
-  if (duration <= fadeMs + 2000) return;
+  if (!Playback::isCrossfadePossible(duration, fadeMs)) return;
 
   const qint64 position = m_playerService->position();
 
@@ -692,7 +629,7 @@ void PlaybackController::checkCrossfade() {
   const QString nextPath = m_preloader != nullptr ? m_preloader->cachedPath(nextTrack) : QString();
 
   if (!nextPath.isEmpty()) {
-    if (position < duration - fadeMs) return;
+    if (!Playback::isCrossfadeStartDue(position, duration, fadeMs)) return;
 
     beginCrossfade(nextTrack, nextPath);
     return;
@@ -705,13 +642,13 @@ void PlaybackController::checkCrossfade() {
   // затухание начинается, когда поток готов отдавать звук. Иначе переход
   // открывался бы тишиной, пока подтягивается сеть.
   if (m_crossfadeRequestTrackId != nextTrack.id) {
-    if (position < duration - fadeMs - kCrossfadeLeadMs) return;
+    if (!Playback::isCrossfadePrepareDue(position, duration, fadeMs)) return;
 
     requestCrossfadeStream(nextTrack);
     return;
   }
 
-  if (position < duration - fadeMs) return;
+  if (!Playback::isCrossfadeStartDue(position, duration, fadeMs)) return;
   if (m_incomingProxy == nullptr || !m_incomingProxy->isPrimed()) return;
 
   beginStreamedCrossfade(nextTrack, m_incomingProxy);
@@ -794,7 +731,7 @@ void PlaybackController::requestCrossfadeStream(const Track &nextTrack) {
     }
   }
 
-  m_trackService->loadStreamInfo(nextTrack.id, currentQuality());
+  m_streamService->loadStreamInfo(nextTrack.id, currentQuality());
 }
 
 void PlaybackController::startCrossfadeStream(const QString &trackId, const QString &url) {
@@ -979,381 +916,33 @@ void PlaybackController::handlePlaybackFinished() {
       sourceTitle);
 }
 
-static QString normalizeCoverUri(
-    const QString &uri) {
-  if (uri.isEmpty())
-    return {};
-
-  QString result = uri;
-
-  result.replace(
-      QStringLiteral("%%"),
-      QStringLiteral("1000x1000"));
-
-  if (!result.contains(QStringLiteral("://")))
-    result.prepend(QStringLiteral("https://"));
-
-  return result;
-}
-
-static SystemMediaControls::Metadata
-makeMediaMetadata(const Track &track) {
-  SystemMediaControls::Metadata metadata;
-
-  metadata.title = track.title;
-
-  metadata.artist =
-      track.artists.isEmpty()
-          ? QString()
-          : track.artists.first().name;
-
-  metadata.album =
-      track.albums.isEmpty()
-          ? QString()
-          : track.albums.first().title;
-
-  metadata.durationMs = track.durationMs;
-  metadata.trackId = track.id;
-
-  const QString cached =
-      coverFilePath(track.id);
-
-  if (QFile::exists(cached)) {
-    metadata.coverUrl =
-        QUrl::fromLocalFile(cached).toString();
-  } else {
-    metadata.coverUrl =
-        normalizeCoverUri(track.coverUri);
-  }
-
-  return metadata;
-}
-
-static QString mprisLoopStatus(
-    QueueService::RepeatMode mode) {
-  switch (mode) {
-  case QueueService::RepeatOff:
-    return QStringLiteral("None");
-
-  case QueueService::RepeatOne:
-    return QStringLiteral("Track");
-
-  case QueueService::RepeatAll:
-    return QStringLiteral("Playlist");
-  }
-
-  return QStringLiteral("None");
-}
-
-void PlaybackController::setupSystemMediaControls() {
-  m_systemMediaControls =
-      MediaControlsFactory::create(this);
-
-  if (m_systemMediaControls == nullptr)
-    return;
-
-  connect(
-      m_systemMediaControls.get(),
-      &SystemMediaControls::playRequested,
-      this,
-      &PlaybackController::resume);
-
-  connect(
-      m_systemMediaControls.get(),
-      &SystemMediaControls::pauseRequested,
-      this,
-      &PlaybackController::pause);
-
-  connect(
-      m_systemMediaControls.get(),
-      &SystemMediaControls::togglePlayPauseRequested,
-      this,
-      [this]() {
-        if (state() == Playing)
-          pause();
-        else
-          resume();
-      });
-
-  connect(
-      m_systemMediaControls.get(),
-      &SystemMediaControls::nextRequested,
-      this,
-      &PlaybackController::next);
-
-  connect(
-      m_systemMediaControls.get(),
-      &SystemMediaControls::previousRequested,
-      this,
-      &PlaybackController::previous);
-
-  connect(
-      m_systemMediaControls.get(),
-      &SystemMediaControls::seekRequested,
-      this,
-      [this](qint64 positionMs) {
-        m_playerService->seek(positionMs);
-      });
-
-  connect(
-      this,
-      &PlaybackController::currentTrackChanged,
-      this,
-      [this]() {
-        if (!m_systemMediaControls->isEnabled())
-          m_systemMediaControls->setEnabled(true);
-
-        const auto metadata =
-            makeMediaMetadata(m_currentTrack);
-
-        m_systemMediaControls->setMetadata(metadata);
-        m_systemMediaControls->setDuration(
-            metadata.durationMs);
-
-        fetchCurrentCover();
-      });
-
-  connect(
-      this,
-      &PlaybackController::stateChanged,
-      this,
-      [this]() {
-        switch (m_state) {
-        case Playing:
-          m_systemMediaControls->setPlaybackStatus(
-              SystemMediaControls::PlaybackStatus::Playing);
-          break;
-
-        case Paused:
-          m_systemMediaControls->setPlaybackStatus(
-              SystemMediaControls::PlaybackStatus::Paused);
-          break;
-
-        default:
-          m_systemMediaControls->setPlaybackStatus(
-              SystemMediaControls::PlaybackStatus::Stopped);
-          break;
-        }
-      });
-
-  connect(
-      this,
-      &PlaybackController::repeatModeChanged,
-      this,
-      [this]() {
-        m_systemMediaControls->setLoopStatus(
-            mprisLoopStatus(
-                m_queueService->repeatMode()));
-      });
-
-  connect(
-      this,
-      &PlaybackController::shuffleChanged,
-      this,
-      [this]() {
-        m_systemMediaControls->setShuffle(
-            m_queueService->shuffleEnabled());
-      });
-
-  m_systemMediaControls->setEnabled(true);
-}
-
-void PlaybackController::fetchCurrentCover() {
-  if (m_currentTrack.id.isEmpty() ||
-      m_currentTrack.coverUri.isEmpty()) {
-    return;
-  }
-
-  const QString cached =
-      coverFilePath(m_currentTrack.id);
-
-  if (QFile::exists(cached))
-    return;
-
-  const QString url =
-      normalizeCoverUri(m_currentTrack.coverUri);
-
-  m_pendingCoverUri =
-      m_currentTrack.coverUri;
-
-  QNetworkRequest request{QUrl(url)};
-
-  request.setHeader(
-      QNetworkRequest::UserAgentHeader,
-      QStringLiteral("YaMusic/1.0 (Qt)"));
-
-  request.setAttribute(
-      QNetworkRequest::RedirectPolicyAttribute,
-      QNetworkRequest::NoLessSafeRedirectPolicy);
-
-  QNetworkReply *reply =
-      m_coverNetwork->get(request);
-
-  connect(
-      reply,
-      &QNetworkReply::finished,
-      this,
-      [this, reply]() {
-        reply->deleteLater();
-
-        if (reply->error() !=
-            QNetworkReply::NoError) {
-          return;
-        }
-
-        const QByteArray data =
-            reply->readAll();
-
-        if (data.isEmpty())
-          return;
-
-        QDir dir;
-
-        if (!dir.mkpath(coverCacheDir()))
-          return;
-
-        QFile file(
-            coverFilePath(
-                m_currentTrack.id));
-
-        if (!file.open(QIODevice::WriteOnly))
-          return;
-
-        file.write(data);
-        file.close();
-
-        const auto metadata =
-            makeMediaMetadata(m_currentTrack);
-
-        m_systemMediaControls->setMetadata(metadata);
-      });
-}
-
 void PlaybackController::setUidProvider(
     const std::function<QString()> &provider) {
-  m_uidProvider = provider;
+  m_reporter.setUidProvider(provider);
+}
+
+void PlaybackController::setMyWaveNavigator(
+    const std::function<bool(int)> &navigator) {
+  m_myWaveNavigator = navigator;
 }
 
 void PlaybackController::maybeReportPlayback(const QString &reason) {
-  if (m_reportSubmitted ||
-      m_currentTrack.id.isEmpty()) {
-    return;
-  }
+  if (m_trackService == nullptr) return;
 
-  if (!m_uidProvider || m_trackService == nullptr)
-    return;
+  const std::optional<PlayReport> report = m_reporter.build(
+      m_currentTrack, reason, m_queueService->sourceType(), m_queueService->sourceId(),
+      qMax<qint64>(0, m_playerService->position()), m_playerService->duration(),
+      m_playerService->audioOutputName());
 
-  const QString uid =
-      m_uidProvider();
+  if (!report.has_value()) return;
 
-  if (uid.isEmpty())
-    return;
-
-  const qint64 positionMs =
-      qMax<qint64>(0, m_playerService->position());
-
-  const qint64 durationMs =
-      m_playerService->duration();
-
-  if (durationMs <= 0)
-    return;
-
-  const bool finished =
-      reason == QLatin1String("finish");
-  const double lengthSeconds = durationMs / 1000.0;
-  const double playedSeconds =
-      finished ? lengthSeconds
-               : qMin(positionMs / 1000.0, lengthSeconds);
-  const double endSeconds =
-      finished ? lengthSeconds : playedSeconds;
-
-  // Почти сразу пропущенный трек в историю не пишем.
-  if (!finished && playedSeconds <= 0.0)
-    return;
-
-  m_reportSubmitted = true;
-
-  const QString sourceType =
-      m_queueService->sourceType();
-  const QString sourceId =
-      m_queueService->sourceId();
-
-  PlayReport report;
-  report.trackId = m_currentTrack.id;
-  report.uid = uid;
-  report.changeReason = reason;
-  report.trackLengthSeconds = lengthSeconds;
-  report.totalPlayedSeconds = playedSeconds;
-  report.endPositionSeconds = endSeconds;
-  report.startTimestamp = m_listenStartTimestamp;
-  report.addTracksToPlayerTime = m_listenAddTime;
-  report.repeated = m_listenRepeated;
-
-  if (!m_currentTrack.albums.isEmpty())
-    report.albumId = m_currentTrack.albums.first().id;
-
-  // Контекст источника — как у официального клиента. От него зависит,
-  // куда сервер запишет прослушивание и что учтёт в рекомендациях.
-  if (sourceType == QLatin1String("myWave")) {
-    report.context = QStringLiteral("radio");
-    report.from = QStringLiteral("desktop-wave_landing_screen-my_wave-radio-default");
-    report.contextItem = QStringLiteral("user:onyourwave");
-    report.seek = true;
-  } else if (sourceType == QLatin1String("station") ||
-             sourceType == QLatin1String("artistRadio")) {
-    report.context = QStringLiteral("radio");
-    report.contextItem = sourceId;
-    report.seek = true;
-    if (sourceId.isEmpty()) {
-      report.from = QStringLiteral("desktop-radio-unknown-default");
-    } else {
-      QString slug = sourceId;
-      slug.replace(QLatin1Char(':'), QLatin1Char('-'));
-      report.from = QStringLiteral("desktop-radio-%1-default").arg(slug);
-    }
-  } else if (sourceType == QLatin1String("album")) {
-    report.context = QStringLiteral("album");
-    report.from = QStringLiteral("desktop-album-album-default");
-    report.contextItem = sourceId;
-  } else if (sourceType == QLatin1String("artist")) {
-    report.context = QStringLiteral("artist");
-    report.from = QStringLiteral("desktop-artist-artist-default");
-    report.contextItem = sourceId;
-  } else if (sourceType == QLatin1String("playlist")) {
-    report.context = QStringLiteral("playlist");
-    report.from = QStringLiteral("desktop-playlist-playlist-default");
-    report.contextItem = sourceId;
-    report.playlistId = sourceId;
-  } else if (sourceType == QLatin1String("likes")) {
-    report.context = QStringLiteral("playlist");
-    report.from = QStringLiteral("desktop-playlist-playlist-default");
-    report.contextItem = uid + QStringLiteral(":3");
-    report.playlistId = report.contextItem;
-  } else if (sourceType == QLatin1String("search")) {
-    report.context = QStringLiteral("search");
-    report.from = QStringLiteral("desktop-search-search-default");
-  } else {
-    report.context = QStringLiteral("other");
-    report.from = QStringLiteral("desktop-other-other-default");
-  }
-
-  m_trackService->reportPlayback(report);
+  m_trackService->reportPlayback(*report);
 }
 
 void PlaybackController::beginListen() {
-  const QDateTime now = QDateTime::currentDateTimeUtc();
-
-  m_listenStartTimestamp =
-      now.toString(QStringLiteral("yyyy-MM-dd'T'HH:mm:ss.zzz'Z'"));
-  m_listenAddTime =
-      QStringLiteral("%1-%2")
-          .arg(QRandomGenerator::global()->generate64() % 10000000000000000ULL,
-               16, 10, QLatin1Char('0'))
-          .arg(now.toSecsSinceEpoch());
-  m_listenRepeated = false;
-  m_reportSubmitted = false;
+  m_reporter.begin();
 }
 
 void PlaybackController::resetReportState() {
-  m_reportSubmitted = false;
+  m_reporter.reset();
 }
