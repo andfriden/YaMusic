@@ -190,6 +190,7 @@ set(
 
         # Tray (StatusNotifierItem на Linux)
         src/Tray/TrayController.cpp
+        src/Tray/LinuxTray.cpp
 
         # Models
         src/Models/Account.cpp
