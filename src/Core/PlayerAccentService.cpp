@@ -136,7 +136,8 @@ QColor PlayerAccentService::calculateDominantColor(const QByteArray &data) const
 }
 
 QString PlayerAccentService::createUrl(QString uri) const {
-  uri = uri.trimmed();
+  // QML и API могут отдать %25%25 вместо %% — раскодируем заранее.
+  uri = QUrl::fromPercentEncoding(uri.trimmed().toUtf8()).trimmed();
 
   if (uri.isEmpty()) {
     return {};
@@ -155,11 +156,9 @@ QString PlayerAccentService::createUrl(QString uri) const {
 
   uri.replace("%%", "600x600");
 
-  // Основные хосты картинок Яндекса
+  // coverUri приходит с разными хостами (avatars.yandex.net,
+  // music-avatars.music.yandex.net, avatars.mds.yandex.net и т. п.),
+  // поэтому не подставляем хост по умолчанию, а берём его из самого URI.
 
-  if (uri.startsWith("avatars.yandex.net/", Qt::CaseInsensitive) ||
-      uri.startsWith("avatars.mds.yandex.net/", Qt::CaseInsensitive)) {
-    return QStringLiteral("https://%1").arg(uri);
-  }
-  return QStringLiteral("https://avatars.mds.yandex.net/%1").arg(uri);
+  return QStringLiteral("https://%1").arg(uri);
 }
