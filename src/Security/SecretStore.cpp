@@ -156,6 +156,20 @@ bool keychainRemove(const QString &account) {
 
   return status == errSecSuccess || status == errSecItemNotFound;
 }
+#else
+// На остальных платформах Keychain нет: эти функции не вызываются
+// (useKeychain() всегда false), но должны существовать для сборки.
+QString keychainRead(const QString &) {
+  return {};
+}
+
+bool keychainWrite(const QString &, const QString &) {
+  return false;
+}
+
+bool keychainRemove(const QString &) {
+  return true;
+}
 #endif
 
 bool useKeychain() {
