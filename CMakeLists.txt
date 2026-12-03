@@ -233,6 +233,9 @@ set(
         src/Yandex/AccountParser.cpp
         src/Yandex/Parsers.cpp
         src/Yandex/YandexClient.cpp
+        src/Yandex/YandexClient+Account.cpp
+        src/Yandex/YandexClient+Search.cpp
+        src/Yandex/YandexClient+Tracks.cpp
         src/Yandex/YandexServiceBase.cpp
 
         # Yandex Account
@@ -1228,6 +1231,9 @@ qt_add_executable(
         src/Yandex/Parsers.cpp
         src/Yandex/YandexServiceBase.cpp
         src/Yandex/YandexClient.cpp
+        src/Yandex/YandexClient+Account.cpp
+        src/Yandex/YandexClient+Search.cpp
+        src/Yandex/YandexClient+Tracks.cpp
         src/Network/ApiError.cpp
         src/Network/RetryingReply.cpp
         src/Yandex/AccountParser.cpp
