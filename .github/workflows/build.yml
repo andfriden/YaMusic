@@ -242,7 +242,10 @@ jobs:
       # находим через FindTagLib по CMAKE_PREFIX_PATH.
       - name: Build TagLib (universal)
         run: |
-          curl -sL https://github.com/taglib/taglib/archive/refs/tags/v2.0.2.tar.gz | tar xz
+          # --recursive обязателен: TagLib 2.x требует сабмодуль utfcpp,
+          # которого нет в tar.gz (только в git-клоне с сабмодулями).
+          git clone --recursive --depth 1 --branch v2.0.2 \
+            https://github.com/taglib/taglib.git taglib-2.0.2
           cmake \
             -S taglib-2.0.2 \
             -B taglib-build \
