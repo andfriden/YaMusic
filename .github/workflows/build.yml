@@ -202,90 +202,19 @@ jobs:
 
 
   # =============================================================
-  # macOS x64 (Intel)
+  # macOS universal (Intel + Apple Silicon)
+  # -------------------------------------------------------------
+  # Один DMG с универсальным бинарём (arm64 + x86_64), собранным на
+  # бесплатном ARM-раннере. Intel больше не стандартный раннер GitHub
+  # (переехал в платные Larger Runners), поэтому universal-сборка —
+  # единственный бесплатный способ покрыть обе платформы.
+  #
+  # TagLib собираем из исходников под обе архитектуры: бутыли Homebrew
+  # на Apple Silicon — только arm64, универсальной нет.
   # =============================================================
 
-  macos-x64:
-    name: macOS x64 (Intel)
-    runs-on: macos-15-intel
-
-    steps:
-
-      - name: Checkout
-        uses: actions/checkout@v4
-
-
-      - name: Install Qt
-        uses: jurplel/install-qt-action@v4
-        with:
-          version: ${{ env.QT_VERSION }}
-          host: mac
-          target: desktop
-          arch: clang_64
-          modules: qtmultimedia
-          cache: true
-
-
-      - name: Install build tools
-        run: |
-          brew install cmake ninja taglib
-      - name: Configure
-        run: |
-          cmake \
-            -S . \
-            -B build \
-            -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/dist"
-      - name: Build
-        run: |
-          cmake --build build --parallel
-      - name: Install
-        run: |
-          rm -rf dist
-          cmake --install build
-
-
-      - name: Extract version
-        run: |
-          VERSION="$(sed -nE '/^project\(/,/^\)/s/.*VERSION[[:space:]]+([0-9.]+).*/\1/p' CMakeLists.txt | head -1)"
-          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
-
-      - name: Bundle (macdeployqt + qt.conf)
-        run: |
-          $QT_ROOT_DIR/bin/macdeployqt \
-            dist/YaMusic.app \
-            -qmldir=qml \
-            -always-overwrite
-          cat > dist/YaMusic.app/Contents/Resources/qt.conf <<'EOF'
-          [Paths]
-          Plugins = PlugIns
-          QmlImports = qml
-          EOF
-
-      - name: Create DMG
-        run: |
-          hdiutil create \
-            -volname "YaMusic" \
-            -srcfolder dist/YaMusic.app \
-            -ov \
-            -format UDZO \
-            "YaMusic-${VERSION}-macos-x64.dmg"
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: macos-x64-dmg
-          path: YaMusic-*.dmg
-          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
-
-
-  # =============================================================
-  # macOS arm64 (Apple Silicon)
-  # =============================================================
-
-  macos-arm64:
-    name: macOS arm64 (Apple Silicon)
+  macos:
+    name: macOS universal
     runs-on: macos-15
 
     steps:
@@ -307,8 +236,25 @@ jobs:
 
       - name: Install build tools
         run: |
-          brew install cmake ninja taglib
-      - name: Configure (arm64)
+          brew install cmake ninja
+
+      # TagLib universal (arm64 + x86_64): кладём в GITHUB_WORKSPACE/taglib-prefix,
+      # находим через FindTagLib по CMAKE_PREFIX_PATH.
+      - name: Build TagLib (universal)
+        run: |
+          curl -sL https://github.com/taglib/taglib/archive/refs/tags/v2.0.2.tar.gz | tar xz
+          cmake \
+            -S taglib-2.0.2 \
+            -B taglib-build \
+            -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_SHARED_LIBS=ON \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
+            -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/taglib-prefix"
+          cmake --build taglib-build --parallel
+          cmake --install taglib-build
+
+      - name: Configure (universal)
         run: |
           cmake \
             -S . \
@@ -316,7 +262,8 @@ jobs:
             -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/dist" \
-            -DCMAKE_OSX_ARCHITECTURES=arm64
+            -DCMAKE_PREFIX_PATH="$GITHUB_WORKSPACE/taglib-prefix" \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
       - name: Build
         run: |
           cmake --build build --parallel
@@ -343,19 +290,29 @@ jobs:
           QmlImports = qml
           EOF
 
+      - name: Verify universal binary
+        run: |
+          lipo -info dist/YaMusic.app/Contents/MacOS/YaMusic
+
       - name: Create DMG
         run: |
+          # В DMG собираем приложение и ссылку на «Программы», чтобы
+          # перетаскиванием можно было установить в /Applications.
+          mkdir -p dmg-staging
+          cp -R dist/YaMusic.app dmg-staging/
+          ln -s /Applications dmg-staging/Applications
+
           hdiutil create \
             -volname "YaMusic" \
-            -srcfolder dist/YaMusic.app \
+            -srcfolder dmg-staging \
             -ov \
             -format UDZO \
-            "YaMusic-${VERSION}-macos-arm64.dmg"
+            "YaMusic-${VERSION}-macos-universal.dmg"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: macos-arm64-dmg
+          name: macos-universal-dmg
           path: YaMusic-*.dmg
           retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
 
@@ -724,7 +681,7 @@ jobs:
   release:
     name: Publish Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [linux, linux-compat, macos-x64, macos-arm64, windows]
+    needs: [linux, linux-compat, macos, windows]
     runs-on: ubuntu-24.04
 
     permissions:
@@ -757,7 +714,7 @@ jobs:
             echo "### Установка"
             echo
             echo "- **Windows** — \`YaMusic-${VERSION}-windows-x64-setup.exe\` (установщик; portable-сборка — в артефактах сборки)"
-            echo "- **macOS** — \`YaMusic-${VERSION}-macos-x64.dmg\` (Intel) или \`YaMusic-${VERSION}-macos-arm64.dmg\` (Apple Silicon)"
+            echo "- **macOS** — \`YaMusic-${VERSION}-macos-universal.dmg\` (Intel и Apple Silicon, универсальный)"
             echo "- **Linux** — \`YaMusic-${VERSION}-x86_64.AppImage\` (запуск: \`chmod +x\` и запуск) или \`YaMusic-${VERSION}-linux-x86_64.tar.gz\`"
             echo
           } > release-notes.md
