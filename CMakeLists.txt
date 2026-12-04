@@ -282,26 +282,28 @@ set(
         src/Yandex/Catalog/StreamService.cpp
         src/Yandex/Catalog/TrackService.cpp
 
-        # Yandex Personal
-        src/Yandex/Personal/LibraryPlaylistsModel.cpp
-        src/Yandex/Personal/LikedAlbumsModel.cpp
-        src/Yandex/Personal/LikedArtistsModel.cpp
-        src/Yandex/Personal/LikedTracksModel.cpp
+        # Yandex Personal (сервисы и парсеры)
         src/Yandex/Personal/LikesService.cpp
-        src/Yandex/Personal/MyWaveModel.cpp
         src/Yandex/Personal/NewPlaylistsService.cpp
         src/Yandex/Personal/PersonalLanding.cpp
         src/Yandex/Personal/PersonalLandingParsers.cpp
         src/Yandex/Personal/LandingBlocks.cpp
-        src/Yandex/Personal/PersonalPlaylistsModel.cpp
         src/Yandex/Personal/PinsService.cpp
         src/Yandex/Personal/PinsParser.cpp
-        src/Yandex/Personal/PlaylistModel.cpp
         src/Yandex/Personal/PlaylistLink.cpp
         src/Yandex/Personal/PlaylistService.cpp
-        src/Yandex/Personal/RecentListeningModel.cpp
         src/Yandex/Personal/RecentListeningService.cpp
         src/Yandex/Personal/YandexPersonal.cpp
+
+        # Модели личной музыки
+        src/Models/Personal/LibraryPlaylistsModel.cpp
+        src/Models/Personal/LikedAlbumsModel.cpp
+        src/Models/Personal/LikedArtistsModel.cpp
+        src/Models/Personal/LikedTracksModel.cpp
+        src/Models/Personal/MyWaveModel.cpp
+        src/Models/Personal/PersonalPlaylistsModel.cpp
+        src/Models/Personal/PlaylistModel.cpp
+        src/Models/Personal/RecentListeningModel.cpp
 
         # Ynison (история прослушивания)
         src/Ynison/WebSocketClient.cpp

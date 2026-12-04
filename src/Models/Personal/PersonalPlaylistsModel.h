@@ -1,6 +1,6 @@
 #pragma once
 
-#include "PersonalLanding.h"
+#include "../../Yandex/Personal/PersonalLanding.h"
 #include <QAbstractListModel>
 #include <QHash>
 #include <QList>

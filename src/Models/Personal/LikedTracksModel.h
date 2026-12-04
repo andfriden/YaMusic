@@ -1,17 +1,17 @@
 #pragma once
 
-#include "../../Models/Playlist.h"
-#include "../Catalog/TrackListModelBase.h"
+#include "../../Yandex/Catalog/TrackListModelBase.h"
+#include "../Track.h"
 #include <QHash>
-#include <QString>
+#include <QList>
 #include <QVariant>
 
-class PlaylistModel final : public TrackListModelBase {
+class LikedTracksModel final : public TrackListModelBase {
   Q_OBJECT
 
 public:
   enum Roles {
-    IdRole = Qt::UserRole + 1,
+    TrackIdRole = Qt::UserRole + 1,
     TitleRole,
     ArtistRole,
     ArtistIdRole,
@@ -24,18 +24,13 @@ public:
     ArtistsRole
   };
 
-  explicit PlaylistModel(QObject *parent = nullptr);
+  Q_ENUM(Roles)
+
+  explicit LikedTracksModel(QObject *parent = nullptr);
   QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;
   QHash<int, QByteArray> roleNames() const override;
-  void setPlaylist(const Playlist &playlist);
+  void setTracks(const QList<Track> &tracks);
   void clear();
-  QString title() const;
-  QString uid() const;
-  int kind() const;
-  int revision() const;
-  int trackCount() const;
   void setTrackLiked(const QString &trackId, bool liked);
-
-private:
-  Playlist m_playlist;
+  void removeTrack(const QString &trackId);
 };

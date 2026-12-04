@@ -1,8 +1,8 @@
 #include "LibraryController.h"
 #include <QCoreApplication>
 #include "../Queue/QueueService.h"
-#include "../Yandex/Personal/LikedAlbumsModel.h"
-#include "../Yandex/Personal/LikedArtistsModel.h"
+#include "../Models/Personal/LikedAlbumsModel.h"
+#include "../Models/Personal/LikedArtistsModel.h"
 #include "../Yandex/Personal/LikesService.h"
 
 LibraryController::LibraryController(PlaylistService *playlistService, ArtistService *artistService,

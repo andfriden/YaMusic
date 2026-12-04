@@ -5,30 +5,30 @@
 #include <QList>
 #include <QVariant>
 
-#include "../../Models/Track.h"
+#include "../Track.h"
 
-class LikedArtistsModel : public QAbstractListModel {
+class LikedAlbumsModel : public QAbstractListModel {
   Q_OBJECT
 
   Q_PROPERTY(int count READ count NOTIFY countChanged)
 
 public:
-  enum Roles { ArtistIdRole = Qt::UserRole + 1, NameRole, CoverUriRole };
+  enum Roles { AlbumIdRole = Qt::UserRole + 1, TitleRole, CoverUriRole, YearRole };
 
   Q_ENUM(Roles)
 
-  explicit LikedArtistsModel(QObject *parent = nullptr);
+  explicit LikedAlbumsModel(QObject *parent = nullptr);
   int rowCount(const QModelIndex &parent = QModelIndex()) const override;
   QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;
   QHash<int, QByteArray> roleNames() const override;
-  void setArtists(const QList<Artist> &artists);
+  void setAlbums(const QList<Album> &albums);
   void clear();
-  Artist artistAt(int index) const;
+  Album albumAt(int index) const;
   int count() const;
 
 signals:
   void countChanged();
 
 private:
-  QList<Artist> m_artists;
+  QList<Album> m_albums;
 };

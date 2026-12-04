@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../../Models/PersonalPlaylist.h"
+#include "../PersonalPlaylist.h"
 #include <QAbstractListModel>
 #include <QHash>
 #include <QList>

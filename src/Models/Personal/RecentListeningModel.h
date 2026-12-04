@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../../Models/Track.h"
-#include "../Catalog/TrackListModelBase.h"
+#include "../../Yandex/Catalog/TrackListModelBase.h"
+#include "../Track.h"
 #include <QHash>
 #include <QList>
 #include <QVariant>

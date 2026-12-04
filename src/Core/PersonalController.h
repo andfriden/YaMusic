@@ -3,11 +3,11 @@
 #include "../Models/PersonalPlaylist.h"
 #include "../Models/Podcast.h"
 #include "../Models/Track.h"
-#include "../Yandex/Personal/MyWaveModel.h"
 #include "../Yandex/Personal/NewPlaylistsService.h"
 #include "../Yandex/Personal/PersonalLanding.h"
-#include "../Yandex/Personal/PersonalPlaylistsModel.h"
-#include "../Yandex/Personal/RecentListeningModel.h"
+#include "../Models/Personal/MyWaveModel.h"
+#include "../Models/Personal/PersonalPlaylistsModel.h"
+#include "../Models/Personal/RecentListeningModel.h"
 #include "../Yandex/Personal/RecentListeningService.h"
 
 #include <QHash>

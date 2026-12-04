@@ -7,11 +7,11 @@
 
 #include "../Yandex/Catalog/ArtistModel.h"
 #include "../Yandex/Catalog/ArtistService.h"
-#include "../Yandex/Personal/LibraryPlaylistsModel.h"
-#include "../Yandex/Personal/LikedAlbumsModel.h"
-#include "../Yandex/Personal/LikedArtistsModel.h"
-#include "../Yandex/Personal/LikedTracksModel.h"
-#include "../Yandex/Personal/PlaylistModel.h"
+#include "../Models/Personal/LibraryPlaylistsModel.h"
+#include "../Models/Personal/LikedAlbumsModel.h"
+#include "../Models/Personal/LikedArtistsModel.h"
+#include "../Models/Personal/LikedTracksModel.h"
+#include "../Models/Personal/PlaylistModel.h"
 #include "../Yandex/Personal/PlaylistService.h"
 
 class LikesService;
