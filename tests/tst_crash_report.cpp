@@ -152,7 +152,13 @@ void CrashReportTest::writesReportOnCrash() {
 
   const Header header = parseHeader(Crash::readReport(reports.first()));
 
+  // POSIX-сигналы на Windows не работают: нарушение доступа приходит
+  // необработанным исключением, и в отчёт попадает другая причина.
+#ifdef Q_OS_WIN
+  QCOMPARE(header.reason, QStringLiteral("необработанное исключение"));
+#else
   QCOMPARE(header.reason, QStringLiteral("SIGSEGV (ошибка сегментации)"));
+#endif
   QCOMPARE(header.version, QStringLiteral("0.0.0-test"));
   QVERIFY(Crash::readReport(reports.first()).contains(QStringLiteral("Стек вызовов")));
 }
