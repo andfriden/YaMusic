@@ -6,8 +6,11 @@
 
 Построен на C++20 · Qt 6.9 · QML · macOS, Linux и Windows
 
-[![License](https://img.shields.io/github/license/andfriden/YaMusic)](https://github.com/andfriden/YaMusic/blob/main/LICENSE)
-[![Release](https://img.shields.io/github/v/tag/andfriden/YaMusic)](https://github.com/andfriden/YaMusic/releases)
+[![Build status](https://github.com/andfriden/YaMusic/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/andfriden/YaMusic/actions/workflows/build.yml)
+[![Latest release](https://img.shields.io/github/v/release/andfriden/YaMusic)](https://github.com/andfriden/YaMusic/releases)
+[![Downloads](https://img.shields.io/github/downloads/andfriden/YaMusic/total)](https://github.com/andfriden/YaMusic/releases)
+[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-blue)](#установка)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](https://github.com/andfriden/YaMusic/blob/main/LICENSE)
 
 </div>
 
