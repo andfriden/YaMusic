@@ -1,6 +1,7 @@
 #include "UpdateChecker.h"
 
 #include "../Network/NetworkTimeouts.h"
+#include "UpdateAssets.h"
 #include <QCoreApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -9,7 +10,6 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
-#include <QSysInfo>
 #include <QUrlQuery>
 
 namespace Update {
@@ -17,18 +17,6 @@ namespace Update {
 namespace {
 
 constexpr int kMaxReleases = 30;
-
-// Разрядность этого компьютера в том виде, как она стоит в имени файла
-// релиза: "arm64" или "x64".
-QString archSuffix() {
-  const QString arch = QSysInfo::currentCpuArchitecture();
-
-  if (arch.contains(QStringLiteral("arm")) || arch.contains(QStringLiteral("aarch64"))) {
-    return QStringLiteral("arm64");
-  }
-
-  return QStringLiteral("x64");
-}
 
 } // namespace
 
@@ -53,38 +41,14 @@ const ReleaseInfo &UpdateChecker::availableRelease() const {
 }
 
 QString UpdateChecker::expectedAssetName(const QString &version) {
-#if defined(Q_OS_MACOS) || defined(Q_OS_MAC)
-  return QStringLiteral("YaMusic-%1-macos-%2.dmg").arg(version, archSuffix());
-#elif defined(Q_OS_WIN)
-  return QStringLiteral("YaMusic-%1-windows-x64-portable.zip").arg(version);
-#else
-  return QStringLiteral("YaMusic-%1-x86_64.AppImage").arg(version);
-#endif
+  return Assets::expectedName(version, Assets::currentPlatform());
 }
 
 ReleaseAsset UpdateChecker::assetForThisSystem() const {
   if (!m_release.isValid()) return {};
 
-  const QString expected = expectedAssetName(m_release.version);
-
-  for (const ReleaseAsset &asset : m_release.assets) {
-    if (asset.name == expected) return asset;
-  }
-
-  // Имя могло отличаться (например, сборка сделана вручную) — тогда
-  // подойдёт любой файл релиза для этой системы.
-  for (const ReleaseAsset &asset : m_release.assets) {
-    const QString name = asset.name.toLower();
-
-    if (!name.endsWith(QStringLiteral(".dmg")) && !name.endsWith(QStringLiteral(".zip")) &&
-        !name.endsWith(QStringLiteral(".appimage"))) {
-      continue;
-    }
-
-    if (name.contains(QStringLiteral("macos")) && name.contains(archSuffix())) return asset;
-  }
-
-  return {};
+  return Assets::choose(m_release.assets, m_release.version, Assets::currentPlatform(),
+                        Assets::currentArch());
 }
 
 void UpdateChecker::check() {

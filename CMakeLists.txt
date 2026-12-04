@@ -311,6 +311,7 @@ set(
         src/Ynison/YnisonReporter.cpp
 
         # Update (обновление приложения)
+        src/Update/UpdateAssets.cpp
         src/Update/UpdateChecker.cpp
         src/Update/UpdateInstaller.cpp
 )
@@ -1525,6 +1526,31 @@ target_link_libraries(
 add_test(
         NAME secret_store
         COMMAND tst_secret_store
+)
+
+qt_add_executable(
+        tst_update_assets
+        tests/tst_update_assets.cpp
+        src/Update/UpdateAssets.cpp
+)
+
+set_target_properties(
+        tst_update_assets
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_update_assets
+        PRIVATE
+        Qt6::Core
+        Qt6::Test
+)
+
+add_test(
+        NAME update_assets
+        COMMAND tst_update_assets
 )
 
 # Тесты, которые линкуют SecretStore.cpp, тоже нуждаются в Keychain API.
