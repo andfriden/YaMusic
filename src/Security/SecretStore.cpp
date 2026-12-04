@@ -1,3 +1,9 @@
+// glib/libsecret объявляют поле signals, а Qt определяет signals как макрос.
+// Поэтому glib-заголовки включаем раньше Qt.
+#if defined(YAMUSIC_HAVE_LIBSECRET)
+#include <libsecret/secret.h>
+#endif
+
 #include "SecretStore.h"
 
 #include <QSettings>
@@ -11,12 +17,10 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include <dpapi.h>
+// windows.h даёт базовые типы, wincrypt.h — DATA_BLOB для DPAPI.
 #include <windows.h>
-#endif
-
-#if defined(YAMUSIC_HAVE_LIBSECRET)
-#include <libsecret/secret.h>
+#include <wincrypt.h>
+#include <dpapi.h>
 #endif
 
 namespace {
