@@ -21,31 +21,39 @@
 
 * OAuth-авторизация с сохранением между запусками
 * Поиск, «Моя волна», персональные рекомендации и плейлисты
+* Умный поиск: подсказки по мере ввода (в том числе серверные), история запросов и исправление опечаток
 * Настройки «Моей волны»: язык, характер подборки и настроение — сохраняются в аккаунте и применяются при запуске волны
 * Свои плейлисты: создание, переименование, удаление, добавление и удаление треков
+* Импорт плейлистов Spotify, Apple Music и YouTube Music: треки ищутся в Яндекс Музыке и добавляются в новый плейлист
 * Открытие плейлиста по ссылке Яндекс Музыки — свой или чужой, по логину или uuid
 * Лайки треков, альбомов и исполнителей, недавно прослушанные
 * Раздел «Статистика»: сводка прослушиваний, топы треков и исполнителей, график «Минуты по дням» за последние 30 дней
+* Отчёты о прослушивании в аккаунт: время старта, контекст источника и причина завершения — история совпадает с официальным клиентом
 * «Новые релизы», жанры
 * Раздел «Станции»: полный список станций ротора с группировкой по типам
-* Раздел «Подкасты»: витрина подкастов из лендинга
+* Раздел «Подкасты»: «Моя полка», новые выпуски и поиск по каталогу с постраничной загрузкой
 * Страницы альбомов, плейлистов, исполнителей и жанров
 * Радио исполнителя: все треки артиста, затем цепочка похожих без повторов
 * Единая очередь: repeat, shuffle, автопереход на похожий контент и продолжение альбома
 * Подсветка текущего трека
 * Отдельные окна: мини-плеер поверх других окон и развёрнутый плеер — с перемоткой, громкостью и Dynamic Player Accent; настройки — раздел в боковом меню
+* Трей: иконка приложения с меню — показать или скрыть окно, пауза и переключение треков, выход; сворачивание в трей при закрытии
 * Единый набор SVG-иконок плеера вместо символьных обозначений (play/pause, next/prev, лайк, текст песни)
-* Текст песен с синхронизированной подсветкой строк, фолбэк на публичную базу LRCLIB
+* Текст песен: отдельный экран с обложкой, данными трека, прогрессом и управлением воспроизведением, подсветка текущей строки с автопрокруткой; источники — Яндекс, LRCLIB и Genius
 * Бесшовный переход между треками при выключенном перекрёстном затухании: следующий трек готовится заранее
 * Английский интерфейс: переключение языка в настройках; переведены подписи QML и сообщения C++ (`i18n/yamusic_en.ts`)
+* Прокси: системные настройки, подключение напрямую или вручную по HTTP/SOCKS5 с логином и паролем
 * Выбор качества аудио (низкое / среднее / высокое / lossless) и показ кодека с битрейтом
 * Треки без цензуры — подмена на версии без цензуры по открытой базе FckCensorData
+* Режим «Меньше ИИ»: снижение доли AI-контента в «Моей волне»
 * Блок «Колесо» на главной: подборки по вашим трекам и альбомам
+* Главная по скелету лендинга: вкладки «Для вас» и «Тренды», порядок блоков как в официальном клиенте, «Смотреть всё» на страницу карточек
 * Дорожки без прав на прослушивание помечаются в списке и уводят во внешний сервис вместо ошибки
 * Скачивание трека в «Загрузки» с метаданными и вложенной обложкой
 * Контекстное меню трека по правой кнопке мыши (в списках и плеере): «Моя волна по треку», лайк и дизлайк, добавление в плейлист, скачивание, переход к исполнителю и альбому, копирование «Исполнитель — Название»
 * Отчёты о падениях: перехват сигналов и `terminate`, файл отчёта на диске и отправка в трекер из окна
 * Тёмная тема Catppuccin (Latte / Macchiato), раздел настроек в боковом меню
+* Закреплённое в сайдбаре: альбомы, исполнители, плейлисты и «Моя волна» — закрепление и переход в один клик
 * Адаптивный интерфейс: верхняя навигация, боковая и контекстная панели
 
 Полная история изменений по версиям — в [CHANGELOG.md](CHANGELOG.md).
@@ -59,14 +67,14 @@
 
 | ОС | Архитектура | Пакет |
 |---|---|---|
-| Windows x64 | portable | `YaMusic-<version>-windows-x64-portable.zip` |
-| macOS | Intel | `YaMusic-<version>-macos-x64.dmg` |
-| macOS | Apple Silicon | `YaMusic-<version>-macos-arm64.dmg` |
+| Windows x64 | установщик (NSIS) | `YaMusic-<version>-windows-x64-setup.exe` |
+| Windows x64 | portable | `YaMusic-<version>-windows-x64-portable.zip` (артефакт сборки) |
+| macOS | universal (Intel + Apple Silicon) | `YaMusic-<version>-macos-universal.dmg` |
 | Linux x86_64 | AppImage | `YaMusic-<version>-x86_64.AppImage` |
 | Linux x86_64 | архив | `YaMusic-<version>-linux-x86_64.tar.gz` |
 
-macOS-пакеты собираются отдельно для Intel (x64) и Apple Silicon (arm64);
-Windows — portable-версия; Linux — AppImage и архив.
+macOS-пакет один: внутри универсальный бинарь `arm64 + x86_64`. Windows —
+установщик NSIS, portable-сборка публикуется артефактом CI. Linux — AppImage и архив.
 
 ---
 
@@ -82,24 +90,26 @@ Windows — portable-версия; Linux — AppImage и архив.
 
 ## Сборка из исходников
 
-**Зависимости:** C++20, Qt 6.9 (Quick, Gui, Network, Multimedia; на Linux ещё DBus), TagLib, CMake 3.21+, Ninja. `CMakeLists.txt` — источник истины.
+**Зависимости:** C++20, Qt 6.9 (Quick, Gui, Network, Multimedia, Svg, LinguistTools; на Linux ещё DBus), TagLib, CMake 3.21+, Ninja. `CMakeLists.txt` — источник истины.
 
 **Ubuntu:**
 
 ```bash
-sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-declarative-dev qt6-multimedia-dev libtag1-dev
+sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-declarative-dev qt6-multimedia-dev qt6-svg-dev qt6-tools-dev libtag1-dev
 ```
 
 **Arch Linux:**
 
 ```bash
-sudo pacman -S --needed base-devel cmake ninja qt6-base qt6-declarative qt6-multimedia taglib
+sudo pacman -S --needed base-devel cmake ninja qt6-base qt6-declarative qt6-multimedia qt6-svg qt6-tools taglib
 ```
 
-**macOS:** Xcode / Apple Clang, Qt 6.9, CMake, Ninja, TagLib (Homebrew).
+**macOS:** Xcode / Apple Clang, Qt 6.9, CMake, Ninja, TagLib (Homebrew — только arm64; для universal-сборки TagLib из исходников с `--recursive`).
 **Windows:** Visual Studio 2022 (C++ workload), Qt 6.9, CMake, Ninja, TagLib (vcpkg).
 
-Нужен именно Qt 6.9 (`find_package(Qt6 6.9 REQUIRED)`): в репозиториях Ubuntu 22.04 и 24.04 его ещё нет — ставьте Qt через online installer или берите дистрибутив со свежим Qt. TagLib обязателен, без него конфигурация не пройдёт.
+Нужен именно Qt 6.9 (`find_package(Qt6 6.9 REQUIRED)`): в репозиториях Ubuntu 22.04 и 24.04 его ещё нет — ставьте Qt через online installer или берите дистрибутив со свежим Qt. TagLib обязателен, без него конфигурация не пройдёт, а `LinguistTools` нужен для сборки каталога переводов из `i18n/yamusic_en.ts`.
+
+Для universal-сборки на macOS добавьте `-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"` и укажите путь к собранному TagLib через `-DCMAKE_PREFIX_PATH`.
 
 Общие шаги для всех ОС:
 
@@ -116,10 +126,8 @@ cmake --build build --parallel
 
 ### Релизные пакеты
 
-Пакеты собираются автоматически в GitHub Actions при пуше тега `v*` (см. `.github/workflows/build.yml`):
-
-* **Windows x64** — `YaMusic-<version>-windows-x64-portable.zip`
-* **macOS** — отдельно для Intel и Apple Silicon: `YaMusic-<version>-macos-x64.dmg`, `YaMusic-<version>-macos-arm64.dmg`
+* **Windows x64** — `YaMusic-<version>-windows-x64-setup.exe` (установщик) и `YaMusic-<version>-windows-x64-portable.zip` (portable, артефакт сборки)
+* **macOS** — `YaMusic-<version>-macos-universal.dmg`: один пакет с универсальным бинарём `arm64 + x86_64`
 * **Linux x86_64** — `YaMusic-<version>-x86_64.AppImage` и `YaMusic-<version>-linux-x86_64.tar.gz`
 
 AppImage собирается скриптом `scripts/build-appimage.sh` (скачивает linuxdeploy-инструменты в `.tools` и не требует FUSE):
@@ -138,9 +146,9 @@ QML → Controllers → Services / Models → (Yandex Music API, Playback)
 
 C++ отвечает за бизнес-логику, API, авторизацию, модели, состояние приложения и воспроизведение; QML — за интерфейс, страницы и навигацию.
 
-Контроллеры: `AppController`, `AccentController`, `AlbumController`, `ArtistController`, `AudioQualityController`, `AuthController`, `CrashReporter`, `GenreController`, `LibraryController`, `LyricsController`, `PersonalController`, `PlaybackController`, `PlaybackSettingsController`, `PlayerAccentService`, `PreloadController`, `SearchController`, `StationsController`, `StatsController`, `ThemeController`, `UpdateController`.
+Контроллеры: `AppController`, `AccentController`, `AlbumController`, `AppSettingsController`, `ArtistController`, `AudioQualityController`, `AuthController`, `ContentFilterController`, `GenreController`, `HomeFeedController`, `LibraryController`, `LyricsController`, `MediaControlsController`, `NetworkProxyController`, `PersonalController`, `PlaybackController`, `PlaybackSettingsController`, `PlaylistImportController`, `PodcastsController`, `PreloadController`, `SearchController`, `StationsController`, `StatsController`, `ThemeController`, `TrayController`, `UpdateController`, `WaveSettingsController`.
 
-Воспроизведение построено на Qt Multimedia: `PlaybackController` связывает состояние с приложением, `PlayerService` управляет `QMediaPlayer`, `QueueService` — очередью.
+Воспроизведение построено на Qt Multimedia: `PlaybackController` связывает состояние с приложением, `PlayerService` управляет `QMediaPlayer`, `QueueService` — очередью. Вне контроллеров: `PlayerAccentService` (акцент из обложки), `CrashReporter` (отчёты о падениях), `SecretStore` (Keychain на macOS и общее хранилище на остальных платформах), `RetryingReply` и `NetworkTimeouts` (таймауты и повторы запросов).
 
 ---
 
@@ -148,9 +156,11 @@ C++ отвечает за бизнес-логику, API, авторизацию
 
 ```text
 YaMusic/
-├── src/        # Core, Crash, Download, MediaControls, Models, Playback, Player, Queue, Update, Yandex, Ynison
+├── src/        # Core, Crash, Download, Import, MediaControls, Models, Network, Playback, Player, Queue, Security, Tray, Update, Yandex, Ynison
 ├── qml/        # Components, Context, Home, Layout, MyWave, Pages, Theme
 ├── data/       # genre_playlists.csv
+├── i18n/       # yamusic_en.ts — каталог английских переводов
+├── tests/      # Qt Test: парсеры, очередь, политики воспроизведения, сеть
 ├── CMakeLists.txt
 └── main.cpp
 ```
@@ -182,9 +192,11 @@ YaMusic/
 | v0.15.1 | Умный поиск (живой ввод, подсказки, история, исправление опечаток), поиск в сайдбаре и на главной, скрытие AI-треков ✅ |
 | v0.16.0 | AI-метка по всем исполнителям с автодизлайком и пропуском, обновление базы Slopless при запуске, ссылки на каждого исполнителя, скоринг LRCLIB, установщик Windows (NSIS) в релизе ✅ |
 | v0.17.0 | Трей, импорт плейлистов Spotify/Apple Music/YouTube, английский интерфейс, подкасты с полкой и поиском, настройки «Моей волны», бесшовный переход, прокси, открытие плейлиста по ссылке, партии «Моей волны», лимит кэша обложек ✅ |
+| v0.18.0 | Лендинг по скелету с вкладками, отчёты о прослушивании, серверные сессии «Моей волны», закреплённое в сайдбаре, подсказки поиска, режим «Меньше ИИ», таймауты и повторы запросов — в работе |
 
-Выпущены версии до **v0.17.0** включительно. Раздел «Аудиокниги» живёт в ветке
-`feat/audiobooks`. Подробный план и легенда приоритетов — в [ROADMAP.md](ROADMAP.md).
+Выпущены версии до **v0.17.0** включительно, **v0.18.0** собирается из раздела
+«Не выпущено» в CHANGELOG. Раздел «Аудиокниги» живёт в ветке `feat/audiobooks`.
+Подробный план и легенда приоритетов — в [ROADMAP.md](ROADMAP.md).
 
 ---
 
