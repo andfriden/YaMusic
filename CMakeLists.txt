@@ -57,6 +57,28 @@ list(PREPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 # TagLib — запись тегов и вложенного артворка в скачанные файлы.
 find_package(TagLib REQUIRED)
 
+# Системное хранилище секретов на Linux: libsecret (GNOME Keyring, KWallet
+# через Secret Service). Необязательно: без неё SecretStore работает через
+# настройки, как раньше. Определение YAMUSIC_HAVE_LIBSECRET должно доходить
+# до каждого таргета, который компилирует SecretStore.cpp, — поэтому
+# интерфейсная библиотека, а не отдельные флаги.
+add_library(yamusic_secret_backend INTERFACE)
+
+if(UNIX AND NOT APPLE)
+
+    find_package(PkgConfig QUIET)
+
+    if(PkgConfig_FOUND)
+        pkg_check_modules(LIBSECRET QUIET IMPORTED_TARGET libsecret-1)
+    endif()
+
+    if(LIBSECRET_FOUND)
+        target_link_libraries(yamusic_secret_backend INTERFACE PkgConfig::LIBSECRET)
+        target_compile_definitions(yamusic_secret_backend INTERFACE YAMUSIC_HAVE_LIBSECRET=1)
+    endif()
+
+endif()
+
 qt_standard_project_setup(REQUIRES 6.9)
 
 # =============================================================
@@ -708,6 +730,9 @@ target_link_libraries(
         Qt6::Svg
 
         TagLib::TagLib
+
+        # Системное хранилище секретов (libsecret на Linux), если найдено.
+        yamusic_secret_backend
 )
 
 # =============================================================
@@ -741,6 +766,17 @@ if(UNIX AND NOT APPLE)
             appYaMusic
             PRIVATE
             YAMUSIC_TRAY_DBUS=1
+    )
+
+endif()
+
+if(WIN32)
+
+    # DPAPI: SecretStore шифрует токен и пароль прокси ключом пользователя.
+    target_link_libraries(
+            appYaMusic
+            PRIVATE
+            crypt32
     )
 
 endif()
@@ -1553,7 +1589,7 @@ add_test(
         COMMAND tst_update_assets
 )
 
-# Тесты, которые линкуют SecretStore.cpp, тоже нуждаются в Keychain API.
+# Тесты, которые линкуют SecretStore.cpp, тоже нуждаются в системном хранилище.
 if(APPLE)
     target_link_libraries(
             tst_network_proxy
@@ -1569,5 +1605,43 @@ if(APPLE)
             tst_secret_store
             PRIVATE
             "-framework Security"
+    )
+endif()
+
+# ...в DPAPI на Windows...
+if(WIN32)
+    target_link_libraries(
+            tst_network_proxy
+            PRIVATE
+            crypt32
+    )
+    target_link_libraries(
+            tst_podcast_library
+            PRIVATE
+            crypt32
+    )
+    target_link_libraries(
+            tst_secret_store
+            PRIVATE
+            crypt32
+    )
+endif()
+
+# ...и в libsecret на Linux.
+if(UNIX AND NOT APPLE)
+    target_link_libraries(
+            tst_network_proxy
+            PRIVATE
+            yamusic_secret_backend
+    )
+    target_link_libraries(
+            tst_podcast_library
+            PRIVATE
+            yamusic_secret_backend
+    )
+    target_link_libraries(
+            tst_secret_store
+            PRIVATE
+            yamusic_secret_backend
     )
 endif()

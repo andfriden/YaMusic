@@ -90,18 +90,18 @@ macOS-пакет один: внутри универсальный бинарь 
 
 ## Сборка из исходников
 
-**Зависимости:** C++20, Qt 6.9 (Quick, Gui, Network, Multimedia, Svg, LinguistTools; на Linux ещё DBus), TagLib, CMake 3.21+, Ninja. `CMakeLists.txt` — источник истины.
+**Зависимости:** C++20, Qt 6.9 (Quick, Gui, Network, Multimedia, Svg, LinguistTools; на Linux ещё DBus), TagLib, CMake 3.21+, Ninja. На Linux дополнительно нужен `libsecret-1` (системное хранилище токена и пароля прокси), но он необязателен: без него секреты хранятся в настройках. `CMakeLists.txt` — источник истины.
 
 **Ubuntu:**
 
 ```bash
-sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-declarative-dev qt6-multimedia-dev qt6-svg-dev qt6-tools-dev libtag1-dev
+sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-declarative-dev qt6-multimedia-dev qt6-svg-dev qt6-tools-dev libtag1-dev libsecret-1-dev
 ```
 
 **Arch Linux:**
 
 ```bash
-sudo pacman -S --needed base-devel cmake ninja qt6-base qt6-declarative qt6-multimedia qt6-svg qt6-tools taglib
+sudo pacman -S --needed base-devel cmake ninja qt6-base qt6-declarative qt6-multimedia qt6-svg qt6-tools taglib libsecret
 ```
 
 **macOS:** Xcode / Apple Clang, Qt 6.9, CMake, Ninja, TagLib (Homebrew — только arm64; для universal-сборки TagLib из исходников с `--recursive`).

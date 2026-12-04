@@ -7,6 +7,18 @@
 #include <Security/Security.h>
 #endif
 
+#if defined(Q_OS_WIN)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <dpapi.h>
+#include <windows.h>
+#endif
+
+#if defined(YAMUSIC_HAVE_LIBSECRET)
+#include <libsecret/secret.h>
+#endif
+
 namespace {
 
 constexpr auto kService = "YaMusic";
@@ -34,6 +46,59 @@ bool settingsRemove(const QString &account) {
   settings.sync();
   return settings.status() == QSettings::NoError;
 }
+
+#if defined(Q_OS_WIN)
+// DPAPI шифрует данные ключом текущего пользователя: расшифровать их
+// может только он же на этой машине. Шифротекст (QByteArray) QSettings
+// хранит в реестре как REG_BINARY, в INI — в base64.
+QByteArray dpapiProtect(const QByteArray &plain) {
+  DATA_BLOB input{static_cast<DWORD>(plain.size()),
+                  reinterpret_cast<BYTE *>(const_cast<char *>(plain.constData()))};
+  DATA_BLOB output{};
+
+  if (!CryptProtectData(&input, L"YaMusic", nullptr, nullptr, nullptr,
+                        CRYPTPROTECT_UI_FORBIDDEN, &output)) {
+    return {};
+  }
+
+  const QByteArray cipher(reinterpret_cast<const char *>(output.pbData), int(output.cbData));
+  LocalFree(output.pbData);
+  return cipher;
+}
+
+QByteArray dpapiUnprotect(const QByteArray &cipher) {
+  if (cipher.isEmpty()) return {};
+
+  DATA_BLOB input{static_cast<DWORD>(cipher.size()),
+                  reinterpret_cast<BYTE *>(const_cast<char *>(cipher.constData()))};
+  DATA_BLOB output{};
+
+  if (!CryptUnprotectData(&input, nullptr, nullptr, nullptr, nullptr,
+                          CRYPTPROTECT_UI_FORBIDDEN, &output)) {
+    return {};
+  }
+
+  const QByteArray plain(reinterpret_cast<const char *>(output.pbData), int(output.cbData));
+  LocalFree(output.pbData);
+  return plain;
+}
+
+QString dpapiRead(const QString &account) {
+  const QByteArray stored = QSettings().value(settingsKey(account)).toByteArray();
+  return QString::fromUtf8(dpapiUnprotect(stored));
+}
+
+bool dpapiWrite(const QString &account, const QString &secret) {
+  const QByteArray cipher = dpapiProtect(secret.toUtf8());
+
+  if (cipher.isEmpty()) return false;
+
+  QSettings settings;
+  settings.setValue(settingsKey(account), cipher);
+  settings.sync();
+  return settings.status() == QSettings::NoError;
+}
+#endif
 
 #if defined(Q_OS_MACOS)
 // Keychain привязан к подписи приложения: у ad-hoc сборки она меняется
@@ -158,7 +223,7 @@ bool keychainRemove(const QString &account) {
 }
 #else
 // На остальных платформах Keychain нет: эти функции не вызываются
-// (useKeychain() всегда false), но должны существовать для сборки.
+// (useSystemStore() туда не доходит), но должны существовать для сборки.
 QString keychainRead(const QString &) {
   return {};
 }
@@ -172,12 +237,102 @@ bool keychainRemove(const QString &) {
 }
 #endif
 
-bool useKeychain() {
+#if defined(YAMUSIC_HAVE_LIBSECRET)
+// libsecret работает через Secret Service (GNOME Keyring, KWallet).
+// Если сервис не запущен, вызовы возвращают ошибку — тогда SecretStore
+// откатывается на настройки, как на платформах без хранилища.
+const SecretSchema *libsecretSchema() {
+  static const SecretSchema schema = {
+      "org.yamusic.Secret",
+      SECRET_SCHEMA_NONE,
+      {
+          {"account", SECRET_SCHEMA_ATTRIBUTE_STRING},
+          {nullptr, SECRET_SCHEMA_ATTRIBUTE_STRING},
+      },
+  };
+
+  return &schema;
+}
+
+QString libsecretRead(const QString &account) {
+  GError *error = nullptr;
+  gchar *value = secret_password_lookup_sync(libsecretSchema(), nullptr, &error, "account",
+                                             account.toUtf8().constData(), nullptr);
+
+  if (error != nullptr) g_error_free(error);
+  if (value == nullptr) return {};
+
+  const QString secret = QString::fromUtf8(value);
+  secret_password_free(value);
+  return secret;
+}
+
+bool libsecretWrite(const QString &account, const QString &secret) {
+  GError *error = nullptr;
+  const gboolean stored = secret_password_store_sync(
+      libsecretSchema(), SECRET_COLLECTION_DEFAULT, "YaMusic", secret.toUtf8().constData(),
+      nullptr, &error, "account", account.toUtf8().constData(), nullptr);
+
+  if (error != nullptr) g_error_free(error);
+  return stored;
+}
+
+bool libsecretRemove(const QString &account) {
+  GError *error = nullptr;
+  const gboolean removed = secret_password_clear_sync(
+      libsecretSchema(), nullptr, &error, "account", account.toUtf8().constData(), nullptr);
+
+  if (error != nullptr) g_error_free(error);
+  return removed;
+}
+#endif
+
+// Системное хранилище секретов: Keychain на macOS, DPAPI на Windows,
+// libsecret на Linux.
+bool useSystemStore() {
   if (g_testMode) return false;
 #if defined(Q_OS_MACOS)
   return SecretStore::keychainAvailable();
+#elif defined(Q_OS_WIN) || defined(YAMUSIC_HAVE_LIBSECRET)
+  return true;
 #else
   return false;
+#endif
+}
+
+QString systemStoreRead(const QString &account) {
+#if defined(Q_OS_MACOS)
+  return keychainRead(account);
+#elif defined(Q_OS_WIN)
+  return dpapiRead(account);
+#elif defined(YAMUSIC_HAVE_LIBSECRET)
+  return libsecretRead(account);
+#else
+  return {};
+#endif
+}
+
+bool systemStoreWrite(const QString &account, const QString &secret) {
+#if defined(Q_OS_MACOS)
+  return keychainWrite(account, secret);
+#elif defined(Q_OS_WIN)
+  return dpapiWrite(account, secret);
+#elif defined(YAMUSIC_HAVE_LIBSECRET)
+  return libsecretWrite(account, secret);
+#else
+  return false;
+#endif
+}
+
+bool systemStoreRemove(const QString &account) {
+#if defined(Q_OS_MACOS)
+  return keychainRemove(account);
+#elif defined(YAMUSIC_HAVE_LIBSECRET)
+  return libsecretRemove(account);
+#else
+  // Шифротекст и открытые значения хранятся в тех же настройках:
+  // удаляет settingsRemove.
+  return true;
 #endif
 }
 
@@ -197,14 +352,14 @@ void SecretStore::setTestMode(bool enabled) {
 }
 
 QString SecretStore::read(const QString &account) {
-  if (useKeychain()) {
-    QString secret = keychainRead(account);
+  if (useSystemStore()) {
+    QString secret = systemStoreRead(account);
     if (!secret.isEmpty()) return secret;
 
-    // Перенос из QSettings: после успешной записи в Keychain открытая
-    // копия удаляется.
+    // Перенос из открытых настроек: после успешной записи в системное
+    // хранилище открытая копия удаляется.
     secret = settingsRead(account);
-    if (!secret.isEmpty() && keychainWrite(account, secret)) {
+    if (!secret.isEmpty() && systemStoreWrite(account, secret)) {
       settingsRemove(account);
       return secret;
     }
@@ -215,7 +370,7 @@ QString SecretStore::read(const QString &account) {
 }
 
 bool SecretStore::write(const QString &account, const QString &secret) {
-  if (useKeychain() && keychainWrite(account, secret)) {
+  if (useSystemStore() && systemStoreWrite(account, secret)) {
     settingsRemove(account);
     return true;
   }
@@ -226,7 +381,7 @@ bool SecretStore::write(const QString &account, const QString &secret) {
 bool SecretStore::remove(const QString &account) {
   bool ok = true;
 
-  if (useKeychain()) ok = keychainRemove(account);
+  if (useSystemStore()) ok = systemStoreRemove(account);
 
   return settingsRemove(account) && ok;
 }

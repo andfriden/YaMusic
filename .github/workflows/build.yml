@@ -57,6 +57,7 @@ jobs:
             cmake \
             ninja-build \
             libtag1-dev \
+            libsecret-1-dev \
             file
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
