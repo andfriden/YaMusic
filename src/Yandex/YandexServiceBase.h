@@ -1,8 +1,10 @@
 #pragma once
 
+#include <QJsonObject>
 #include <QObject>
 #include <QString>
 
+class QNetworkReply;
 class YandexAuth;
 class YandexClient;
 
@@ -23,6 +25,13 @@ public:
   bool ensureAuthenticated();
 
 protected:
+  // Читает ответ API и достаёт из него объект result.
+  // Сетевую ошибку, битый JSON и пустой result превращает в готовый
+  // текст для errorOccurred; при ошибке возвращает пустой объект.
+  // subject — часть сообщения в родительном падеже: «альбома» даёт
+  // «Некорректный ответ альбома» и «Ответ альбома пуст».
+  static QJsonObject readResultObject(QNetworkReply *reply, const QString &subject, QString *error);
+
   YandexAuth *m_auth = nullptr;
   YandexClient *m_yandexClient = nullptr;
 };

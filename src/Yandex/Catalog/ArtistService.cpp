@@ -199,25 +199,16 @@ void ArtistService::requestDirectAlbums(const QString &artistId, const QString &
   QNetworkReply *reply = m_yandexClient->get(path);
 
   connect(reply, &QNetworkReply::finished, this, [this, reply, artistId, cacheKey]() {
-    const QByteArray data = reply->readAll();
+    QString error;
+    const QJsonObject result =
+        readResultObject(reply, QStringLiteral("альбомов исполнителя"), &error);
 
-    if (reply->error() != QNetworkReply::NoError) {
-      const QString message = Network::describeReplyError(reply);
+    if (!error.isEmpty()) {
       reply->deleteLater();
-      emit errorOccurred(message);
+      emit errorOccurred(error);
       return;
     }
 
-    QJsonParseError parseError;
-    const QJsonDocument document = QJsonDocument::fromJson(data, &parseError);
-
-    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
-      reply->deleteLater();
-      emit errorOccurred(QCoreApplication::translate("YaMusic", "Некорректный ответ альбомов исполнителя"));
-      return;
-    }
-
-    const QJsonObject result = unwrapResult(document);
     const QJsonArray albumsArray = firstArray(result, {"albums", "items"});
     QList<Album> albums;
 
@@ -250,24 +241,16 @@ void ArtistService::loadSimilarArtists(const QString &id) {
   QNetworkReply *reply = m_yandexClient->get(QStringLiteral("/artists/%1/similar").arg(artistId));
 
   connect(reply, &QNetworkReply::finished, this, [this, reply, artistId]() {
-    const QByteArray data = reply->readAll();
+    QString error;
+    const QJsonObject result =
+        readResultObject(reply, QStringLiteral("похожих исполнителей"), &error);
 
-    if (reply->error() != QNetworkReply::NoError) {
+    if (!error.isEmpty()) {
       reply->deleteLater();
-      emit errorOccurred(Network::describeReplyError(reply));
+      emit errorOccurred(error);
       return;
     }
 
-    QJsonParseError parseError;
-    const QJsonDocument document = QJsonDocument::fromJson(data, &parseError);
-
-    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
-      reply->deleteLater();
-      emit errorOccurred(QCoreApplication::translate("YaMusic", "Некорректный ответ похожих исполнителей"));
-      return;
-    }
-
-    const QJsonObject result = unwrapResult(document);
     QJsonArray artists =
         firstArray(result, {"similarArtists", "similar_artists", "artists", "similar", "items"});
 

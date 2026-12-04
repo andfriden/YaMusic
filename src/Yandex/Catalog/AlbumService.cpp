@@ -37,29 +37,19 @@ void AlbumService::loadAlbum(const QString &id) {
   QNetworkReply *reply = m_yandexClient->get(path);
 
   connect(reply, &QNetworkReply::finished, this, [this, reply, albumId]() {
-    const QByteArray data = reply->readAll();
-
-    if (reply->error() != QNetworkReply::NoError) {
-      emit errorOccurred(Network::describeReplyError(reply));
-      reply->deleteLater();
-      return;
-    }
-
-    QJsonParseError parseError;
-    const QJsonDocument document = QJsonDocument::fromJson(data, &parseError);
-
-    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
-      emit errorOccurred(QCoreApplication::translate("YaMusic", "Некорректный ответ альбома"));
-      reply->deleteLater();
-      return;
-    }
-
+    QString error;
     // API может вернуть {"result": {...}} или сам объект напрямую.
-    const QJsonObject albumObject = unwrapResult(document);
+    const QJsonObject albumObject = readResultObject(reply, QStringLiteral("альбома"), &error);
+
+    if (!error.isEmpty()) {
+      reply->deleteLater();
+      emit errorOccurred(error);
+      return;
+    }
 
     if (albumObject.isEmpty()) {
-      emit errorOccurred(QCoreApplication::translate("YaMusic", "Ответ альбома пуст"));
       reply->deleteLater();
+      emit errorOccurred(QCoreApplication::translate("YaMusic", "Ответ альбома пуст"));
       return;
     }
 

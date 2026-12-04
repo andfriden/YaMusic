@@ -118,24 +118,16 @@ void GenreService::loadTagPlaylistIds(const QString &tagId) {
   }
 
   connect(reply, &QNetworkReply::finished, this, [this, reply, trimmedTagId]() {
-    const QByteArray data = reply->readAll();
+    QString error;
+    const QJsonObject result =
+        readResultObject(reply, QStringLiteral("плейлистов поджанра"), &error);
 
-    if (reply->error() != QNetworkReply::NoError) {
-      emit errorOccurred(Network::describeReplyError(reply));
+    if (!error.isEmpty()) {
       reply->deleteLater();
+      emit errorOccurred(error);
       return;
     }
 
-    QJsonParseError parseError;
-    const QJsonDocument document = QJsonDocument::fromJson(data, &parseError);
-
-    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
-      emit errorOccurred(QCoreApplication::translate("YaMusic", "Некорректный ответ плейлистов поджанра"));
-      reply->deleteLater();
-      return;
-    }
-
-    const QJsonObject result = unwrapResult(document);
     const QJsonArray ids = result.value("ids").toArray();
     QList<QPair<QString, int>> playlists;
     playlists.reserve(ids.size());
