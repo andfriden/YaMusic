@@ -89,46 +89,6 @@ Item {
             ? root.controller.networkProxyController
             : null
 
-    readonly property var waveSettings:
-        root.controller !== null && root.controller !== undefined &&
-        root.controller.waveSettingsController !== undefined
-            ? root.controller.waveSettingsController
-            : null
-
-    readonly property bool waveIsPlaying:
-        root.controller !== null && root.controller !== undefined &&
-        root.controller.playbackSourceType === "myWave"
-
-    // Подпись текущего значения и следующее значение при клике по плашке:
-    // списки вариантов приходят из контроллера.
-    function waveOptionLabel(options, value) {
-        if (!options) {
-            return ""
-        }
-
-        for (let i = 0; i < options.length; ++i) {
-            if (options[i].value === value) {
-                return options[i].name
-            }
-        }
-
-        return ""
-    }
-
-    function nextWaveOption(options, value) {
-        if (!options || options.length === 0) {
-            return value
-        }
-
-        for (let i = 0; i < options.length; ++i) {
-            if (options[i].value === value) {
-                return options[(i + 1) % options.length].value
-            }
-        }
-
-        return options[0].value
-    }
-
     Flickable {
         id: pageFlickable
 
@@ -446,97 +406,13 @@ Item {
                 proxy: root.networkProxy
             }
 
-            Text {
+            SettingsQualitySection {
                 width: parent.width
-                text: qsTr("Качество аудио")
-                color: AppTheme.textSecondary
-                font.pixelSize: 11
-                font.bold: true
 
-                horizontalAlignment: Text.AlignHCenter
-                anchors.topMargin: 6
-            }
-
-            Repeater {
-                model: [
-                    { key: "low", title: qsTr("Низкое") },
-                    { key: "normal", title: qsTr("Среднее") },
-                    { key: "high", title: qsTr("Высокое") },
-                    { key: "lossless", title: "Lossless" }
-                ]
-
-                delegate: Row {
-                    id: qualityRow
-
-                    required property var modelData
-
-                    width: parent.width
-                    height: 24
-                    spacing: 8
-
-                    function isCurrent() {
-                        return root.controller &&
-                            root.controller.audioQualityController &&
-                            root.controller.audioQualityController.quality === modelData.key
-                    }
-
-                    Text {
-                        width: parent.width - 28
-                        height: parent.height
-
-                        text: modelData.title
-                        color: AppTheme.textPrimary
-                        font.pixelSize: 12
-
-                        verticalAlignment: Text.AlignVCenter
-                    }
-
-                    Item {
-                        width: 20
-                        height: 20
-
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: width / 2
-
-                            color: qualityRow.isCurrent()
-                                ? AppTheme.accent
-                                : AppTheme.panelSecondary
-
-                            border.width: 1
-                            border.color: AppTheme.border
-
-                            Text {
-                                anchors.centerIn: parent
-
-                                text: qualityRow.isCurrent() ? "✓" : ""
-                                color: AppTheme.accentOn
-                                font.pixelSize: 11
-                            }
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-
-                            onClicked: {
-                                if (root.controller &&
-                                    root.controller.audioQualityController) {
-                                    root.controller.audioQualityController.setQuality(
-                                        modelData.key)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            Rectangle {
-                width: parent.width
-                height: 1
-                color: AppTheme.borderSubtle
+                audioQuality: root.controller !== null && root.controller !== undefined &&
+                              root.controller.audioQualityController !== undefined
+                                  ? root.controller.audioQualityController
+                                  : null
             }
 
             Row {
@@ -1020,243 +896,21 @@ Item {
                 color: AppTheme.borderSubtle
             }
 
-            Text {
-                width: parent.width
-                text: qsTr("Моя волна")
-                color: AppTheme.textSecondary
-                font.pixelSize: 11
-                font.bold: true
-
-                horizontalAlignment: Text.AlignHCenter
-                anchors.topMargin: 6
-            }
-
-            Row {
-                width: parent.width
-                height: 26
-                spacing: 8
-
-                Text {
-                    width: parent.width - 140
-                    height: parent.height
-
-                    text: qsTr("Язык")
-                    color: AppTheme.textPrimary
-                    font.pixelSize: 12
-
-                    verticalAlignment: Text.AlignVCenter
-                }
-
-                Rectangle {
-                    width: 132
-                    height: 24
-                    radius: 6
-
-                    anchors.verticalCenter: parent.verticalCenter
-
-                    color: languageArea.containsMouse ? AppTheme.panelActive : AppTheme.panelSecondary
-
-                    border.width: 1
-                    border.color: AppTheme.borderSubtle
-
-                    Text {
-                        anchors.centerIn: parent
-
-                        text: root.waveSettings
-                            ? root.waveOptionLabel(root.waveSettings.languageOptions,
-                                                   root.waveSettings.language)
-                            : ""
-                        color: AppTheme.textPrimary
-                        font.pixelSize: 12
-                    }
-
-                    MouseArea {
-                        id: languageArea
-
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-
-                        onClicked: {
-                            if (!root.waveSettings) {
-                                return
-                            }
-
-                            root.waveSettings.language =
-                                root.nextWaveOption(root.waveSettings.languageOptions,
-                                                    root.waveSettings.language)
-                        }
-                    }
-                }
-            }
-
-            Row {
-                width: parent.width
-                height: 26
-                spacing: 8
-
-                Text {
-                    width: parent.width - 140
-                    height: parent.height
-
-                    text: qsTr("Характер")
-                    color: AppTheme.textPrimary
-                    font.pixelSize: 12
-
-                    verticalAlignment: Text.AlignVCenter
-                }
-
-                Rectangle {
-                    width: 132
-                    height: 24
-                    radius: 6
-
-                    anchors.verticalCenter: parent.verticalCenter
-
-                    color: diversityArea.containsMouse ? AppTheme.panelActive : AppTheme.panelSecondary
-
-                    border.width: 1
-                    border.color: AppTheme.borderSubtle
-
-                    Text {
-                        anchors.centerIn: parent
-
-                        text: root.waveSettings
-                            ? root.waveOptionLabel(root.waveSettings.diversityOptions,
-                                                   root.waveSettings.diversity)
-                            : ""
-                        color: AppTheme.textPrimary
-                        font.pixelSize: 12
-                    }
-
-                    MouseArea {
-                        id: diversityArea
-
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-
-                        onClicked: {
-                            if (!root.waveSettings) {
-                                return
-                            }
-
-                            root.waveSettings.diversity =
-                                root.nextWaveOption(root.waveSettings.diversityOptions,
-                                                    root.waveSettings.diversity)
-                        }
-                    }
-                }
-            }
-
-            Row {
-                width: parent.width
-                height: 26
-                spacing: 8
-
-                Text {
-                    width: parent.width - 140
-                    height: parent.height
-
-                    text: qsTr("Настроение")
-                    color: AppTheme.textPrimary
-                    font.pixelSize: 12
-
-                    verticalAlignment: Text.AlignVCenter
-                }
-
-                Rectangle {
-                    width: 132
-                    height: 24
-                    radius: 6
-
-                    anchors.verticalCenter: parent.verticalCenter
-
-                    color: moodEnergyArea.containsMouse ? AppTheme.panelActive : AppTheme.panelSecondary
-
-                    border.width: 1
-                    border.color: AppTheme.borderSubtle
-
-                    Text {
-                        anchors.centerIn: parent
-
-                        text: root.waveSettings
-                            ? root.waveOptionLabel(root.waveSettings.moodEnergyOptions,
-                                                   root.waveSettings.moodEnergy)
-                            : ""
-                        color: AppTheme.textPrimary
-                        font.pixelSize: 12
-                    }
-
-                    MouseArea {
-                        id: moodEnergyArea
-
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-
-                        onClicked: {
-                            if (!root.waveSettings) {
-                                return
-                            }
-
-                            root.waveSettings.moodEnergy =
-                                root.nextWaveOption(root.waveSettings.moodEnergyOptions,
-                                                    root.waveSettings.moodEnergy)
-                        }
-                    }
-                }
-            }
-
-            Text {
+            SettingsWaveSection {
                 width: parent.width
 
-                text: qsTr("Настройки применятся при следующем запуске «Моей волны»")
-                color: AppTheme.textMuted
-                font.pixelSize: 10
-                wrapMode: Text.Wrap
-                maximumLineCount: 2
-            }
+                waveSettings: root.controller !== null && root.controller !== undefined &&
+                              root.controller.waveSettingsController !== undefined
+                                  ? root.controller.waveSettingsController
+                                  : null
+                wavePlaying: root.controller !== null && root.controller !== undefined &&
+                             root.controller.playbackSourceType === "myWave"
 
-            Rectangle {
-                width: parent.width
-                height: 30
-                radius: 8
-                visible: root.waveIsPlaying
-
-                color: restartWaveArea.containsMouse ? AppTheme.panelActive : AppTheme.panelSecondary
-
-                border.width: 1
-                border.color: AppTheme.borderSubtle
-
-                Text {
-                    anchors.centerIn: parent
-
-                    text: qsTr("Перезапустить «Мою волну» с новыми настройками")
-                    color: restartWaveArea.containsMouse ? AppTheme.accent : AppTheme.textPrimary
-                    font.pixelSize: 12
-                    font.weight: Font.Medium
-                }
-
-                MouseArea {
-                    id: restartWaveArea
-
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-
-                    onClicked: {
-                        if (root.controller) {
-                            root.controller.loadMyWave()
-                        }
+                onRestartRequested: {
+                    if (root.controller) {
+                        root.controller.loadMyWave()
                     }
                 }
-            }
-
-            Rectangle {
-                width: parent.width
-                height: 1
-                color: AppTheme.borderSubtle
             }
 
             Text {
