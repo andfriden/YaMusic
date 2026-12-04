@@ -501,6 +501,8 @@ set(
         "${YAMUSIC_QML_ROOT}/Pages/StationPage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/HomePage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/SettingsPage.qml"
+        "${YAMUSIC_QML_ROOT}/Pages/SettingsUpdatesSection.qml"
+        "${YAMUSIC_QML_ROOT}/Pages/SettingsProxySection.qml"
         "${YAMUSIC_QML_ROOT}/Pages/SearchPage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/MyWavePage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/LibraryPage.qml"
