@@ -81,6 +81,13 @@ jobs:
       - name: Build
         run: |
           cmake --build build --parallel
+      - name: Test
+        env:
+          # Два теста используют QGuiApplication: на раннере без экрана
+          # нужен offscreen-плагин.
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          ctest --test-dir build --output-on-failure
       - name: Install
         run: |
           rm -rf dist
@@ -271,6 +278,9 @@ jobs:
       - name: Build
         run: |
           cmake --build build --parallel
+      - name: Test
+        run: |
+          ctest --test-dir build --output-on-failure
       - name: Install
         run: |
           rm -rf dist
@@ -462,6 +472,16 @@ jobs:
 
           if ($LASTEXITCODE -ne 0) {
             throw "Build failed."
+          }
+
+      - name: Test
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          ctest --test-dir build --output-on-failure
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Tests failed."
           }
 
       - name: Install and deploy Qt
@@ -705,6 +725,23 @@ jobs:
       - name: List artifacts
         run: |
           ls -la artifacts
+
+      # Автообновление в клиентах до 0.18 ищет macos-x64.dmg и macos-arm64.dmg:
+      # universal-имя они не распознают. Кладём копии под старыми именами,
+      # чтобы переход на universal прошёл без ручной загрузки.
+      - name: Add legacy macOS asset names
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          UNIVERSAL="artifacts/YaMusic-${VERSION}-macos-universal.dmg"
+
+          if [ ! -f "$UNIVERSAL" ]; then
+            echo "::warning::Universal DMG не найден — совместимые имена не созданы"
+            exit 0
+          fi
+
+          cp "$UNIVERSAL" "artifacts/YaMusic-${VERSION}-macos-x64.dmg"
+          cp "$UNIVERSAL" "artifacts/YaMusic-${VERSION}-macos-arm64.dmg"
+          ls -la artifacts/*.dmg
 
       - name: Build release notes
         run: |
