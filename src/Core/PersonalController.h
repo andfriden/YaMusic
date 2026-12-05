@@ -158,6 +158,10 @@ private:
   void installMyWaveBatch(const QList<Track> &tracks, const QString &batchId,
                           bool startPlayback);
   void playPendingMyWaveBatch();
+  void saveMyWaveHistory(bool keepOnlyPlayedPrefix = false);
+  void trimMyWaveHistory(int limit);
+  bool restoreMyWaveHistory(bool forward);
+  void restoreMyWaveBatch(const QList<Track> &tracks, const QString &batchId, int index);
 
   void stopCurrentMyWaveTrack(const QString &event);
 
@@ -231,6 +235,15 @@ private:
   // Запрос ротора нельзя отменить здесь: игнорируем его ответ даже если
   // пользователь успел вернуться к волне и выбрать сохранённый трек.
   bool m_discardMyWaveReply = false;
+
+  struct MyWaveBatch {
+    QList<Track> tracks;
+    QString batchId;
+  };
+  QList<MyWaveBatch> m_myWavePast;
+  QList<MyWaveBatch> m_myWaveFuture;
+  QString m_myWaveBatchId;
+  static constexpr int kMyWaveHistoryLimit = 30;
 
   static constexpr int kRecentTrackLimit = 30;
 

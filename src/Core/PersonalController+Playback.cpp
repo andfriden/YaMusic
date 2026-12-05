@@ -4,6 +4,17 @@
 #include "PersonalController.h"
 
 void PersonalController::connectPlayback() {
+  connect(m_playbackController, &PlaybackController::myWaveNavigationRequested,
+          this, [this](int direction, bool *handled) {
+            if (!m_myWaveQueueActive) return;
+            if (direction < 0) {
+              *handled = restoreMyWaveHistory(false);
+            } else {
+              *handled = true;
+              handleMyWavePlaybackFinished();
+            }
+          }, Qt::DirectConnection);
+
   /*
    * PlaybackController является единственным владельцем
    * перехода по очереди.
@@ -82,6 +93,13 @@ void PersonalController::connectPlayback() {
 
             if (currentTrack.id.isEmpty())
               return;
+
+            m_waitingForMoreMyWave = false;
+            if (m_myWaveFuture.isEmpty())
+              trimMyWaveHistory(qMax(0, kMyWaveHistoryLimit - queue->currentIndex()));
+            if (m_replaceMyWaveQueue && m_loadingMoreMyWave
+                && m_currentMyWaveTrackId != currentTrack.id)
+              m_discardMyWaveReply = true;
 
             if (m_currentMyWaveTrackId == currentTrack.id)
               return;

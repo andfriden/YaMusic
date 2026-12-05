@@ -126,6 +126,14 @@ void QueueService::addTracks(const QList<Track> &tracks) {
   emit queueChanged();
 }
 
+void QueueService::restoreTracks(const QList<Track> &tracks, int index) {
+  m_tracks = tracks;
+  m_originalTracks = tracks;
+  m_currentIndex = tracks.isEmpty() ? -1 : qBound(0, index, int(tracks.size()) - 1);
+  emit currentChanged();
+  emit queueChanged();
+}
+
 void QueueService::removeTrack(int index) {
   if (index < 0 || index >= m_tracks.size()) return;
 

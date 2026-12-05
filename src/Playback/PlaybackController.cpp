@@ -415,6 +415,13 @@ bool PlaybackController::next() {
     return playQueueCurrentTrack();
   }
 
+  // Конец партии волны: история и следующая партия живут в PersonalController.
+  if (m_queueService->sourceType() == QStringLiteral("myWave")) {
+    bool handled = false;
+    emit myWaveNavigationRequested(1, &handled);
+    return handled;
+  }
+
   if (m_queueService->repeatMode() ==
           QueueService::RepeatAll &&
       m_queueService->count() > 0) {
@@ -431,6 +438,13 @@ bool PlaybackController::previous() {
     maybeReportPlayback(QStringLiteral("back_skip"));
     m_queueService->previous();
     return playQueueCurrentTrack();
+  }
+
+  // Начало партии волны: вернуться к предыдущей сохранённой партии.
+  if (m_queueService->sourceType() == QStringLiteral("myWave")) {
+    bool handled = false;
+    emit myWaveNavigationRequested(-1, &handled);
+    if (handled) return true;
   }
 
   if (m_queueService->repeatMode() ==

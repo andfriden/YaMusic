@@ -32,6 +32,8 @@ public:
 
   void addTrack(const Track &track);
   void addTracks(const QList<Track> &tracks);
+  // Восстанавливает уже упорядоченную партию, не перемешивая её заново.
+  void restoreTracks(const QList<Track> &tracks, int index);
   void removeTrack(int index);
   void moveTrack(int from, int to);
   void clear();

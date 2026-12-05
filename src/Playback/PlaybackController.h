@@ -105,6 +105,11 @@ signals:
   void shuffleChanged();
   void streamQualityInfoChanged();
 
+  // Синхронная навигация по границе очереди «Моей волны» (в том числе
+  // из MPRIS/медиаклавиш): direction 1 — вперёд, -1 — назад.
+  // handled выставляется получателем, если переход выполнен.
+  void myWaveNavigationRequested(int direction, bool *handled);
+
 private:
   void setState(PlaybackState state);
 
