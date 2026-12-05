@@ -54,6 +54,18 @@ Album parseAlbum(const QJsonObject &object) {
   album.title = obj.value("title").toString();
   album.coverUri = parseCoverUri(obj);
   album.year = obj.value("year").toInt();
+
+  // В блоках страницы исполнителя года нет — только releaseDate.
+  // Без этого год остаётся нулевым и сортировка «новые сверху» не работает.
+  if (album.year <= 0) {
+    const QString releaseDate = obj.value(QStringLiteral("releaseDate")).toString().trimmed();
+    if (releaseDate.size() >= 4) {
+      bool ok = false;
+      const int year = releaseDate.left(4).toInt(&ok);
+      if (ok) album.year = year;
+    }
+  }
+
   album.type = obj.value("type").toString().trimmed();
   for (const QJsonValue &value : obj.value("artists").toArray()) {
     if (!value.isObject()) continue;

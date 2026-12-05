@@ -4,6 +4,7 @@
 #include "../Yandex/Catalog/AlbumService.h"
 #include "../Yandex/Catalog/ArtistService.h"
 #include "../Yandex/Personal/LikesService.h"
+#include <algorithm>
 
 AlbumController::AlbumController(AlbumService *albumService, ArtistService *artistService,
                                  PlaybackController *playbackController, LikesService *likesService,
@@ -49,7 +50,15 @@ AlbumController::AlbumController(AlbumService *albumService, ArtistService *arti
 
   connect(m_artistService, &ArtistService::artistAlbumsReceived, this,
           [this](const QString &, const QList<Album> &albums) {
-            m_otherAlbumsModel->setAlbums(albums);
+            // Сортируем только панель «Другие альбомы»: порядок в сервисе
+            // и кэше остаётся прежним. Новые сверху, без года — в конце,
+            // при одинаковом годе сохраняется исходный порядок.
+            QList<Album> sortedAlbums = albums;
+            std::stable_sort(sortedAlbums.begin(), sortedAlbums.end(),
+                             [](const Album &left, const Album &right) {
+                               return qMax(0, left.year) > qMax(0, right.year);
+                             });
+            m_otherAlbumsModel->setAlbums(sortedAlbums);
           });
 
   if (m_likesService) {
