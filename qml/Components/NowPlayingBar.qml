@@ -16,6 +16,32 @@ Rectangle {
     readonly property bool hasController:
         root.controller !== null && root.controller !== undefined
 
+    readonly property bool showStatusMessages:
+        root.hasController && root.controller.showStatusMessages === true
+
+    Connections {
+        target: root.controller
+
+        function onStatusChanged(message) {
+            playerStatus.show(message)
+        }
+    }
+
+    StatusBar {
+        id: playerStatus
+        objectName: "playerStatusBar"
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: 18
+        anchors.rightMargin: 18
+        anchors.bottomMargin: 4
+        height: 16
+        font.pixelSize: 11
+        enabled: root.showStatusMessages
+    }
+
     readonly property bool hasTrack:
         root.hasController &&
         String(root.controller.currentTrackTitle || "").length > 0
@@ -153,7 +179,7 @@ Rectangle {
         anchors.leftMargin: 18
         anchors.rightMargin: 18
         anchors.topMargin: 12
-        anchors.bottomMargin: 12
+        anchors.bottomMargin: root.showStatusMessages ? 28 : 12
 
         spacing: 0
 

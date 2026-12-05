@@ -123,14 +123,6 @@ ApplicationWindow {
         AppTheme.dark = appController.themeController.darkTheme
     }
 
-    Connections {
-        target: appController
-
-        function onStatusChanged(message) {
-            statusBar.show(message)
-        }
-    }
-
     // Только когда не авторизован
     Loader {
         anchors.fill: parent
@@ -213,10 +205,6 @@ ApplicationWindow {
         id: playerWindow
 
         controller: appController
-    }
-
-    StatusBar {
-        id: statusBar
     }
 
     // Отчёты о падениях: диалог живёт в окне, а не в топбаре, — тогда он

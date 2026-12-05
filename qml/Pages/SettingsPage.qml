@@ -359,6 +359,75 @@ Item {
                 visible: root.controller && root.controller.closeToTray
             }
 
+            Row {
+                width: parent.width
+                height: 26
+                spacing: 8
+
+                Text {
+                    width: parent.width - 28
+                    height: parent.height
+
+                    text: qsTr("Показывать служебные сообщения в плеере")
+                    color: AppTheme.textPrimary
+                    font.pixelSize: 12
+
+                    verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
+                }
+
+                Item {
+                    width: 20
+                    height: 20
+
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 4
+
+                        color: root.controller && root.controller.showStatusMessages
+                            ? AppTheme.accent
+                            : AppTheme.panelSecondary
+
+                        border.width: 1
+                        border.color: AppTheme.border
+
+                        Text {
+                            anchors.centerIn: parent
+
+                            text: root.controller && root.controller.showStatusMessages
+                                ? "✓"
+                                : ""
+                            color: AppTheme.accentOn
+                            font.pixelSize: 11
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+
+                        onClicked: {
+                            if (root.controller) {
+                                root.controller.showStatusMessages =
+                                    !root.controller.showStatusMessages
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text {
+                width: parent.width
+
+                text: qsTr("Воспроизведение, загрузка и ошибки показываются в нижней панели плеера")
+                color: AppTheme.textMuted
+                font.pixelSize: 10
+                wrapMode: Text.Wrap
+            }
+
             Rectangle {
                 width: parent.width
                 height: 1

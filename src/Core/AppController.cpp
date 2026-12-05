@@ -204,6 +204,8 @@ AppController::AppController(YandexAuth *auth, AccountService *accountService, Q
   m_lessAi = settings.value(QStringLiteral("content/lessAi"), false).toBool();
   YandexClient::setLessAiEnabled(m_lessAi);
   m_closeToTray = settings.value(QStringLiteral("window/closeToTray"), true).toBool();
+  m_showStatusMessages =
+      settings.value(QStringLiteral("interface/showStatusMessages"), false).toBool();
 
   TrackListModelBase::setTrackFilter([this](const Track &track) {
     if (!m_hideAiTracks) {
@@ -797,6 +799,20 @@ void AppController::setHideAiTracks(bool enabled) {
   TrackListModelBase::refreshTrackFilters();
 
   emit hideAiTracksChanged();
+}
+
+bool AppController::showStatusMessages() const {
+  return m_showStatusMessages;
+}
+
+void AppController::setShowStatusMessages(bool enabled) {
+  if (m_showStatusMessages == enabled) return;
+
+  m_showStatusMessages = enabled;
+
+  QSettings().setValue(QStringLiteral("interface/showStatusMessages"), enabled);
+
+  emit showStatusMessagesChanged();
 }
 
 bool AppController::autoDislikeAiTracks() const {

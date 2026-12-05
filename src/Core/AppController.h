@@ -60,6 +60,8 @@ class AppController : public QObject {
 
   Q_PROPERTY(bool searching READ isSearching NOTIFY searchingChanged)
   Q_PROPERTY(bool playing READ isPlaying NOTIFY playingChanged)
+  Q_PROPERTY(bool showStatusMessages READ showStatusMessages WRITE setShowStatusMessages
+                 NOTIFY showStatusMessagesChanged)
 
   Q_PROPERTY(bool loadingMyWave READ isLoadingMyWave NOTIFY loadingMyWaveChanged)
   Q_PROPERTY(bool loadingMoreMyWave READ isLoadingMoreMyWave NOTIFY loadingMoreMyWaveChanged)
@@ -371,6 +373,11 @@ public:
   bool hideAiTracks() const;
   void setHideAiTracks(bool enabled);
 
+  // Служебные сообщения о состоянии («Воспроизведение», «Загрузка...»)
+  // в нижней панели плеера. По умолчанию выключены.
+  bool showStatusMessages() const;
+  void setShowStatusMessages(bool enabled);
+
   bool autoDislikeAiTracks() const;
   void setAutoDislikeAiTracks(bool enabled);
   bool skipAiTracks() const;
@@ -444,6 +451,7 @@ public:
 
 signals:
   void statusChanged(const QString &message);
+  void showStatusMessagesChanged();
   void artistPageRequested(const QString &artistId);
   void albumPageRequested(const QString &albumId);
   void playlistPageRequested();
@@ -581,6 +589,7 @@ private:
   int m_aiRevision = 0;
   int m_censorRevision = 0;
   bool m_hideAiTracks = false;
+  bool m_showStatusMessages = false;
   bool m_autoDislikeAiTracks = false;
   bool m_skipAiTracks = false;
   bool m_lessAi = false;
