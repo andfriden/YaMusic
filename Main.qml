@@ -47,9 +47,11 @@ ApplicationWindow {
 
     // На Linux трей рисует StatusNotifierItem из TrayController: GNOME без
     // расширения AppIndicator не показывает XEmbed-иконки. SystemTrayIcon
-    // остаётся запасным вариантом для XEmbed-окружений.
+    // на Linux не создаётся вовсе, на остальных платформах — он.
     readonly property bool trayAvailable:
-        Qt.platform.os === "linux" ? trayController.available : trayIcon.available
+        Qt.platform.os === "linux"
+            ? trayController.available
+            : (trayIconLoader.item ? trayIconLoader.item.available : false)
 
     function toggleWindow() {
         if (window.visible && window.visibility !== Window.Minimized) {
@@ -216,66 +218,77 @@ ApplicationWindow {
     }
 
     // Иконка в системном трее: окно можно скрыть, а управление плеером
-    // остаётся доступным из меню. На Linux при работающем SNI её заменяет
-    // иконка TrayController, чтобы не было двух значков сразу.
-    Platform.SystemTrayIcon {
-        id: trayIcon
+    // остаётся доступным из меню. На Linux SystemTrayIcon не создаём вовсе:
+    // там иконку рисует StatusNotifierItem из TrayController (LinuxTray).
+    // Плагин темы KDE обслуживает SystemTrayIcon через KStatusNotifierItem,
+    // а тот внутри создаёт QMenu — QWidget, и в QGuiApplication это фатально:
+    // «QWidget: Cannot create a QWidget without QApplication».
+    Loader {
+        id: trayIconLoader
 
-        visible: Qt.platform.os !== "linux" || !trayController.available
-        icon.source: "qrc:/qt/qml/YaMusic/assets/app-icon.svg"
-        tooltip: window.trayTooltip
+        active: Qt.platform.os !== "linux"
+        sourceComponent: systemTrayComponent
+    }
 
-        menu: Platform.Menu {
-            Platform.MenuItem {
-                text: window.visible ? qsTr("Скрыть окно") : qsTr("Показать окно")
-                onTriggered: window.toggleWindow()
-            }
+    Component {
+        id: systemTrayComponent
 
-            Platform.MenuItem {
-                separator: true
-            }
+        Platform.SystemTrayIcon {
+            icon.source: "qrc:/qt/qml/YaMusic/assets/app-icon.svg"
+            tooltip: window.trayTooltip
 
-            Platform.MenuItem {
-                text: appController.playing ? qsTr("Пауза") : qsTr("Воспроизвести")
-                enabled: appController.currentTrackId !== ""
-                onTriggered: {
-                    if (appController.playing)
-                        appController.pause()
-                    else
-                        appController.play()
+            menu: Platform.Menu {
+                Platform.MenuItem {
+                    text: window.visible ? qsTr("Скрыть окно") : qsTr("Показать окно")
+                    onTriggered: window.toggleWindow()
+                }
+
+                Platform.MenuItem {
+                    separator: true
+                }
+
+                Platform.MenuItem {
+                    text: appController.playing ? qsTr("Пауза") : qsTr("Воспроизвести")
+                    enabled: appController.currentTrackId !== ""
+                    onTriggered: {
+                        if (appController.playing)
+                            appController.pause()
+                        else
+                            appController.play()
+                    }
+                }
+
+                Platform.MenuItem {
+                    text: qsTr("Следующий трек")
+                    enabled: appController.queueCount > 0
+                    onTriggered: appController.next()
+                }
+
+                Platform.MenuItem {
+                    text: qsTr("Предыдущий трек")
+                    enabled: appController.queueCount > 0
+                    onTriggered: appController.previous()
+                }
+
+                Platform.MenuItem {
+                    separator: true
+                }
+
+                Platform.MenuItem {
+                    text: qsTr("Выход")
+                    onTriggered: {
+                        window.quitting = true
+                        Qt.quit()
+                    }
                 }
             }
 
-            Platform.MenuItem {
-                text: qsTr("Следующий трек")
-                enabled: appController.queueCount > 0
-                onTriggered: appController.next()
+            // На Windows клик по иконке переключает окно,
+            // на macOS клик открывает меню.
+            onActivated: function(reason) {
+                if (reason === Platform.SystemTrayIcon.Trigger)
+                    window.toggleWindow()
             }
-
-            Platform.MenuItem {
-                text: qsTr("Предыдущий трек")
-                enabled: appController.queueCount > 0
-                onTriggered: appController.previous()
-            }
-
-            Platform.MenuItem {
-                separator: true
-            }
-
-            Platform.MenuItem {
-                text: qsTr("Выход")
-                onTriggered: {
-                    window.quitting = true
-                    Qt.quit()
-                }
-            }
-        }
-
-        // На Windows и Linux клик по иконке переключает окно,
-        // на macOS клик открывает меню.
-        onActivated: function(reason) {
-            if (reason === Platform.SystemTrayIcon.Trigger)
-                window.toggleWindow()
         }
     }
 }

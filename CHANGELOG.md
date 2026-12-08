@@ -6,6 +6,10 @@
 
 ## [Не выпущено]
 
+### Исправления
+
+- Трей на Linux: `SystemTrayIcon` из Qt Labs Platform больше не создаётся — в окружениях с плагином темы KDE он строил `KStatusNotifierItem` с `QMenu` (`QWidget`) и ронял приложение на `QGuiApplication` с «QWidget: Cannot create a QWidget without QApplication»; иконку на Linux по-прежнему рисует StatusNotifierItem из `TrayController` (#15)
+
 ---
 
 ## [v0.18.0] — 2026-12-08
