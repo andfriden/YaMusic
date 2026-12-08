@@ -227,6 +227,7 @@ void MenuAdaptor::AboutToShowGroup(const QList<int> &ids, QList<int> &updatesNee
 LinuxTray::LinuxTray(TrayController *owner)
     : QObject(owner), m_owner(owner), m_bus(QDBusConnection::sessionBus()) {
   qDBusRegisterMetaType<TrayIconPixmap>();
+  qDBusRegisterMetaType<QList<TrayIconPixmap>>();
   qDBusRegisterMetaType<TrayToolTip>();
   qDBusRegisterMetaType<TrayMenuItem>();
   qDBusRegisterMetaType<TrayMenuProperties>();
