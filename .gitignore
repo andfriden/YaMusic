@@ -89,6 +89,8 @@ cmake-build-*/
 /.tools/
 /build/appdir/
 *.AppImage
+/*.dmg
+/taglib-prefix/
 /dist/
 /packaging/aur/
 
