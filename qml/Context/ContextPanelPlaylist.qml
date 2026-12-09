@@ -114,14 +114,14 @@ Item {
                             cursorShape: Qt.PointingHandCursor
 
                             onClicked: {
-                                if (!root.hasController ||
-                                    modelData.uid === undefined ||
-                                    modelData.kind === undefined) {
+                                if (!root.hasController) {
                                     return
                                 }
 
-                                root.controller.selectPersonalPlaylist(
-                                    modelData.uid, modelData.kind)
+                                root.controller.openPersonalPlaylist(
+                                    String(modelData.id || ""),
+                                    String(modelData.uid || ""),
+                                    Number(modelData.kind || 0))
                             }
                         }
                     }

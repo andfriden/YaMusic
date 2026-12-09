@@ -95,14 +95,10 @@ Item {
                                     return
                                 }
 
-                                const uid = String(modelData.uid || "")
-                                const kind = Number(modelData.kind || 0)
-
-                                if (uid.length === 0 || kind <= 0) {
-                                    return
-                                }
-
-                                root.controller.selectPersonalPlaylist(uid, kind)
+                                root.controller.openPersonalPlaylist(
+                                    String(modelData.id || ""),
+                                    String(modelData.uid || ""),
+                                    Number(modelData.kind || 0))
                             }
                         }
                     }

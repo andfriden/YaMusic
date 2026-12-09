@@ -333,25 +333,10 @@ Item {
 
                                         root.controller.loadAlbum(albumId)
                                     } else {
-                                        const specialId = String(playlistCard.modelData.id || "")
-
-                                        if (specialId === "likes") {
-                                            root.controller.openLikesPage()
-                                            return
-                                        }
-                                        if (specialId === "history") {
-                                            root.controller.openHistoryPage()
-                                            return
-                                        }
-
-                                        const uid = String(playlistCard.modelData.uid || "")
-                                        const kind = Number(playlistCard.modelData.kind || 0)
-
-                                        if (uid.length === 0 || kind <= 0) {
-                                            return
-                                        }
-
-                                        root.controller.selectPersonalPlaylist(uid, kind)
+                                        root.controller.openPersonalPlaylist(
+                                            String(playlistCard.modelData.id || ""),
+                                            String(playlistCard.modelData.uid || ""),
+                                            Number(playlistCard.modelData.kind || 0))
                                     }
                                 }
 
@@ -369,12 +354,14 @@ Item {
                                     text: qsTr("Слушать")
 
                                     onClicked: {
-                                        const kind = Number(playlistCard.modelData.kind || 0)
-                                        const uid = String(playlistCard.modelData.uid || "")
-
-                                        if (kind > 0 && uid.length > 0 && root.controller) {
-                                            root.controller.selectPersonalPlaylist(uid, kind)
+                                        if (!root.controller) {
+                                            return
                                         }
+
+                                        root.controller.openPersonalPlaylist(
+                                            String(playlistCard.modelData.id || ""),
+                                            String(playlistCard.modelData.uid || ""),
+                                            Number(playlistCard.modelData.kind || 0))
                                     }
                                 }
 
@@ -382,12 +369,14 @@ Item {
                                     text: qsTr("Открыть")
 
                                     onClicked: {
-                                        const kind = Number(playlistCard.modelData.kind || 0)
-                                        const uid = String(playlistCard.modelData.uid || "")
-
-                                        if (kind > 0 && uid.length > 0 && root.controller) {
-                                            root.controller.selectPersonalPlaylist(uid, kind)
+                                        if (!root.controller) {
+                                            return
                                         }
+
+                                        root.controller.openPersonalPlaylist(
+                                            String(playlistCard.modelData.id || ""),
+                                            String(playlistCard.modelData.uid || ""),
+                                            Number(playlistCard.modelData.kind || 0))
                                     }
                                 }
 

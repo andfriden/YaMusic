@@ -44,6 +44,26 @@ void AppController::selectPersonalPlaylist(const QString &uid, int kind) {
       m_personalController->recommendationPlaylistsData(playlistUid, kind));
 }
 
+void AppController::openPersonalPlaylist(const QString &id, const QString &uid, int kind) {
+  const QString specialId = id.trimmed();
+
+  if (specialId == QLatin1String("likes")) {
+    openLikesPage();
+    return;
+  }
+
+  if (specialId == QLatin1String("history")) {
+    openHistoryPage();
+    return;
+  }
+
+  if (uid.trimmed().isEmpty() || kind <= 0) {
+    return;
+  }
+
+  selectPersonalPlaylist(uid, kind);
+}
+
 bool AppController::openPlaylistUrl(const QString &link) {
   if (m_auth == nullptr || !m_auth->isAuthenticated()) {
     emit statusChanged(QCoreApplication::translate("YaMusic", "Пользователь не авторизован"));

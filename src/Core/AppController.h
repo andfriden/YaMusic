@@ -265,6 +265,7 @@ public:
                                       int revision = 1);
   Q_INVOKABLE void selectMyWaveTrack(int index);
   Q_INVOKABLE void selectPersonalPlaylist(const QString &uid, int kind);
+  Q_INVOKABLE void openPersonalPlaylist(const QString &id, const QString &uid, int kind);
 
   // Открывает плейлист по ссылке Яндекс Музыки. false — ссылка не разобрана.
   Q_INVOKABLE bool openPlaylistUrl(const QString &link);
