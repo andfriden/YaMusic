@@ -10,15 +10,34 @@ int PersonalPlaylistsModel::rowCount(const QModelIndex &parent) const {
 
 QVariant PersonalPlaylistsModel::data(const QModelIndex &index, int role) const {
   if (!index.isValid() || index.row() < 0 || index.row() >= m_sections.size()) return {};
-  const PersonalLandingSection &section = m_sections.at(index.row());
+  const int row = index.row();
+  const PersonalLandingSection &section = m_sections.at(row);
 
   switch (role) {
   case TitleRole:
     return section.title;
   case TypeRole:
     return section.type;
-  case PlaylistsRole: {
+  case PlaylistsRole:
+    return m_playlistRows.value(row);
+  case AlbumsRole:
+    return m_albumRows.value(row);
+  case ViewAllRole:
+    return section.viewAllTarget;
+  default:
+    return {};
+  }
+}
+
+void PersonalPlaylistsModel::rebuildRows() {
+  m_playlistRows.clear();
+  m_albumRows.clear();
+  m_playlistRows.reserve(m_sections.size());
+  m_albumRows.reserve(m_sections.size());
+
+  for (const PersonalLandingSection &section : m_sections) {
     QVariantList playlists;
+    playlists.reserve(section.playlists.size());
 
     for (const PersonalPlaylist &playlist : section.playlists) {
       QVariantMap object;
@@ -31,10 +50,9 @@ QVariant PersonalPlaylistsModel::data(const QModelIndex &index, int role) const 
       object.insert("trackCount", playlist.trackCount);
       playlists.append(object);
     }
-    return playlists;
-  }
-  case AlbumsRole: {
+
     QVariantList albums;
+    albums.reserve(section.albums.size());
 
     for (const Album &album : section.albums) {
       QVariantMap object;
@@ -44,12 +62,9 @@ QVariant PersonalPlaylistsModel::data(const QModelIndex &index, int role) const 
       object.insert("year", album.year);
       albums.append(object);
     }
-    return albums;
-  }
-  case ViewAllRole:
-    return section.viewAllTarget;
-  default:
-    return {};
+
+    m_playlistRows.append(playlists);
+    m_albumRows.append(albums);
   }
 }
 
@@ -64,12 +79,14 @@ QHash<int, QByteArray> PersonalPlaylistsModel::roleNames() const {
 void PersonalPlaylistsModel::setSections(const QList<PersonalLandingSection> &sections) {
   beginResetModel();
   m_sections = sections;
+  rebuildRows();
   endResetModel();
 }
 
 void PersonalPlaylistsModel::clear() {
   beginResetModel();
   m_sections.clear();
+  rebuildRows();
   endResetModel();
 }
 

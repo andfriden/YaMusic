@@ -23,5 +23,9 @@ public:
   void clear();
 
 private:
+  void rebuildRows();
+
   QList<PersonalLandingSection> m_sections;
+  QList<QVariantList> m_playlistRows;
+  QList<QVariantList> m_albumRows;
 };
