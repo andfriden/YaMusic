@@ -544,6 +544,7 @@ set(
         "${YAMUSIC_QML_ROOT}/Components/Icon.qml"
         "${YAMUSIC_QML_ROOT}/Components/PlayerTip.qml"
         "${YAMUSIC_QML_ROOT}/Components/PlaylistCard.qml"
+        "${YAMUSIC_QML_ROOT}/Components/AppTrayIcon.qml"
         "${YAMUSIC_QML_ROOT}/Components/PlaylistPicker.qml"
         "${YAMUSIC_QML_ROOT}/Components/ImportPlaylistDialog.qml"
         "${YAMUSIC_QML_ROOT}/Components/OpenPlaylistDialog.qml"
@@ -1440,6 +1441,39 @@ target_link_libraries(
 add_test(
         NAME personal_playlists_model
         COMMAND tst_personal_playlists_model
+)
+
+qt_add_executable(
+        tst_tray_icon
+        tests/tst_tray_icon.cpp
+)
+
+set_target_properties(
+        tst_tray_icon
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_compile_definitions(
+        tst_tray_icon
+        PRIVATE
+        YAMUSIC_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+)
+
+target_link_libraries(
+        tst_tray_icon
+        PRIVATE
+        Qt6::Core
+        Qt6::Gui
+        Qt6::Qml
+        Qt6::Quick
+        Qt6::Test
+)
+
+add_test(
+        NAME tray_icon
+        COMMAND tst_tray_icon
 )
 
 qt_add_executable(

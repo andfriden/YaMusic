@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Window
-import Qt.labs.platform as Platform
 import YaMusic 1.0
 
 import "Layout"
@@ -51,7 +50,7 @@ ApplicationWindow {
     readonly property bool trayAvailable:
         Qt.platform.os === "linux"
             ? trayController.available
-            : (trayIconLoader.item ? trayIconLoader.item.available : false)
+            : (trayIconLoader.item ? trayIconLoader.item.trayAvailable : false)
 
     function toggleWindow() {
         if (window.visible && window.visibility !== Window.Minimized) {
@@ -227,76 +226,31 @@ ApplicationWindow {
         id: trayIconLoader
 
         active: Qt.platform.os !== "linux"
-        sourceComponent: systemTrayComponent
-    }
 
-    Component {
-        id: systemTrayComponent
+        sourceComponent: Component {
+            AppTrayIcon {
+                tooltip: window.trayTooltip
+                windowVisible: window.visible
+                playing: appController.playing
+                hasTrack: appController.currentTrackId !== ""
+                canSkip: appController.queueCount > 0
 
-        Platform.SystemTrayIcon {
-            visible: true
+                onToggleWindowRequested: window.toggleWindow()
 
-            // На macOS монохромная иконка объявляется mask: система рисует
-            // её как template и перекрашивает под светлую или тёмную панель.
-            // На Windows template нет, поэтому берём цветной вариант.
-            icon.source: Qt.platform.os === "osx"
-                ? "qrc:/qt/qml/YaMusic/assets/tray-icon.svg"
-                : "qrc:/qt/qml/YaMusic/assets/tray-icon-color.svg"
-            icon.mask: Qt.platform.os === "osx"
-
-            tooltip: window.trayTooltip
-
-            menu: Platform.Menu {
-                Platform.MenuItem {
-                    text: window.visible ? qsTr("Скрыть окно") : qsTr("Показать окно")
-                    onTriggered: window.toggleWindow()
+                onPlayPauseRequested: {
+                    if (appController.playing)
+                        appController.pause()
+                    else
+                        appController.play()
                 }
 
-                Platform.MenuItem {
-                    separator: true
-                }
+                onNextRequested: appController.next()
+                onPreviousRequested: appController.previous()
 
-                Platform.MenuItem {
-                    text: appController.playing ? qsTr("Пауза") : qsTr("Воспроизвести")
-                    enabled: appController.currentTrackId !== ""
-                    onTriggered: {
-                        if (appController.playing)
-                            appController.pause()
-                        else
-                            appController.play()
-                    }
+                onQuitRequested: {
+                    window.quitting = true
+                    Qt.quit()
                 }
-
-                Platform.MenuItem {
-                    text: qsTr("Следующий трек")
-                    enabled: appController.queueCount > 0
-                    onTriggered: appController.next()
-                }
-
-                Platform.MenuItem {
-                    text: qsTr("Предыдущий трек")
-                    enabled: appController.queueCount > 0
-                    onTriggered: appController.previous()
-                }
-
-                Platform.MenuItem {
-                    separator: true
-                }
-
-                Platform.MenuItem {
-                    text: qsTr("Выход")
-                    onTriggered: {
-                        window.quitting = true
-                        Qt.quit()
-                    }
-                }
-            }
-
-            // На Windows клик по иконке переключает окно,
-            // на macOS клик открывает меню.
-            onActivated: function(reason) {
-                if (reason === Platform.SystemTrayIcon.Trigger)
-                    window.toggleWindow()
             }
         }
     }
