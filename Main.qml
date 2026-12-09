@@ -234,6 +234,7 @@ ApplicationWindow {
         id: systemTrayComponent
 
         Platform.SystemTrayIcon {
+            visible: true
             icon.source: "qrc:/qt/qml/YaMusic/assets/app-icon.svg"
             tooltip: window.trayTooltip
 
