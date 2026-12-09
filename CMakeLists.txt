@@ -545,6 +545,7 @@ set(
         "${YAMUSIC_QML_ROOT}/Components/PlayerTip.qml"
         "${YAMUSIC_QML_ROOT}/Components/PlaylistCard.qml"
         "${YAMUSIC_QML_ROOT}/Components/AppTrayIcon.qml"
+        "${YAMUSIC_QML_ROOT}/Components/GenrePlaylistsGrid.qml"
         "${YAMUSIC_QML_ROOT}/Components/PlaylistPicker.qml"
         "${YAMUSIC_QML_ROOT}/Components/ImportPlaylistDialog.qml"
         "${YAMUSIC_QML_ROOT}/Components/OpenPlaylistDialog.qml"

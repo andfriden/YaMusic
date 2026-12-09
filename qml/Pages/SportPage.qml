@@ -14,12 +14,6 @@ Item {
             : null
 
     readonly property int margin: 20
-    readonly property int spacing: 12
-    readonly property int columns: 6
-
-    // Ширина из реальной ширины сетки, чтобы карточки заполняли ряд
-    readonly property real cardWidth:
-        Math.floor((contentColumn.width - spacing * (columns - 1)) / columns)
 
     width: parent ? parent.width : 0
     implicitWidth: width
@@ -79,68 +73,12 @@ Item {
             font.bold: true
         }
 
-        Grid {
-            id: playlistGrid
-
+        GenrePlaylistsGrid {
             width: parent.width
-            columns: root.columns
-
-            columnSpacing: root.spacing
-            rowSpacing: 16
-
-            Repeater {
-                model: root.genreController !== null
-                    ? root.genreController.genrePlaylists
-                    : []
-
-                delegate: PlaylistCard {
-                    required property var modelData
-
-                    cardWidth: root.cardWidth
-                    coverUri: String(modelData.coverUri || "")
-                    title: String(modelData.title || "")
-                    trackCount: Number(modelData.trackCount || 0)
-
-                    onActivated: {
-                        if (root.controller === null || root.controller === undefined) {
-                            return
-                        }
-
-                        root.controller.openPersonalPlaylist(
-                            String(modelData.id || ""),
-                            String(modelData.uid || ""),
-                            Number(modelData.kind || 0))
-                    }
-                }
-            }
+            controller: root.controller
+            genreController: root.genreController
         }
 
-        Label {
-            visible: root.genreController !== null &&
-                !root.genreController.genreLoading &&
-                (!root.genreController.genrePlaylists ||
-                 root.genreController.genrePlaylists.length === 0)
-
-            width: parent.width
-
-            text: qsTr("Плейлисты не найдены")
-            color: AppTheme.textSecondary
-            font.pixelSize: 16
-
-            horizontalAlignment: Text.AlignHCenter
-        }
-
-        Label {
-            visible: root.genreController !== null && root.genreController.genreLoading
-
-            width: parent.width
-
-            text: qsTr("Загрузка плейлистов...")
-            color: AppTheme.textSecondary
-            font.pixelSize: 16
-
-            horizontalAlignment: Text.AlignHCenter
-        }
     }
 
     Component.onCompleted: {
