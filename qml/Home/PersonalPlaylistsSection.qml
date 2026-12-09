@@ -17,6 +17,17 @@ Item {
     readonly property int titleHeight: 20
     readonly property int trackCountHeight: 16
 
+    function openPlaylistCard(card) {
+        if (!root.controller || !card) {
+            return
+        }
+
+        root.controller.openPersonalPlaylist(
+            String(card.modelData.id || ""),
+            String(card.modelData.uid || ""),
+            Number(card.modelData.kind || 0))
+    }
+
     implicitHeight: sectionsColumn.implicitHeight
 
     Column {
@@ -333,10 +344,7 @@ Item {
 
                                         root.controller.loadAlbum(albumId)
                                     } else {
-                                        root.controller.openPersonalPlaylist(
-                                            String(playlistCard.modelData.id || ""),
-                                            String(playlistCard.modelData.uid || ""),
-                                            Number(playlistCard.modelData.kind || 0))
+                                        root.openPlaylistCard(playlistCard)
                                     }
                                 }
 
@@ -354,14 +362,7 @@ Item {
                                     text: qsTr("Слушать")
 
                                     onClicked: {
-                                        if (!root.controller) {
-                                            return
-                                        }
-
-                                        root.controller.openPersonalPlaylist(
-                                            String(playlistCard.modelData.id || ""),
-                                            String(playlistCard.modelData.uid || ""),
-                                            Number(playlistCard.modelData.kind || 0))
+                                        root.openPlaylistCard(playlistCard)
                                     }
                                 }
 
@@ -369,14 +370,7 @@ Item {
                                     text: qsTr("Открыть")
 
                                     onClicked: {
-                                        if (!root.controller) {
-                                            return
-                                        }
-
-                                        root.controller.openPersonalPlaylist(
-                                            String(playlistCard.modelData.id || ""),
-                                            String(playlistCard.modelData.uid || ""),
-                                            Number(playlistCard.modelData.kind || 0))
+                                        root.openPlaylistCard(playlistCard)
                                     }
                                 }
 

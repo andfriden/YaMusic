@@ -112,7 +112,7 @@ PersonalLandingSection PersonalLanding::buildSection(
         payload.value(QStringLiteral("favorites")).toObject();
     if (!favorites.isEmpty()) {
       PersonalPlaylist playlist;
-      playlist.id = QStringLiteral("likes");
+      playlist.id = SpecialPlaylistId::Likes;
       playlist.title = favorites.value(QStringLiteral("title")).toString();
       if (playlist.title.isEmpty())
         playlist.title = QCoreApplication::translate("YaMusic", "Мне нравится");
@@ -137,7 +137,7 @@ PersonalLandingSection PersonalLanding::buildSection(
         payload.value(QStringLiteral("history")).toObject();
     if (!history.isEmpty()) {
       PersonalPlaylist playlist;
-      playlist.id = QStringLiteral("history");
+      playlist.id = SpecialPlaylistId::History;
       playlist.title = history.value(QStringLiteral("title")).toString();
       if (playlist.title.isEmpty())
         playlist.title = QCoreApplication::translate("YaMusic", "История");

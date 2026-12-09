@@ -1,6 +1,7 @@
 #include "AppController.h"
 #include "../Yandex/Auth/YandexAuth.h"
 #include <QCoreApplication>
+#include "../Yandex/Personal/PersonalLanding.h"
 #include "../Yandex/Personal/PlaylistLink.h"
 
 void AppController::selectSearchResult(int index) {
@@ -47,18 +48,20 @@ void AppController::selectPersonalPlaylist(const QString &uid, int kind) {
 void AppController::openPersonalPlaylist(const QString &id, const QString &uid, int kind) {
   const QString specialId = id.trimmed();
 
-  if (specialId == QLatin1String("likes")) {
+  if (specialId == SpecialPlaylistId::Likes) {
     openLikesPage();
     return;
   }
 
-  if (specialId == QLatin1String("history")) {
+  if (specialId == SpecialPlaylistId::History) {
     openHistoryPage();
     return;
   }
 
   const QString playlistUid = uid.trimmed();
 
+  // Невалидные uid/kind игнорируются молча: карточки приходят из разных
+  // источников, и статус об ошибке здесь был бы шумом.
   if (playlistUid.isEmpty() || kind <= 0) {
     return;
   }

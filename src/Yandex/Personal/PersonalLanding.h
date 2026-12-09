@@ -12,6 +12,11 @@
 
 #include <functional>
 
+namespace SpecialPlaylistId {
+inline const QString Likes = QStringLiteral("likes");
+inline const QString History = QStringLiteral("history");
+}
+
 struct PersonalLandingItem {
   QString id;
   QString type;
