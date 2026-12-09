@@ -21,7 +21,6 @@ public:
   QHash<int, QByteArray> roleNames() const override;
   void setSections(const QList<PersonalLandingSection> &sections);
   void clear();
-  int count() const;
 
 private:
   QList<PersonalLandingSection> m_sections;

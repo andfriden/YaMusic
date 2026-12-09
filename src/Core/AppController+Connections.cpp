@@ -222,20 +222,6 @@ void AppController::connectPersonal() {
 
   connect(m_personalController, &PersonalController::podcastsChanged, this,
           &AppController::podcastsChanged);
-
-  connect(m_personalController, &PersonalController::personalPlaylistSelected, this,
-          [this](const PersonalPlaylist &playlist) {
-            m_libraryController->loadPlaylist(playlist.uid, playlist.kind);
-
-            // Для персональных подборок («Собираем для вас»)
-            // сервер не отдаёт similar-entities, поэтому
-            // подставляем остальные плейлисты из того же раздела.
-
-            m_libraryController->setSimilarPlaylistsFallback(
-                m_personalController->recommendationPlaylistsData(
-                    playlist.uid,
-                    playlist.kind));
-          });
 }
 
 void AppController::connectArtist() {

@@ -6,12 +6,9 @@ import YaMusic 1.0
 Item {
     id: root
 
-    property var controller
     property string coverUri: ""
     property string title: ""
     property int trackCount: 0
-    property int year: 0
-    property string subtitle: ""
 
     property int cardWidth: 180
     property int cardHeight: 0
@@ -163,11 +160,9 @@ Item {
 
             height: 16
 
-            text: root.subtitle.length > 0
-                ? root.subtitle
-                : root.trackCount > 0
-                    ? qsTr("%1 треков").arg(root.trackCount)
-                    : ""
+            text: root.trackCount > 0
+                ? qsTr("%1 треков").arg(root.trackCount)
+                : ""
 
             color: AppTheme.textSecondary
             font.pixelSize: 11

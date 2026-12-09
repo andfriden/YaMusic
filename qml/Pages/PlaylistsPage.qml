@@ -85,7 +85,6 @@ Item {
                         delegate: PlaylistCard {
                             required property var modelData
 
-                            controller: root.controller
                             coverUri: String(modelData.coverUri || "")
                             title: String(modelData.title || "")
                             trackCount: Number(modelData.trackCount || 0)

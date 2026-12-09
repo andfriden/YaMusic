@@ -73,7 +73,3 @@ void PersonalPlaylistsModel::clear() {
   endResetModel();
 }
 
-int PersonalPlaylistsModel::count() const {
-  return m_sections.size();
-}
-

@@ -57,11 +57,13 @@ void AppController::openPersonalPlaylist(const QString &id, const QString &uid, 
     return;
   }
 
-  if (uid.trimmed().isEmpty() || kind <= 0) {
+  const QString playlistUid = uid.trimmed();
+
+  if (playlistUid.isEmpty() || kind <= 0) {
     return;
   }
 
-  selectPersonalPlaylist(uid, kind);
+  selectPersonalPlaylist(playlistUid, kind);
 }
 
 bool AppController::openPlaylistUrl(const QString &link) {

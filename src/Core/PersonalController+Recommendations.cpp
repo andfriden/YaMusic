@@ -81,47 +81,6 @@ void PersonalController::loadRecommendations() {
   m_newPlaylistsService->load();
 }
 
-void PersonalController::selectPersonalPlaylist(const QString &uid, int kind) {
-  const QString playlistUid = uid.trimmed();
-
-  if (playlistUid.isEmpty() || kind <= 0) {
-    emit statusChanged(QCoreApplication::translate("YaMusic", "Некорректный плейлист"));
-    return;
-  }
-
-  PersonalPlaylist selectedPlaylist;
-
-  for (const PersonalPlaylist &playlist : m_recommendationPlaylists) {
-    if (playlist.uid == playlistUid && playlist.kind == kind) {
-      selectedPlaylist = playlist;
-      break;
-    }
-  }
-
-  if (selectedPlaylist.uid.isEmpty()) {
-    for (const PersonalLandingSection &section : m_recommendationSections) {
-      for (const PersonalPlaylist &playlist : section.playlists) {
-        if (playlist.uid == playlistUid && playlist.kind == kind) {
-          selectedPlaylist = playlist;
-          break;
-        }
-      }
-
-      if (!selectedPlaylist.uid.isEmpty()) {
-        break;
-      }
-    }
-  }
-
-  if (selectedPlaylist.uid.isEmpty()) {
-    emit statusChanged(QCoreApplication::translate("YaMusic", "Плейлист не найден"));
-    return;
-  }
-
-  m_myWaveQueueActive = false;
-  m_waitingForMoreMyWave = false;
-  emit personalPlaylistSelected(selectedPlaylist);
-}
 void PersonalController::loadWheel() {
   m_wheelItems.clear();
   emit wheelItemsChanged();

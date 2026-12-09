@@ -71,8 +71,6 @@ public:
 
   Q_INVOKABLE void loadWheel();
 
-  Q_INVOKABLE void selectPersonalPlaylist(const QString &uid, int kind);
-
   Q_INVOKABLE void selectRecentListening(int index);
 
   // Деактивирует сессию «Моей волны»: при выходе в обычный плейлист,
@@ -137,8 +135,6 @@ signals:
   void wheelItemsChanged();
 
   void myWaveTrackSelected(const Track &track);
-
-  void personalPlaylistSelected(const PersonalPlaylist &playlist);
 
 private:
   void connectMyWave();
