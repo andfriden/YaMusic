@@ -127,6 +127,33 @@ set_source_files_properties(
         "assets/app-icon.svg"
 )
 
+# Иконки для трея: прозрачный фон вместо чёрного квадрата. Монохромная
+# используется на macOS как template (система сама перекрашивает её под
+# светлую или тёмную панель), цветная — на Windows.
+set(
+        YAMUSIC_TRAY_ICON_SVG
+        "${YAMUSIC_RESOURCES_ROOT}/tray-icon.svg"
+)
+
+set(
+        YAMUSIC_TRAY_ICON_COLOR_SVG
+        "${YAMUSIC_RESOURCES_ROOT}/tray-icon-color.svg"
+)
+
+set_source_files_properties(
+        "${YAMUSIC_TRAY_ICON_SVG}"
+        PROPERTIES
+        QT_RESOURCE_ALIAS
+        "assets/tray-icon.svg"
+)
+
+set_source_files_properties(
+        "${YAMUSIC_TRAY_ICON_COLOR_SVG}"
+        PROPERTIES
+        QT_RESOURCE_ALIAS
+        "assets/tray-icon-color.svg"
+)
+
 # =============================================================
 # Windows icon resource
 # =============================================================
@@ -641,6 +668,8 @@ qt_add_qml_module(
         RESOURCES
         "${YAMUSIC_GENRE_PLAYLISTS_CSV}"
         "${YAMUSIC_ICON_SVG}"
+        "${YAMUSIC_TRAY_ICON_SVG}"
+        "${YAMUSIC_TRAY_ICON_COLOR_SVG}"
 
         QML_FILES
         ${YAMUSIC_QML_FILES}

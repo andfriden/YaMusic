@@ -235,7 +235,15 @@ ApplicationWindow {
 
         Platform.SystemTrayIcon {
             visible: true
-            icon.source: "qrc:/qt/qml/YaMusic/assets/app-icon.svg"
+
+            // На macOS монохромная иконка объявляется mask: система рисует
+            // её как template и перекрашивает под светлую или тёмную панель.
+            // На Windows template нет, поэтому берём цветной вариант.
+            icon.source: Qt.platform.os === "osx"
+                ? "qrc:/qt/qml/YaMusic/assets/tray-icon.svg"
+                : "qrc:/qt/qml/YaMusic/assets/tray-icon-color.svg"
+            icon.mask: Qt.platform.os === "osx"
+
             tooltip: window.trayTooltip
 
             menu: Platform.Menu {
