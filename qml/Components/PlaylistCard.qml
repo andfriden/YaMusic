@@ -23,35 +23,18 @@ Item {
         ? root.cardHeight
         : Math.round(root.cardWidth + 45)
 
-    // Невидимый источник для тени — тот же контур, что и карточка.
-    // opacity:0 (не visible:false), чтобы MultiEffect мог отрендерить
-    // источник в скрытый буфер.
-    Rectangle {
-        id: shadowSource
-
-        anchors.fill: parent
-        radius: root.cornerRadius
-        color: "black"
-        opacity: 0
-    }
-
-    // Мягкая тень под карточкой через MultiEffect (QtQuick.Effects).
-    MultiEffect {
-        id: shadow
-
+    RectangularShadow {
         anchors.fill: parent
         z: -1
 
-        source: shadowSource
-        shadowEnabled: true
+        radius: root.cornerRadius
+        blur: 10
+        offset: Qt.vector2d(0, 5)
+        color: AppTheme.shadowColor
 
-        shadowBlur: 0.5
-        shadowColor: AppTheme.shadowColor
-        shadowVerticalOffset: 5
-        shadowHorizontalOffset: 0
-        shadowOpacity: mouseArea.containsMouse ? 0.9 : 0.5
+        opacity: mouseArea.containsMouse ? 0.9 : 0.5
 
-        Behavior on shadowOpacity {
+        Behavior on opacity {
             NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
         }
     }

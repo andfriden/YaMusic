@@ -193,15 +193,15 @@ Item {
                                     anchors.top: parent.top
 
                                     // Мягкая тень под обложкой.
-                                    MultiEffect {
+                                    RectangularShadow {
                                         anchors.fill: parent
-                                        source: artworkBox
-                                        shadowEnabled: true
-                                        shadowBlur: 0.4
-                                        shadowColor: AppTheme.shadowColor
-                                        shadowVerticalOffset: 4
-                                        shadowOpacity: 0.5
                                         z: -1
+
+                                        radius: 12
+                                        blur: 9
+                                        offset: Qt.vector2d(0, 4)
+                                        color: AppTheme.shadowColor
+                                        opacity: 0.5
                                     }
 
                                     Rectangle {
