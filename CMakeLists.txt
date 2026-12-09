@@ -1418,6 +1418,31 @@ add_test(
 )
 
 qt_add_executable(
+        tst_personal_playlists_model
+        tests/tst_personal_playlists_model.cpp
+        src/Models/Personal/PersonalPlaylistsModel.cpp
+)
+
+set_target_properties(
+        tst_personal_playlists_model
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_personal_playlists_model
+        PRIVATE
+        Qt6::Core
+        Qt6::Test
+)
+
+add_test(
+        NAME personal_playlists_model
+        COMMAND tst_personal_playlists_model
+)
+
+qt_add_executable(
         tst_pins_parser
         tests/tst_pins_parser.cpp
         src/Yandex/Personal/PinsParser.cpp

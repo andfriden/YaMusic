@@ -3,8 +3,11 @@
 #include "../../Models/Track.h"
 
 #include <QJsonArray>
+#include <QJsonObject>
 #include <QList>
 #include <QString>
+
+struct PersonalLandingSection;
 
 // Чистые преобразования блоков лендинга: без сети и состояния сервиса,
 // поэтому проверяются отдельными тестами.
@@ -16,5 +19,10 @@ QString sectionType(const QString &blockType);
 // NEW_RELEASES: релизы приходят объектом album, а исполнители — рядом,
 // на уровне записи. Возвращает только альбомы с id и названием.
 QList<Album> albumsFromNewReleases(const QJsonArray &entries);
+
+// LIKES_AND_HISTORY: секция «Ваша музыка» с карточками «Мне нравится» и
+// «История». У них нет uid/kind, переход разводится по id.
+PersonalLandingSection likesAndHistorySection(const QString &blockId,
+                                              const QJsonObject &payload);
 
 } // namespace LandingBlocks

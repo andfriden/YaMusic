@@ -1,4 +1,5 @@
 #include "../src/Yandex/Personal/LandingBlocks.h"
+#include "../src/Yandex/Personal/PersonalLanding.h"
 
 #include <QtTest>
 
@@ -14,6 +15,8 @@ private slots:
   void albumsFromNewReleases();
   void albumsSkipIncompleteEntries();
   void albumsTakeArtistsFromEntry();
+  void likesAndHistory();
+  void likesAndHistoryHandlesEmptyPayload();
 };
 
 void LandingBlocksTest::sectionTypeKnownBlocks() {
@@ -102,6 +105,58 @@ void LandingBlocksTest::albumsTakeArtistsFromEntry() {
   QCOMPARE(albums.size(), 1);
   QCOMPARE(albums.at(0).artists.size(), 1);
   QCOMPARE(albums.at(0).artists.at(0).name, QStringLiteral("Артист"));
+}
+
+void LandingBlocksTest::likesAndHistory() {
+  const QJsonObject payload = QJsonObject::fromVariantMap({
+      {QStringLiteral("favorites"),
+       QVariantMap{{QStringLiteral("title"), QStringLiteral("Любимое")},
+                   {QStringLiteral("count"), 42},
+                   {QStringLiteral("trackCovers"),
+                    QVariantList{QVariantMap{
+                        {QStringLiteral("uri"), QStringLiteral("avatars/likes")}}}}}},
+      {QStringLiteral("history"),
+       QVariantMap{
+           {QStringLiteral("title"), QStringLiteral("Недавнее")},
+           {QStringLiteral("subtitleElements"),
+            QVariantList{QStringLiteral("12 треков"), QStringLiteral("сегодня")}},
+           {QStringLiteral("trackCovers"),
+            QVariantList{QVariantMap{
+                {QStringLiteral("uri"), QStringLiteral("avatars/history")}}}}}},
+  });
+
+  const PersonalLandingSection section =
+      LandingBlocks::likesAndHistorySection(QStringLiteral("likes-block"), payload);
+
+  QCOMPARE(section.id, QStringLiteral("likes-block"));
+  QCOMPARE(section.type, QStringLiteral("likes-and-history"));
+  QCOMPARE(section.title, QStringLiteral("Ваша музыка"));
+  QCOMPARE(section.playlists.size(), 2);
+
+  const PersonalPlaylist &likes = section.playlists.at(0);
+  QCOMPARE(likes.id, QStringLiteral("likes"));
+  QCOMPARE(likes.title, QStringLiteral("Любимое"));
+  QCOMPARE(likes.coverUri, QStringLiteral("avatars/likes"));
+  QCOMPARE(likes.description, QStringLiteral("Треков: 42"));
+  QVERIFY(likes.uid.isEmpty());
+  QCOMPARE(likes.kind, 0);
+
+  const PersonalPlaylist &history = section.playlists.at(1);
+  QCOMPARE(history.id, QStringLiteral("history"));
+  QCOMPARE(history.title, QStringLiteral("Недавнее"));
+  QCOMPARE(history.coverUri, QStringLiteral("avatars/history"));
+  QCOMPARE(history.description, QStringLiteral("12 треков, сегодня"));
+  QVERIFY(history.uid.isEmpty());
+  QCOMPARE(history.kind, 0);
+}
+
+void LandingBlocksTest::likesAndHistoryHandlesEmptyPayload() {
+  const PersonalLandingSection section =
+      LandingBlocks::likesAndHistorySection(QStringLiteral("empty"), QJsonObject());
+
+  QCOMPARE(section.type, QStringLiteral("likes-and-history"));
+  QCOMPARE(section.title, QStringLiteral("Ваша музыка"));
+  QVERIFY(section.playlists.isEmpty());
 }
 
 QTEST_GUILESS_MAIN(LandingBlocksTest)
