@@ -327,7 +327,7 @@ Item {
 
                                 onClicked: (mouse) => {
                                     if (mouse.button === Qt.RightButton) {
-                                        playlistCard.cardMenu.open()
+                                        cardMenu.open()
                                         return
                                     }
 
@@ -349,7 +349,7 @@ Item {
                                 }
 
                                 onPressAndHold: {
-                                    playlistCard.cardMenu.open()
+                                    cardMenu.open()
                                 }
                             }
 
@@ -378,8 +378,8 @@ Item {
                                     text: qsTr("Переименовать")
 
                                     onClicked: {
-                                        playlistCard.renameDialog.newName = String(playlistCard.modelData.title || "")
-                                        playlistCard.renameDialog.open()
+                                        renameDialog.newName = String(playlistCard.modelData.title || "")
+                                        renameDialog.open()
                                     }
                                 }
 
@@ -387,7 +387,7 @@ Item {
                                     text: qsTr("Удалить")
 
                                     onClicked: {
-                                        playlistCard.deleteDialog.open()
+                                        deleteDialog.open()
                                     }
                                 }
                             }
