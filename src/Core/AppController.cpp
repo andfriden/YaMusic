@@ -578,9 +578,6 @@ ArtistController *AppController::artistController() const {
    return m_artistController;
  }
 
-PersonalController *AppController::personalController() const {
-   return m_personalController;
- }
 
 GenreController *AppController::genreController() const {
 return m_genreController;

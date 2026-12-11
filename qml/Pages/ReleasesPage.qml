@@ -12,29 +12,18 @@ Item {
     implicitWidth: width
     height: implicitHeight
 
-    readonly property var personalController:
-        root.controller !== null && root.controller !== undefined &&
-        root.controller.personalController !== undefined
-            ? root.controller.personalController
-            : null
-
     readonly property int cardWidth: 180
     readonly property int cardSpacing: 18
 
-    // У результата C++-метода нет NOTIFY-сигнала: ревизия пересчитывает
-    // привязку после загрузки рекомендаций.
-    property int recommendationsRevision: 0
-
     readonly property var albums: {
-        root.recommendationsRevision
-        return root.personalController !== null
-            ? root.personalController.newReleasesAlbums()
-            : []
-    }
+        if (root.controller === null || root.controller === undefined) {
+            return []
+        }
 
-    Connections {
-        target: root.personalController
-        function onRecommendationsLoaded() { root.recommendationsRevision++ }
+        // Ревизия — зависимость привязки: метод без NOTIFY-сигнала.
+        root.controller.recommendationsRevision
+
+        return root.controller.newReleasesAlbums()
     }
 
     readonly property int columns: Math.max(

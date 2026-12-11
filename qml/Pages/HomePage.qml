@@ -19,12 +19,6 @@ Item {
     signal playlistsRequested()
     signal stationPageRequested(string stationType, string stationTag, string title)
 
-    readonly property var personalController:
-        root.controller !== null && root.controller !== undefined &&
-        root.controller.personalController !== undefined
-            ? root.controller.personalController
-            : null
-
     readonly property var stationsController:
         root.controller !== null && root.controller !== undefined &&
         root.controller.stationsController !== undefined
@@ -32,8 +26,8 @@ Item {
             : null
 
     readonly property var wheelItems:
-        root.personalController !== null && root.personalController.wheelItems
-            ? root.personalController.wheelItems
+        root.controller !== null && root.controller !== undefined
+            ? root.controller.wheelItems
             : []
 
     // «Новое для тебя»: альбомы, подборки, артисты из Колеса.

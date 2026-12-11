@@ -222,6 +222,15 @@ void AppController::connectPersonal() {
 
   connect(m_personalController, &PersonalController::podcastsChanged, this,
           &AppController::podcastsChanged);
+
+  connect(m_personalController, &PersonalController::wheelItemsChanged, this,
+          &AppController::wheelItemsChanged);
+
+  connect(m_personalController, &PersonalController::recommendationsLoaded, this,
+          [this]() {
+            ++m_recommendationsRevision;
+            emit recommendationsRevisionChanged();
+          });
 }
 
 void AppController::connectArtist() {

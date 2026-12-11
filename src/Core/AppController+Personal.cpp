@@ -15,3 +15,15 @@ void AppController::loadRecommendations() {
 void AppController::loadWheel() {
   m_personalController->loadWheel();
 }
+
+QVariantList AppController::wheelItems() const {
+  return m_personalController->wheelItems();
+}
+
+int AppController::recommendationsRevision() const {
+  return m_recommendationsRevision;
+}
+
+QVariantList AppController::newReleasesAlbums() const {
+  return m_personalController->newReleasesAlbums();
+}

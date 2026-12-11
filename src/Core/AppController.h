@@ -98,7 +98,8 @@ class AppController : public QObject {
 
   Q_PROPERTY(AlbumController *albumController READ albumController CONSTANT)
   Q_PROPERTY(ArtistController *artistController READ artistController CONSTANT)
-  Q_PROPERTY(PersonalController *personalController READ personalController CONSTANT)
+  Q_PROPERTY(QVariantList wheelItems READ wheelItems NOTIFY wheelItemsChanged)
+  Q_PROPERTY(int recommendationsRevision READ recommendationsRevision NOTIFY recommendationsRevisionChanged)
   Q_PROPERTY(GenreController *genreController READ genreController CONSTANT)
   Q_PROPERTY(StationsController *stationsController READ stationsController CONSTANT)
   Q_PROPERTY(LyricsController *lyricsController READ lyricsController CONSTANT)
@@ -332,7 +333,9 @@ public:
 
   AlbumController *albumController() const;
   ArtistController *artistController() const;
-  PersonalController *personalController() const;
+  QVariantList wheelItems() const;
+  int recommendationsRevision() const;
+  Q_INVOKABLE QVariantList newReleasesAlbums() const;
   GenreController *genreController() const;
   StationsController *stationsController() const;
   LyricsController *lyricsController() const;
@@ -477,6 +480,9 @@ signals:
 
   void recommendationsLoaded();
 
+  void wheelItemsChanged();
+  void recommendationsRevisionChanged();
+
   void podcastsChanged();
 
   void currentPlaylistChanged();
@@ -562,6 +568,7 @@ private:
   PlaybackController *m_playbackController;
   LibraryController *m_libraryController;
   PersonalController *m_personalController;
+  int m_recommendationsRevision = 0;
   HomeFeedController *m_homeFeed = nullptr;
   SearchController *m_searchController;
   SimilarTracksModel *m_similarTracksModel;
