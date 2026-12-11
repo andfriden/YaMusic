@@ -3,6 +3,8 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 Item {
     id: root
 
@@ -73,6 +75,10 @@ Item {
         }
 
         Grid {
+            property real cardWidth: root.cardWidth
+            property real cardHeight: root.cardHeight
+            property var controller: root.controller
+
             width: parent.width
 
             columns: root.columns
@@ -82,8 +88,14 @@ Item {
                 model: root.albums
 
                 delegate: Item {
-                    width: root.cardWidth
-                    height: root.cardHeight
+                    id: releaseCard
+
+                    required property var modelData
+
+                    readonly property var host: parent
+
+                    width: releaseCard.host.cardWidth
+                    height: releaseCard.host.cardHeight
 
                     HoverHandler { id: cardHover }
                     ToolTip.visible: cardHover.hovered
@@ -94,8 +106,8 @@ Item {
                     Rectangle {
                         id: artwork
 
-                        width: root.cardWidth
-                        height: root.cardWidth
+                        width: releaseCard.host.cardWidth
+                        height: releaseCard.host.cardWidth
                         radius: 12
                         color: AppTheme.panelSubtle
                         clip: true
@@ -105,8 +117,10 @@ Item {
 
                             anchors.fill: parent
 
-                            source: modelData.coverUri && String(modelData.coverUri).length > 0
-                                ? "image://yandex/" + String(modelData.coverUri)
+                            source: releaseCard.modelData.coverUri &&
+                                String(releaseCard.modelData.coverUri).length > 0
+                                ? "image://yandex/" +
+                                    String(releaseCard.modelData.coverUri)
                                 : ""
 
                             sourceSize: Qt.size(artwork.width * 2, artwork.height * 2)
@@ -134,10 +148,12 @@ Item {
                             cursorShape: Qt.PointingHandCursor
 
                             onClicked: {
-                                const albumId = String(modelData.albumId || "")
+                                const albumId =
+                                    String(releaseCard.modelData.albumId || "")
 
-                                if (root.controller && albumId.length > 0) {
-                                    root.controller.loadAlbum(albumId)
+                                if (releaseCard.host.controller &&
+                                    albumId.length > 0) {
+                                    releaseCard.host.controller.loadAlbum(albumId)
                                 }
                             }
                         }
@@ -153,7 +169,8 @@ Item {
 
                         height: 18
 
-                        text: String(modelData.artist || "") || qsTr("Неизвестный исполнитель")
+                        text: String(releaseCard.modelData.artist || "") ||
+                            qsTr("Неизвестный исполнитель")
                         color: AppTheme.textPrimary
                         font.pixelSize: 13
                         font.weight: Font.Medium
@@ -172,7 +189,7 @@ Item {
 
                         height: 16
 
-                        text: String(modelData.title || "")
+                        text: String(releaseCard.modelData.title || "")
 
                         color: AppTheme.textSecondary
                         font.pixelSize: 12

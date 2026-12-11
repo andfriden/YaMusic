@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls.Basic
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 // «Смотреть всё» у блока лендинга: альбомы, плейлисты и исполнители.
 Item {
     id: root
@@ -54,6 +56,8 @@ Item {
         }
 
         Flow {
+            property var controller: root.controller
+
             width: parent.width
             spacing: 18
 
@@ -66,6 +70,8 @@ Item {
                     required property var modelData
                     required property int index
 
+                    readonly property var host: parent
+
                     width: 164
                     height: 232
 
@@ -76,7 +82,7 @@ Item {
                         Rectangle {
                             width: 164
                             height: 164
-                            radius: modelData.round ? 82 : 10
+                            radius: card.modelData.round ? 82 : 10
                             clip: true
                             color: AppTheme.panel
 
@@ -84,8 +90,10 @@ Item {
                                 anchors.fill: parent
                                 sourceSize: Qt.size(328, 328)
                                 fillMode: Image.PreserveAspectCrop
-                                source: modelData.coverUri && modelData.coverUri.length > 0
-                                    ? "image://yandex/" + modelData.coverUri + "?size=328"
+                                source: card.modelData.coverUri &&
+                                    card.modelData.coverUri.length > 0
+                                    ? "image://yandex/" + card.modelData.coverUri +
+                                        "?size=328"
                                     : ""
                             }
                         }
@@ -93,7 +101,7 @@ Item {
                         Text {
                             width: parent.width
 
-                            text: modelData.title || ""
+                            text: card.modelData.title || ""
                             color: AppTheme.textPrimary
                             font.pixelSize: 13
                             wrapMode: Text.WordWrap
@@ -104,7 +112,7 @@ Item {
                         Text {
                             width: parent.width
 
-                            text: modelData.subtitle || ""
+                            text: card.modelData.subtitle || ""
                             color: AppTheme.textSecondary
                             font.pixelSize: 11
                             wrapMode: Text.WordWrap
@@ -119,7 +127,7 @@ Item {
                         cursorShape: Qt.PointingHandCursor
 
                         onClicked: {
-                            if (root.controller) root.controller.openEntity(card.index)
+                            if (card.host.controller) card.host.controller.openEntity(card.index)
                         }
                     }
                 }
