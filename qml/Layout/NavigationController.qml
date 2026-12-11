@@ -1,5 +1,4 @@
 import QtQuick
-import YaMusic 1.0
 
 pragma ComponentBehavior: Bound
 
@@ -86,11 +85,15 @@ Item {
         root.currentDetailId = normalizedId
 
         if (extra) {
+            // extra — произвольный JS-объект: qmllint 6.9 не выводит его
+            // тип и ошибочно ругается на отсутствующие члены.
+            // qmllint disable missing-property
             root.currentGenreTitle = extra.title || ""
             root.currentGenreImage = extra.image || ""
             root.currentGenreColor = extra.color || ""
             root.currentStationType = extra.stationType || ""
             root.currentStationTag = extra.stationTag || ""
+            // qmllint enable missing-property
         }
 
         root.requestPageLoad()
