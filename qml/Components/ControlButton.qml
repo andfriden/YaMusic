@@ -1,6 +1,8 @@
 import QtQuick
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 // Круглая кнопка управления плеером с подсказкой.
 Rectangle {
         id: controlButton

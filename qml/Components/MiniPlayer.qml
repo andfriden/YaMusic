@@ -5,6 +5,8 @@ import QtQuick.Window
 import QtMultimedia
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 // Компактное отдельное окно поверх других окон: диск-обложка, название,
 // артист и кнопки управления. Живёт в собственном QQuickWindow, но делит
 // с основным окном один QQmlEngine, поэтому видит AppTheme-сингилтон,

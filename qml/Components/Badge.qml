@@ -1,6 +1,8 @@
 import QtQuick
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 // Маленький бейдж-пилюля для пометок трека: «AI» (контент сгенерирован
 // ИИ) и «Без цензуры» (у трека есть нецензурная версия).
 Rectangle {

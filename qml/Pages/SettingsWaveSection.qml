@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls.Basic
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 // «Моя волна»: язык, характер и настроение подборки.
 Column {
     id: root

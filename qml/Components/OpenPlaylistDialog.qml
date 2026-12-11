@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls.Basic
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 // Ввод ссылки на плейлист Яндекс Музыки. Ссылку разбирает контроллер;
 // здесь только поле, подсказка и сообщение об ошибке.
 Popup {

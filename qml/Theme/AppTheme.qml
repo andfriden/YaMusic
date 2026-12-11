@@ -2,6 +2,8 @@ pragma Singleton
 
 import QtQuick
 
+pragma ComponentBehavior: Bound
+
 QtObject {
     id: theme
 

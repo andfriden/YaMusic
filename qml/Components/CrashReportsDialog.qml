@@ -3,6 +3,8 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 // Отчёты о падениях: список сохранённых отчётов, текст выбранного и
 // отправка в трекер проекта.
 //

@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls.Basic
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 // Всплывающая подсказка для кнопок плеера. Появляется над кнопкой через
 // небольшую задержку, пока курсор в её MouseArea, и не перехватывает клики.
 Popup {

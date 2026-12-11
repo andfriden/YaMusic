@@ -4,6 +4,8 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 Rectangle {
     id: root
 

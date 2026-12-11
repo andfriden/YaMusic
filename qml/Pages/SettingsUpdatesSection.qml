@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls.Basic
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 // Раздел «Обновления»: автопроверка и кнопка ручной проверки.
 Column {
     id: root

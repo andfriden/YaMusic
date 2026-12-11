@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Window
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 // Расширенный плеер в отдельном окне поверх основного. Делит с основным
 // окном один QQmlEngine, поэтому AppTheme, appController и image-провайдер
 // "yandex" доступны здесь так же, как в любом загружаемом QML. Окно
