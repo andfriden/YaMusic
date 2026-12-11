@@ -2,11 +2,12 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Window
 import YaMusic 1.0
-
 import "Layout"
 import "Home"
 import "Components"
 import "Pages"
+
+pragma ComponentBehavior: Bound
 
 ApplicationWindow {
     id: window
@@ -230,36 +231,77 @@ ApplicationWindow {
     // Плагин темы KDE обслуживает SystemTrayIcon через KStatusNotifierItem,
     // а тот внутри создаёт QMenu — QWidget, и в QGuiApplication это фатально:
     // «QWidget: Cannot create a QWidget without QApplication».
+    // В режиме Bound содержимое Component не видит ни window, ни appController,
+    // поэтому значок грузится по source, значения приходят через Binding,
+    // а сигналы — через Connections.
     Loader {
         id: trayIconLoader
 
         active: Qt.platform.os !== "linux"
+        source: active ? "Components/AppTrayIcon.qml" : ""
+    }
 
-        sourceComponent: Component {
-            AppTrayIcon {
-                tooltip: window.trayTooltip
-                windowVisible: window.visible
-                playing: appController.playing
-                hasTrack: appController.currentTrackId !== ""
-                canSkip: appController.queueCount > 0
+    Binding {
+        target: trayIconLoader.item
+        property: "tooltip"
+        value: window.trayTooltip
+        when: trayIconLoader.item !== null
+    }
 
-                onToggleWindowRequested: window.toggleWindow()
+    Binding {
+        target: trayIconLoader.item
+        property: "windowVisible"
+        value: window.visible
+        when: trayIconLoader.item !== null
+    }
 
-                onPlayPauseRequested: {
-                    if (appController.playing)
-                        appController.pause()
-                    else
-                        appController.play()
-                }
+    Binding {
+        target: trayIconLoader.item
+        property: "playing"
+        value: appController.playing
+        when: trayIconLoader.item !== null
+    }
 
-                onNextRequested: appController.next()
-                onPreviousRequested: appController.previous()
+    Binding {
+        target: trayIconLoader.item
+        property: "hasTrack"
+        value: appController.currentTrackId !== ""
+        when: trayIconLoader.item !== null
+    }
 
-                onQuitRequested: {
-                    window.quitting = true
-                    Qt.quit()
-                }
-            }
+    Binding {
+        target: trayIconLoader.item
+        property: "canSkip"
+        value: appController.queueCount > 0
+        when: trayIconLoader.item !== null
+    }
+
+    Connections {
+        target: trayIconLoader.item
+        ignoreUnknownSignals: true
+
+        function onToggleWindowRequested() {
+            window.toggleWindow()
+        }
+
+        function onPlayPauseRequested() {
+            if (appController.playing)
+                appController.pause()
+            else
+                appController.play()
+        }
+
+        function onNextRequested() {
+            appController.next()
+        }
+
+        function onPreviousRequested() {
+            appController.previous()
+        }
+
+        function onQuitRequested() {
+            window.quitting = true
+            Qt.quit()
         }
     }
 }
