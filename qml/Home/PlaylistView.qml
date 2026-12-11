@@ -60,6 +60,7 @@ Item {
 
                 property var controller: root.controller
                 property var addPopup: addToPlaylistPopup
+                property int rowHeight: 68
                 property bool removable:
                     tracksView.controller !== null &&
                     tracksView.controller.currentPlaylistKind > 0
@@ -79,6 +80,8 @@ Item {
                 delegate: Item {
                     id: playlistTrack
 
+                    readonly property var view: ListView.view
+
                     required property int index
                     required property string trackId
                     required property string title
@@ -91,15 +94,14 @@ Item {
                     required property int durationMs
                     required property bool liked
 
-                    width: ListView.view.width -
-                        (ListView.view.ScrollBar.vertical.visible ? 10 : 0)
+                    width: view.width -
+                        (view.ScrollBar.vertical.visible ? 10 : 0)
+                    height: view.rowHeight
 
                     TrackRow {
                         anchors.fill: parent
 
-                        // qmllint disable missing-property
-                        controller: ListView.view.controller
-                        // qmllint enable missing-property
+                        controller: playlistTrack.view.controller
                         rowIndex: playlistTrack.index
                         trackId: playlistTrack.trackId
                         title: playlistTrack.title
@@ -115,12 +117,12 @@ Item {
                         showDislike: true
                         showAdd: true
                         // qmllint disable missing-property
-                        showRemove: ListView.view.removable
+                        showRemove: playlistTrack.view.removable
                         // qmllint enable missing-property
 
                         onActivated: {
                             // qmllint disable missing-property
-                            const tracks = playlistTrack.ListView.view.controller
+                            const tracks = playlistTrack.view.controller
                             // qmllint enable missing-property
                             if (tracks !== null) {
                                 tracks.selectPlaylistTrack(playlistTrack.index)
@@ -129,7 +131,7 @@ Item {
 
                         onRemoveRequested: function(i) {
                             // qmllint disable missing-property
-                            const tracks = playlistTrack.ListView.view.controller
+                            const tracks = playlistTrack.view.controller
                             // qmllint enable missing-property
                             if (tracks !== null) {
                                 tracks.removeTrackFromPlaylist(i)
@@ -138,7 +140,7 @@ Item {
 
                         onAddRequested: function(trackId, albumId) {
                             // qmllint disable missing-property
-                            const popup = playlistTrack.ListView.view.addPopup
+                            const popup = playlistTrack.view.addPopup
                             // qmllint enable missing-property
                             popup.trackId = trackId
                             popup.albumId = albumId

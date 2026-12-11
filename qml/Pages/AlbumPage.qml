@@ -371,6 +371,8 @@ Item {
                     delegate: Item {
                         id: albumTrack
 
+                        readonly property var view: ListView.view
+
                         required property int index
                         required property string trackId
                         required property string title
@@ -383,8 +385,9 @@ Item {
                         required property bool liked
                         required property bool available
 
-                        width: ListView.view.width -
-                            (ListView.view.count > 6 ? 8 : 0)
+                        width: view.width -
+                            (view.count > 6 ? 8 : 0)
+                        height: 64
 
                         // Недоступные дорожки приглушаем, но клик оставляем —
                         // он объяснит причину вместо запроса, который вернёт 403.
@@ -393,9 +396,7 @@ Item {
                         TrackRow {
                             anchors.fill: parent
 
-                            // qmllint disable missing-property
-                            controller: ListView.view.controller
-                            // qmllint enable missing-property
+                            controller: albumTrack.view.controller
                             rowIndex: albumTrack.index
                             trackId: albumTrack.trackId
                             title: albumTrack.title
@@ -419,7 +420,7 @@ Item {
 
                             onActivated: {
                                 // qmllint disable missing-property
-                                const albums = albumTrack.ListView.view.albumTracks
+                                const albums = albumTrack.view.albumTracks
                                 // qmllint enable missing-property
                                 if (albums !== null) {
                                     albums.selectAlbumTrack(albumTrack.index)
@@ -428,7 +429,7 @@ Item {
 
                             onAddRequested: function(trackId, albumId) {
                                 // qmllint disable missing-property
-                                const popup = albumTrack.ListView.view.addPopup
+                                const popup = albumTrack.view.addPopup
                                 // qmllint enable missing-property
                                 popup.trackId = trackId
                                 popup.albumId = albumId
