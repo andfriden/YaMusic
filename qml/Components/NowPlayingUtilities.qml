@@ -3,6 +3,8 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 // Правый блок нижней панели: скачивание, текст, громкость, мини-плеер, развернуть.
 RowLayout {
     id: utilities
@@ -45,7 +47,7 @@ RowLayout {
             anchors.centerIn: parent
 
             property int dlState:
-                root.hasController && utilities.controller.downloadService
+                utilities.controller !== null && utilities.controller.downloadService
                     ? utilities.controller.downloadService.state
                     : 0
 
@@ -63,7 +65,7 @@ RowLayout {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
 
-            enabled: utilities.hasTrack && root.hasController
+            enabled: utilities.hasTrack && utilities.controller !== null
 
             onClicked: {
                 if (!utilities.controller) {
