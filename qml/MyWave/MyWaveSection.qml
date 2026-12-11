@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls.Basic
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 Item {
     id: root
 
@@ -147,6 +149,11 @@ Item {
             id: trackList
             objectName: "myWaveTrackList"
 
+            property var controller: root.controller
+            property var hasController: root.hasController
+            property int rowHeight: root.trackHeight
+            property bool compact: root.compactMode
+
             width: parent.width
             height: Math.max(0, Math.min(root.listHeight,
                 contentColumn.height - root.headerHeight - root.accentHeight
@@ -173,38 +180,68 @@ Item {
                 function onModelReset() { trackList.positionViewAtBeginning() }
             }
 
-            delegate: TrackRow {
-                width: trackList.width -
-                    (trackList.ScrollBar.vertical.visible ? 10 : 0)
+            delegate: Item {
+                id: waveTrack
 
-                controller: root.controller
-                rowIndex: model.index
-                trackId: model.trackId
-                title: model.title
-                artist: model.artist
-                artistId: model.artistId
-                artists: model.artists
-                album: model.album
-                albumId: model.albumId
-                coverUri: model.coverUri
-                durationMs: model.durationMs
+                required property int index
+                required property string trackId
+                required property string title
+                required property string artist
+                required property string artistId
+                required property var artists
+                required property string album
+                required property string albumId
+                required property string coverUri
+                required property int durationMs
 
-                // В модели "Моей волны" trackId есть, но подсвечиваем
-                // по паре title+artist — так надёжнее при повторах
-                currentMatch: "titleArtist"
+                width: ListView.view.width -
+                    (ListView.view.ScrollBar.vertical.visible ? 10 : 0)
+                // qmllint disable missing-property
+                height: ListView.view.rowHeight
+                // qmllint enable missing-property
 
-                rowHeight: root.trackHeight
-                showAdd: false
-                showLike: false
-                showDislike: true
+                TrackRow {
+                    anchors.fill: parent
 
-                // Альбом в компактном режиме скрываем — не хватает
-                // ширины
-                showAlbum: !root.compactMode && model.album.length > 0
+                    // qmllint disable missing-property
+                    controller: ListView.view.controller
+                    // qmllint enable missing-property
+                    rowIndex: waveTrack.index
+                    trackId: waveTrack.trackId
+                    title: waveTrack.title
+                    artist: waveTrack.artist
+                    artistId: waveTrack.artistId
+                    artists: waveTrack.artists
+                    album: waveTrack.album
+                    albumId: waveTrack.albumId
+                    coverUri: waveTrack.coverUri
+                    durationMs: waveTrack.durationMs
 
-                onActivated: {
-                    if (root.hasController) {
-                        root.controller.selectMyWaveTrack(model.index)
+                    // В модели "Моей волны" trackId есть, но подсвечиваем
+                    // по паре title+artist — так надёжнее при повторах
+                    currentMatch: "titleArtist"
+
+                    // qmllint disable missing-property
+                    rowHeight: ListView.view.rowHeight
+                    // qmllint enable missing-property
+                    showAdd: false
+                    showLike: false
+                    showDislike: true
+
+                    // Альбом в компактном режиме скрываем — не хватает ширины
+                    // qmllint disable missing-property
+                    showAlbum: !ListView.view.compact && waveTrack.album.length > 0
+                    // qmllint enable missing-property
+
+                    onActivated: {
+                        // qmllint disable missing-property
+                        const hasController = waveTrack.ListView.view.hasController
+                        const tracks = waveTrack.ListView.view.controller
+                        // qmllint enable missing-property
+
+                        if (hasController) {
+                            tracks.selectMyWaveTrack(waveTrack.index)
+                        }
                     }
                 }
             }
