@@ -18,6 +18,13 @@ Item {
 
     signal activated()
 
+    Accessible.role: Accessible.Button
+    Accessible.name: root.title.length > 0 ? root.title : qsTr("Плейлист")
+    Accessible.description: root.trackCount > 0
+        ? qsTr("%1 треков").arg(root.trackCount)
+        : ""
+    Accessible.onPressAction: root.activated()
+
     width: root.cardWidth
 
     // Высота от ширины (квадратная обложка + подписи); cardHeight > 0 — заданная

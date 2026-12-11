@@ -76,6 +76,12 @@ Item {
                 readonly property bool active:
                     root.currentSection === modelData.section
 
+                Accessible.role: Accessible.PageTab
+                Accessible.name: navItem.modelData.title
+                Accessible.selected: navItem.active
+                Accessible.onPressAction:
+                    root.sectionSelected(navItem.modelData.section)
+
                 width: parent.width
                 height: root.itemHeight
 
@@ -162,6 +168,14 @@ Item {
 
             delegate: Item {
                 required property var modelData
+
+                Accessible.role: Accessible.Button
+                Accessible.name: modelData.title
+                Accessible.onPressAction: {
+                    if (root.controller !== null && root.controller !== undefined) {
+                        root.controller.openPin(modelData.target)
+                    }
+                }
 
                 width: parent.width
                 height: 36

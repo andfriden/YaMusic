@@ -28,6 +28,23 @@ Item {
             Number(card.modelData.kind || 0))
     }
 
+    function activateCard(card) {
+        if (!root.controller || !card) {
+            return
+        }
+
+        if (card.isAlbumCard) {
+            const albumId = String(card.modelData.albumId || "")
+
+            if (albumId.length > 0) {
+                root.controller.loadAlbum(albumId)
+            }
+            return
+        }
+
+        root.openPlaylistCard(card)
+    }
+
     implicitHeight: sectionsColumn.implicitHeight
 
     Column {
@@ -180,6 +197,19 @@ Item {
                             readonly property bool isAlbumCard:
                                 sectionItem.isAlbumsSection
 
+                            Accessible.role: Accessible.Button
+                            Accessible.name: String(modelData.title || "")
+                            Accessible.description: playlistCard.isAlbumCard
+                                ? (Number(modelData.year || 0) > 0
+                                    ? String(modelData.year)
+                                    : "")
+                                : (Number(modelData.trackCount || 0) > 0
+                                    ? qsTr("%1 треков").arg(
+                                        Number(modelData.trackCount))
+                                    : "")
+                            Accessible.onPressAction:
+                                root.activateCard(playlistCard)
+
                             width: sectionItem.cardWidth
                             height: sectionItem.cardHeight
 
@@ -331,21 +361,7 @@ Item {
                                         return
                                     }
 
-                                    if (root.controller === null || root.controller === undefined) {
-                                        return
-                                    }
-
-                                    if (playlistCard.isAlbumCard) {
-                                        const albumId = String(playlistCard.modelData.albumId || "")
-
-                                        if (albumId.length === 0) {
-                                            return
-                                        }
-
-                                        root.controller.loadAlbum(albumId)
-                                    } else {
-                                        root.openPlaylistCard(playlistCard)
-                                    }
+                                    root.activateCard(playlistCard)
                                 }
 
                                 onPressAndHold: {

@@ -361,6 +361,9 @@ Rectangle {
 
                 MouseArea {
                     id: likeMouseArea
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Нравится")
+                    Accessible.onPressAction: likeMouseArea.clicked(null)
 
                     anchors.fill: parent
 
@@ -431,6 +434,9 @@ Rectangle {
 
                 MouseArea {
                     id: dislikeMouseArea
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Не нравится")
+                    Accessible.onPressAction: dislikeMouseArea.clicked(null)
 
                     anchors.fill: parent
 
@@ -505,6 +511,9 @@ Rectangle {
 
                     MouseArea {
                         id: shuffleMouseArea
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("Перемешать")
+                        Accessible.onPressAction: shuffleMouseArea.clicked(null)
 
                         anchors.fill: parent
                         hoverEnabled: true
@@ -545,6 +554,9 @@ Rectangle {
 
                     MouseArea {
                         id: previousMouseArea
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("Предыдущий трек")
+                        Accessible.onPressAction: previousMouseArea.clicked(null)
 
                         anchors.fill: parent
                         hoverEnabled: true
@@ -633,6 +645,9 @@ Rectangle {
 
                     MouseArea {
                         id: playMouseArea
+                        Accessible.role: Accessible.Button
+                        Accessible.name: root.playing ? qsTr("Пауза") : qsTr("Воспроизвести")
+                        Accessible.onPressAction: playMouseArea.clicked(null)
 
                         anchors.fill: parent
                         hoverEnabled: true
@@ -681,6 +696,9 @@ Rectangle {
 
                     MouseArea {
                         id: nextMouseArea
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("Следующий трек")
+                        Accessible.onPressAction: nextMouseArea.clicked(null)
 
                         anchors.fill: parent
                         hoverEnabled: true
@@ -723,6 +741,9 @@ Rectangle {
 
                     MouseArea {
                         id: repeatMouseArea
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("Повтор")
+                        Accessible.onPressAction: repeatMouseArea.clicked(null)
 
                         anchors.fill: parent
                         hoverEnabled: true
