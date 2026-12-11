@@ -303,8 +303,10 @@ Item {
             Item {
                 id: albumArea
 
-                width: Math.min(albumLabel.implicitWidth, trackInfo.width)
-                height: albumLabel.height
+                // Область клика по альбому — вся доступная ширина строки,
+                // а не только ширина подписи: иначе в неё легко не попасть.
+                width: trackInfo.width
+                height: Math.max(albumLabel.height, 14)
 
                 visible: root.showAlbum && root.album.length > 0
 
