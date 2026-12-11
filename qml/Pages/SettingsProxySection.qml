@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls.Basic
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 // Сеть: системный прокси, прямое подключение или ручные HTTP/SOCKS5.
 Column {
     id: root
@@ -29,6 +31,9 @@ Column {
             }
 
             Row {
+                // Родитель делегата: в Bound-режиме id root недоступен.
+                property var proxy: root.proxy
+
                 width: parent.width
                 spacing: 8
 
@@ -40,15 +45,19 @@ Column {
                     ]
 
                     delegate: Rectangle {
+                        id: modeButton
+
                         required property var modelData
+
+                        readonly property var host: parent
 
                         width: modeLabel.implicitWidth + 24
                         height: 26
                         radius: 6
 
                         readonly property bool selected:
-                            root.proxy !== null &&
-                            root.proxy.mode === modelData.key
+                            modeButton.host.proxy !== null &&
+                            modeButton.host.proxy.mode === modeButton.modelData.key
 
                         color: selected
                                ? AppTheme.accent
@@ -62,7 +71,7 @@ Column {
 
                             anchors.centerIn: parent
 
-                            text: modelData.title
+                            text: modeButton.modelData.title
                             color: parent.selected ? AppTheme.accentOn : AppTheme.textPrimary
                             font.pixelSize: 12
                         }
@@ -75,8 +84,8 @@ Column {
                             cursorShape: Qt.PointingHandCursor
 
                             onClicked: {
-                                if (root.proxy) {
-                                    root.proxy.setMode(modelData.key)
+                                if (modeButton.host.proxy) {
+                                    modeButton.host.proxy.setMode(modeButton.modelData.key)
                                 }
                             }
                         }
@@ -91,6 +100,8 @@ Column {
                 visible: root.proxy !== null && root.proxy.mode === "manual"
 
                 Row {
+                    property var proxy: root.proxy
+
                     width: parent.width
                     spacing: 8
 
@@ -101,15 +112,19 @@ Column {
                         ]
 
                         delegate: Rectangle {
+                            id: typeButton
+
                             required property var modelData
+
+                            readonly property var host: parent
 
                             width: typeLabel.implicitWidth + 24
                             height: 26
                             radius: 6
 
                             readonly property bool selected:
-                                root.proxy !== null &&
-                                root.proxy.type === modelData.key
+                                typeButton.host.proxy !== null &&
+                                typeButton.host.proxy.type === typeButton.modelData.key
 
                             color: selected
                                    ? AppTheme.accent
@@ -123,7 +138,7 @@ Column {
 
                                 anchors.centerIn: parent
 
-                                text: modelData.title
+                                text: typeButton.modelData.title
                                 color: parent.selected ? AppTheme.accentOn : AppTheme.textPrimary
                                 font.pixelSize: 12
                             }
@@ -136,8 +151,8 @@ Column {
                                 cursorShape: Qt.PointingHandCursor
 
                                 onClicked: {
-                                    if (root.proxy) {
-                                        root.proxy.setType(modelData.key)
+                                    if (typeButton.host.proxy) {
+                                        typeButton.host.proxy.setType(typeButton.modelData.key)
                                     }
                                 }
                             }
