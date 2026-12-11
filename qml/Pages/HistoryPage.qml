@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls.Basic
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 // Тестовая страница истории прослушиваний: те же треки, что в
 // /music-history, с переходом в плеер по нажатию.
 Item {
@@ -21,6 +23,9 @@ Item {
 
     Column {
         id: content
+
+        // Делегаты под Bound не видят root: контроллер живёт на колонке.
+        property var controller: root.controller
 
         width: parent.width
         spacing: 14
@@ -47,23 +52,47 @@ Item {
         Repeater {
             model: root.historyModel
 
-            delegate: TrackRow {
-                width: content.width
+            delegate: Item {
+                id: historyRow
 
-                controller: root.controller
-                rowIndex: index
-                trackId: model.trackId
-                title: model.title
-                artist: model.artist
-                artistId: model.artistId
-                album: model.album
-                albumId: model.albumId
-                coverUri: model.coverUri
-                durationMs: model.durationMs
-                showLike: true
+                required property int index
+                required property string trackId
+                required property string title
+                required property string artist
+                required property string artistId
+                required property string album
+                required property string albumId
+                required property string coverUri
+                required property int durationMs
 
-                onActivated: {
-                    if (root.controller) root.controller.selectRecentListening(index)
+                readonly property var host: parent
+
+                width: historyRow.host.width
+                height: 64
+
+                // TrackRow объявляет те же имена, поэтому роли передаём
+                // из обёртки: повторно объявить required property нельзя.
+                TrackRow {
+                    anchors.fill: parent
+
+                    controller: historyRow.host.controller
+                    rowIndex: historyRow.index
+                    trackId: historyRow.trackId
+                    title: historyRow.title
+                    artist: historyRow.artist
+                    artistId: historyRow.artistId
+                    album: historyRow.album
+                    albumId: historyRow.albumId
+                    coverUri: historyRow.coverUri
+                    durationMs: historyRow.durationMs
+                    showLike: true
+
+                    onActivated: {
+                        if (historyRow.host.controller) {
+                            historyRow.host.controller.selectRecentListening(
+                                historyRow.index)
+                        }
+                    }
                 }
             }
         }

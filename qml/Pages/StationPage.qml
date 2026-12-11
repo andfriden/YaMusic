@@ -3,6 +3,8 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 Item {
     id: root
 
@@ -105,6 +107,10 @@ Item {
             ListView {
                 id: trackList
 
+                property var controller: root.controller
+                property var stations: root.stationsController
+                property int rowHeight: root.trackHeight
+
                 anchors.fill: parent
                 anchors.margins: 14
 
@@ -122,27 +128,51 @@ Item {
                         : ScrollBar.AlwaysOff
                 }
 
-                delegate: TrackRow {
-                    width: trackList.width -
-                        (trackList.ScrollBar.vertical.visible ? 10 : 0)
-                    height: root.trackHeight
+                delegate: Item {
+                    id: stationRow
 
-                    controller: root.controller
-                    rowIndex: model.index
-                    trackId: model.trackId
-                    title: model.title
-                    artist: model.artist
-                    artistId: model.artistId
-                    artists: model.artists
-                    album: model.album
-                    albumId: model.albumId
-                    coverUri: model.coverUri
-                    durationMs: model.durationMs
-                    showAlbum: true
+                    required property int index
+                    required property string trackId
+                    required property string title
+                    required property string artist
+                    required property string artistId
+                    required property var artists
+                    required property string album
+                    required property string albumId
+                    required property string coverUri
+                    required property int durationMs
 
-                    onActivated: {
-                        if (root.stationsController) {
-                            root.stationsController.selectStationTrack(model.index)
+                    width: ListView.view.width -
+                        (ListView.view.ScrollBar.vertical.visible ? 10 : 0)
+                    // qmllint disable missing-property
+                    height: ListView.view.rowHeight
+                    // qmllint enable missing-property
+
+                    TrackRow {
+                        anchors.fill: parent
+
+                        // qmllint disable missing-property
+                        controller: ListView.view.controller
+                        // qmllint enable missing-property
+                        rowIndex: stationRow.index
+                        trackId: stationRow.trackId
+                        title: stationRow.title
+                        artist: stationRow.artist
+                        artistId: stationRow.artistId
+                        artists: stationRow.artists
+                        album: stationRow.album
+                        albumId: stationRow.albumId
+                        coverUri: stationRow.coverUri
+                        durationMs: stationRow.durationMs
+                        showAlbum: true
+
+                        onActivated: {
+                            // qmllint disable missing-property
+                            const stations = stationRow.ListView.view.stations
+                            // qmllint enable missing-property
+                            if (stations) {
+                                stations.selectStationTrack(stationRow.index)
+                            }
                         }
                     }
                 }
