@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls.Basic
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 Item {
     id: root
 
@@ -192,6 +194,8 @@ Item {
                 ListView {
                     id: playlistsView
 
+                    property var controller: root.controller
+
                     width: parent.width
                     height: 220
 
@@ -312,11 +316,15 @@ Item {
                             cursorShape: Qt.PointingHandCursor
 
                             onClicked: {
-                                if (root.controller === null || root.controller === undefined) {
+                                // qmllint disable missing-property
+                                const library = playlistCard.ListView.view.controller
+                                // qmllint enable missing-property
+
+                                if (library === null || library === undefined) {
                                     return
                                 }
 
-                                root.controller.selectLibraryPlaylist(playlistCard.index)
+                                library.selectLibraryPlaylist(playlistCard.index)
                             }
                         }
                     }
@@ -379,6 +387,8 @@ Item {
                     ListView {
                         id: likedTracksView
 
+                        property var controller: root.controller
+
                         anchors.fill: parent
                         anchors.margins: 10
 
@@ -392,30 +402,55 @@ Item {
                             ? root.controller.likedTracksModel
                             : null
 
-                        delegate: TrackRow {
+                        delegate: Item {
+                            id: likedTrack
+
+                            required property int index
+                            required property string trackId
+                            required property string title
+                            required property string artist
+                            required property string artistId
+                            required property var artists
+                            required property string album
+                            required property string albumId
+                            required property string coverUri
+                            required property int durationMs
+                            required property bool liked
+
                             width: likedTracksView.width
+                            height: 64
 
-                            controller: root.controller
-                            rowIndex: model.index
-                            trackId: model.trackId
-                            title: model.title
-                            artist: model.artist
-                            artistId: model.artistId
-                            artists: model.artists
-                            album: model.album
-                            albumId: model.albumId
-                            coverUri: model.coverUri
-                            durationMs: model.durationMs
-                            liked: model.liked
-                            showLike: true
-                            showDislike: true
+                            TrackRow {
+                                anchors.fill: parent
 
-                            onActivated: {
-                                if (root.controller === null || root.controller === undefined) {
-                                    return
+                                // qmllint disable missing-property
+                                controller: ListView.view.controller
+                                // qmllint enable missing-property
+                                rowIndex: likedTrack.index
+                                trackId: likedTrack.trackId
+                                title: likedTrack.title
+                                artist: likedTrack.artist
+                                artistId: likedTrack.artistId
+                                artists: likedTrack.artists
+                                album: likedTrack.album
+                                albumId: likedTrack.albumId
+                                coverUri: likedTrack.coverUri
+                                durationMs: likedTrack.durationMs
+                                liked: likedTrack.liked
+                                showLike: true
+                                showDislike: true
+
+                                onActivated: {
+                                    // qmllint disable missing-property
+                                    const library = likedTrack.ListView.view.controller
+                                    // qmllint enable missing-property
+
+                                    if (library === null || library === undefined) {
+                                        return
+                                    }
+
+                                    library.selectLikedTrack(likedTrack.index)
                                 }
-
-                                root.controller.selectLikedTrack(model.index)
                             }
                         }
 
