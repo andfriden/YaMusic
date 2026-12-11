@@ -414,6 +414,10 @@ Item {
                     ListView {
                         id: artistTracksView
 
+                        property var controller: root.controller
+                        property var artistTracks: root.artistController
+                        property var addPopup: addToPlaylistPopup
+
                         width: parent.width
                         height: Math.max(Math.min(count, 4) * 68, 1)
 
@@ -427,35 +431,60 @@ Item {
                             policy: artistTracksView.count > 4 ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
                         }
 
-                        delegate: TrackRow {
-                            width: artistTracksView.width
+                        delegate: Item {
+                            id: artistTrack
 
-                            controller: root.controller
-                            rowIndex: model.index
-                            trackId: model.trackId
-                            title: model.title
-                            artist: model.artist
-                            artistId: model.artistId
-                            artists: model.artists
-                            albumId: model.albumId
-                            coverUri: model.coverUri
-                            durationMs: model.durationMs
-                            showAdd: true
+                            readonly property var view: ListView.view
 
-                            rowHeight: 64
-                            coverSize: 48
-                            cornerRadius: 8
+                            required property int index
+                            required property string trackId
+                            required property string title
+                            required property string artist
+                            required property string artistId
+                            required property var artists
+                            required property string albumId
+                            required property string coverUri
+                            required property int durationMs
 
-                            onActivated: {
-                                if (root.artistController !== null) {
-                                    root.artistController.selectTrack(model.index)
+                            width: view.width
+                            height: 64
+
+                            TrackRow {
+                                anchors.fill: parent
+
+                                controller: artistTrack.view.controller
+                                rowIndex: artistTrack.index
+                                trackId: artistTrack.trackId
+                                title: artistTrack.title
+                                artist: artistTrack.artist
+                                artistId: artistTrack.artistId
+                                artists: artistTrack.artists
+                                albumId: artistTrack.albumId
+                                coverUri: artistTrack.coverUri
+                                durationMs: artistTrack.durationMs
+                                showAdd: true
+
+                                rowHeight: 64
+                                coverSize: 48
+                                cornerRadius: 8
+
+                                onActivated: {
+                                    // qmllint disable missing-property
+                                    const tracks = artistTrack.view.artistTracks
+                                    // qmllint enable missing-property
+                                    if (tracks) {
+                                        tracks.selectTrack(artistTrack.index)
+                                    }
                                 }
-                            }
 
-                            onAddRequested: function(trackId, albumId) {
-                                addToPlaylistPopup.trackId = trackId
-                                addToPlaylistPopup.albumId = albumId
-                                addToPlaylistPopup.open()
+                                onAddRequested: function(trackId, albumId) {
+                                    // qmllint disable missing-property
+                                    const popup = artistTrack.view.addPopup
+                                    // qmllint enable missing-property
+                                    popup.trackId = trackId
+                                    popup.albumId = albumId
+                                    popup.open()
+                                }
                             }
                         }
                     }
