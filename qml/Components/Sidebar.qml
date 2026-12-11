@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls.Basic
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 Item {
     id: root
 
@@ -167,10 +169,12 @@ Item {
                 : []
 
             delegate: Item {
+                id: pinItem
+
                 required property var modelData
 
                 Accessible.role: Accessible.Button
-                Accessible.name: modelData.title
+                Accessible.name: pinItem.modelData.title
                 Accessible.onPressAction: {
                     if (root.controller !== null && root.controller !== undefined) {
                         root.controller.openPin(modelData.target)
@@ -203,17 +207,17 @@ Item {
                         height: 22
                         sourceSize: Qt.size(22, 22)
                         fillMode: Image.PreserveAspectCrop
-                        visible: modelData.coverUri.length > 0
-                        source: modelData.coverUri.length > 0
-                            ? (modelData.coverUri.indexOf("http") === 0
-                                ? modelData.coverUri
-                                : "image://yandex/" + modelData.coverUri + "?size=44")
+                        visible: pinItem.modelData.coverUri.length > 0
+                        source: pinItem.modelData.coverUri.length > 0
+                            ? (pinItem.modelData.coverUri.indexOf("http") === 0
+                                ? pinItem.modelData.coverUri
+                                : "image://yandex/" + pinItem.modelData.coverUri + "?size=44")
                             : ""
                     }
 
                     Text {
                         width: Math.max(0, parent.width - 32)
-                        text: modelData.title
+                        text: pinItem.modelData.title
                         color: AppTheme.textSecondary
                         font.pixelSize: 13
                         elide: Text.ElideRight
@@ -227,7 +231,7 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
 
-                    onClicked: root.controller.openPin(modelData.target)
+                    onClicked: root.controller.openPin(pinItem.modelData.target)
                 }
             }
         }

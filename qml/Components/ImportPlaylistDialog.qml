@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls.Basic
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 // Импорт плейлиста Spotify, Apple Music или YouTube Music в Яндекс Музыку.
 // Все шаги (загрузка страницы, поиск треков, создание плейлиста) идут
 // в контроллере; диалог только показывает состояние и даёт кнопки.
@@ -388,6 +390,8 @@ Popup {
                 visible: count > 0
 
                 delegate: Column {
+                    id: importRow
+
                     required property var modelData
 
                     width: ListView.view ? ListView.view.width : 0
@@ -396,7 +400,7 @@ Popup {
                     Label {
                         width: parent.width
 
-                        text: modelData.title
+                        text: importRow.modelData.title
                         color: AppTheme.textPrimary
                         font.pixelSize: 12
                         elide: Text.ElideRight
@@ -405,7 +409,7 @@ Popup {
                     Label {
                         width: parent.width
 
-                        text: modelData.artist
+                        text: importRow.modelData.artist
                         color: AppTheme.textSecondary
                         font.pixelSize: 11
                         elide: Text.ElideRight

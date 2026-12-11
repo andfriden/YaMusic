@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls.Basic
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 // Контекстное меню трека: те же действия, что доступны в списках и плеере,
 // плюс запуск «Моей волны» по этому треку.
 Menu {
@@ -267,12 +269,16 @@ Menu {
                         model: root.about !== null ? root.about.trackCredits : []
 
                         delegate: Row {
+                            id: creditRow
+
+                            required property var modelData
+
                             width: parent.width
                             spacing: 6
 
                             Text {
                                 width: 130
-                                text: modelData.role
+                                text: creditRow.modelData.role
                                 color: AppTheme.textSecondary
                                 font.pixelSize: 12
                                 elide: Text.ElideRight
@@ -280,7 +286,7 @@ Menu {
 
                             Text {
                                 width: Math.max(0, parent.width - 136)
-                                text: modelData.value
+                                text: creditRow.modelData.value
                                 color: AppTheme.textPrimary
                                 font.pixelSize: 12
                                 wrapMode: Text.WordWrap

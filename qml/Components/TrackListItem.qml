@@ -1,6 +1,8 @@
 import QtQuick
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 // Строка трека в очереди и списке похожих.
 Item {
         id: item
@@ -44,7 +46,7 @@ Item {
             radius: 8
 
             color: itemMouse.containsMouse
-                ? Qt.rgba(accent.r, accent.g, accent.b, 0.14)
+                ? Qt.rgba(item.accent.r, item.accent.g, item.accent.b, 0.14)
                 : "transparent"
 
             Behavior on color {

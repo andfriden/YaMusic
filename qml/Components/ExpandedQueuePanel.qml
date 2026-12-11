@@ -1,6 +1,8 @@
 import QtQuick
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 // Панель очереди и похожих треков в развёрнутом плеере.
 Item {
     id: queuePanel
@@ -254,9 +256,11 @@ Item {
         model: queuePanel.hasController ? queuePanel.controller.similarTracksModel : null
 
         delegate: TrackListItem {
+            required property var modelData
+
             controller: queuePanel.controller
             accent: queuePanel.accent
-            artists: model.artists
+            artists: modelData.artists
 
             onActivated: {
                 if (queuePanel.hasController) {
