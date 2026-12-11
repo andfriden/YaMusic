@@ -112,7 +112,9 @@ Item {
 
                     artists: item.linkArtists
                     controller: item.controller
+                    // qmllint disable missing-property
                     pixelSize: Qt.application.font.pixelSize
+                    // qmllint enable missing-property
                     baseColor: AppTheme.textSecondary
                 }
             }

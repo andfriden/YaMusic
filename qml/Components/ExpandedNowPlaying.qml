@@ -345,7 +345,9 @@ Item {
                         ? root.controller.currentTrackArtists
                         : []
                     controller: root.controller
+                    // qmllint disable missing-property
                     pixelSize: Qt.application.font.pixelSize
+                    // qmllint enable missing-property
                     baseColor: AppTheme.textSecondary
                 }
 

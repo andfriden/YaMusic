@@ -122,9 +122,11 @@ Item {
                     // берут её отсюда: считать её из item.implicitHeight нельзя —
                     // страница сама тянется за родителем и получается цикл,
                     // из-за которого высота схлопывается в ноль.
+                    // qmllint disable missing-property
                     height: item && item.fillHeight !== true
                         ? item.implicitHeight
                         : contentScrollView.height
+                    // qmllint enable missing-property
 
                     // Ширина именно биндингом: при разворачивании окна
                     // страница должна переехать вместе с ней.

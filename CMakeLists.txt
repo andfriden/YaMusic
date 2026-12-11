@@ -1477,6 +1477,29 @@ add_test(
         COMMAND tst_tray_icon
 )
 
+find_program(
+        QMLLINT_EXECUTABLE
+        NAMES qmllint
+        HINTS
+        "${QT6_INSTALL_PREFIX}/bin"
+        "${QT_HOST_PATH}/bin"
+)
+
+if(QMLLINT_EXECUTABLE)
+
+    add_test(
+            NAME qml_lint
+            COMMAND
+            "${CMAKE_COMMAND}"
+            "-DQMLLINT=${QMLLINT_EXECUTABLE}"
+            "-DQT_QML_DIR=${QT6_INSTALL_PREFIX}/qml"
+            "-DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}"
+            "-DBUILD_DIR=${CMAKE_CURRENT_BINARY_DIR}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/QmlLint.cmake"
+    )
+
+endif()
+
 qt_add_executable(
         tst_pins_parser
         tests/tst_pins_parser.cpp

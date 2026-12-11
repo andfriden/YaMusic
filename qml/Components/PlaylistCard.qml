@@ -3,6 +3,8 @@ import QtQuick.Controls.Basic
 import QtQuick.Effects
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 Item {
     id: root
 

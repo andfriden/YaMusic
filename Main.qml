@@ -47,10 +47,12 @@ ApplicationWindow {
     // На Linux трей рисует StatusNotifierItem из TrayController: GNOME без
     // расширения AppIndicator не показывает XEmbed-иконки. SystemTrayIcon
     // на Linux не создаётся вовсе, на остальных платформах — он.
+    readonly property var trayIcon: trayIconLoader.item as AppTrayIcon
+
     readonly property bool trayAvailable:
         Qt.platform.os === "linux"
             ? trayController.available
-            : (trayIconLoader.item ? trayIconLoader.item.trayAvailable : false)
+            : (window.trayIcon !== null ? window.trayIcon.trayAvailable : false)
 
     function toggleWindow() {
         if (window.visible && window.visibility !== Window.Minimized) {
