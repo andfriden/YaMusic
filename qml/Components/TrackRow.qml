@@ -303,43 +303,25 @@ Item {
             Item {
                 id: albumArea
 
-                // Область клика по альбому — вся доступная ширина строки,
-                // а не только ширина подписи: иначе в неё легко не попасть.
                 width: trackInfo.width
-                height: Math.max(albumLabel.height, 14)
+                height: Math.max(albumLink.height, 14)
 
                 visible: root.showAlbum && root.album.length > 0
 
-                Label {
-                    id: albumLabel
+                // Ссылка на альбом — тот же EntityLink, что и у имён артистов:
+                // одинаковое поведение клика и подсветки во всех списках.
+                EntityLink {
+                    id: albumLink
 
-                    width: parent.width
+                    width: Math.min(implicitWidth, albumArea.width)
+                    clip: true
 
                     text: root.album
-                    color: albumMouseArea.containsMouse
-                        ? AppTheme.accent
-                        : AppTheme.textMuted
-
+                    entityId: root.albumId
+                    entityType: "album"
+                    controller: root.controller
+                    baseColor: AppTheme.textMuted
                     font.pixelSize: 10
-                    elide: Text.ElideRight
-                    maximumLineCount: 1
-                }
-
-                MouseArea {
-                    id: albumMouseArea
-
-                    anchors.fill: parent
-
-                    hoverEnabled: true
-                    enabled: root.albumId.length > 0 && root.hasController
-                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    z: 10
-
-                    onClicked: {
-                        if (root.hasController && root.albumId.length > 0) {
-                            root.controller.loadAlbum(root.albumId)
-                        }
-                    }
                 }
             }
         }

@@ -16,8 +16,11 @@ Item {
     // конкретной поверхности (нижняя панель, мини-плеер, развёрнутый плеер).
     property alias font: linkText.font
 
-    width: linkText.implicitWidth
-    height: linkText.implicitHeight
+    implicitWidth: linkText.implicitWidth
+    implicitHeight: linkText.implicitHeight
+
+    width: implicitWidth
+    height: implicitHeight
 
     // Не называем свойство "enabled" — оно перекрыло бы базовое
     // Item.enabled и Qt выдал бы warning о переопределении
