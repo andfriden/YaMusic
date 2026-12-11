@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls.Basic
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 Item {
     id: root
 
@@ -396,6 +398,11 @@ Item {
             }
 
             Grid {
+                property var grid: gridSection
+                property real cardWidth: gridSection.cardWidth
+                property real cardHeight: gridSection.cardHeight
+                property bool roundArtwork: gridSection.roundArtwork
+
                 width: gridSection.width
 
                 columns: gridSection.columns
@@ -405,21 +412,28 @@ Item {
                     model: gridSection.model
 
                     delegate: Item {
-                        property var item: modelData
+                        id: tile
 
-                        width: gridSection.cardWidth
-                        height: gridSection.cardHeight
+                        required property var modelData
+                        required property int index
+
+                        readonly property var host: parent
+
+                        property var item: tile.modelData
+
+                        width: tile.host.grid.cardWidth
+                        height: tile.host.grid.cardHeight
 
                         Rectangle {
                             id: artwork
 
-                            width: gridSection.cardWidth
-                            height: gridSection.cardWidth
+                            width: tile.host.grid.cardWidth
+                            height: tile.host.grid.cardWidth
 
-                            radius: gridSection.roundArtwork ? gridSection.cardWidth / 2 : 12
-                            color: modelData.color && String(modelData.color).length > 0
-                                ? modelData.color
-                                : (gridSection.roundArtwork ? AppTheme.panelSecondary : AppTheme.panelSubtle)
+                            radius: tile.host.grid.roundArtwork ? tile.host.grid.cardWidth / 2 : 12
+                            color: tile.modelData.color && String(tile.modelData.color).length > 0
+                                ? tile.modelData.color
+                                : (tile.host.grid.roundArtwork ? AppTheme.panelSecondary : AppTheme.panelSubtle)
                             clip: true
 
                             Rectangle {
@@ -429,8 +443,8 @@ Item {
 
                                 // Заливка фона цветом волны, чтобы под обложкой
                                 // не просвечивал белый/нейтральный фон.
-                                color: modelData.color && String(modelData.color).length > 0
-                                    ? modelData.color
+                                color: tile.modelData.color && String(tile.modelData.color).length > 0
+                                    ? tile.modelData.color
                                     : "transparent"
 
                                 scale: cardMouse.containsMouse ? 1.02 : 1.0
@@ -444,8 +458,8 @@ Item {
 
                                     anchors.fill: parent
 
-                                    source: modelData.coverUri && String(modelData.coverUri).length > 0
-                                        ? "image://yandex/" + (gridSection.roundArtwork ? "circle/" : "") + String(modelData.coverUri)
+                                    source: tile.modelData.coverUri && String(tile.modelData.coverUri).length > 0
+                                        ? "image://yandex/" + (tile.host.grid.roundArtwork ? "circle/" : "") + String(tile.modelData.coverUri)
                                         : ""
 
                                     sourceSize: Qt.size(artwork.width * 2, artwork.height * 2)
@@ -460,9 +474,9 @@ Item {
                                 Label {
                                     anchors.centerIn: parent
 
-                                    text: gridSection.roundArtwork ? "〰" : "♪"
+                                    text: tile.host.grid.roundArtwork ? "〰" : "♪"
                                     color: AppTheme.textSecondary
-                                    font.pixelSize: gridSection.roundArtwork ? 26 : 30
+                                    font.pixelSize: tile.host.grid.roundArtwork ? 26 : 30
 
                                     visible: coverImage.status !== Image.Ready
                                 }
@@ -474,7 +488,7 @@ Item {
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
 
-                                    onClicked: gridSection.cardClicked(model.index, modelData)
+                                    onClicked: tile.host.grid.cardClicked(tile.index, tile.modelData)
                                 }
 
                                 // Плашка воспроизведения по наведению
@@ -515,7 +529,7 @@ Item {
                                         anchors.fill: parent
                                         cursorShape: Qt.PointingHandCursor
 
-                                        onClicked: gridSection.playRequested(model.index, modelData)
+                                        onClicked: tile.host.grid.playRequested(tile.index, tile.modelData)
                                     }
                                 }
                             }
@@ -531,7 +545,7 @@ Item {
 
                             height: 18
 
-                            text: String(modelData.title || "")
+                            text: String(tile.modelData.title || "")
                             color: AppTheme.textPrimary
                             font.pixelSize: 13
                             font.weight: Font.Medium
@@ -549,7 +563,7 @@ Item {
 
                             height: 16
 
-                            text: String(modelData.description || "")
+                            text: String(tile.modelData.description || "")
                             color: AppTheme.textMuted
                             font.pixelSize: 11
 
@@ -557,7 +571,7 @@ Item {
                             maximumLineCount: 1
                             clip: true
 
-                            visible: String(modelData.description || "").length > 0
+                            visible: String(tile.modelData.description || "").length > 0
                         }
                     }
                 }
