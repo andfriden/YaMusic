@@ -30,12 +30,6 @@
 
 **Готово, когда:** кэш сбрасывается по таймеру, есть тест на истечение срока.
 
-### Завершить миграцию QML на `Bound` (P3)
-
-`ComponentBehavior: Bound` включён почти везде; остались `Components/SearchBar.qml`, `Pages/LoginPage.qml`, `Pages/SearchPage.qml` и `Pages/StatisticsPage.qml` — им нужны не механические правки: `ListView.view` с типом `QQuickListView`, context property `authController` и вложенные `Component`.
-
-**Готово, когда:** все QML-файлы собираются с `Bound`, `qml_lint` в CTest зелёный, поведение списков и поиска не изменилось.
-
 ### Версии треков и поля альбомов (P3)
 
 Версии вроде remix, live и acoustic не разбираются, как и часть полей альбома.
