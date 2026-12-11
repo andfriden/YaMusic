@@ -1,5 +1,8 @@
 import QtQuick
 import QtQuick.Shapes
+import YaMusic 1.0
+
+pragma ComponentBehavior: Bound
 
 // Единый набор иконок плеера (взяты из yandex-music-client / mashiro).
 // Каждый глиф — один или несколько SVG-path в координатах 24×24.

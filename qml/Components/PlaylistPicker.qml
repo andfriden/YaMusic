@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls.Basic
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 Popup {
     id: root
 
@@ -38,6 +40,13 @@ Popup {
         }
 
         ListView {
+            id: pickerList
+
+            property var controller: root.controller
+            property string trackId: root.trackId
+            property string albumId: root.albumId
+            property var picker: root
+
             width: parent.width
             height: parent.height - 40
 
@@ -51,13 +60,15 @@ Popup {
             ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
             delegate: Rectangle {
+                id: playlistOption
+
                 required property int kind
                 required property int revision
                 required property string title
                 required property string coverUri
                 required property int trackCount
 
-                width: parent ? parent.width : 0
+                width: ListView.view.width
                 height: 56
 
                 radius: 8
@@ -71,15 +82,19 @@ Popup {
                     cursorShape: Qt.PointingHandCursor
 
                     onClicked: {
-                        if (root.controller && root.trackId.length > 0) {
-                            root.controller.addTrackToPlaylist(
-                                kind,
-                                root.trackId,
-                                root.albumId,
-                                revision
+                        // qmllint disable missing-property
+                        const view = playlistOption.ListView.view
+
+                        if (view.controller && view.trackId.length > 0) {
+                            view.controller.addTrackToPlaylist(
+                                playlistOption.kind,
+                                view.trackId,
+                                view.albumId,
+                                playlistOption.revision
                             )
-                            root.close()
+                            view.picker.close()
                         }
+                        // qmllint enable missing-property
                     }
                 }
 
@@ -93,7 +108,9 @@ Popup {
                     width: 40
                     height: 40
 
-                    source: coverUri.length > 0 ? "image://yandex/" + coverUri : ""
+                    source: playlistOption.coverUri.length > 0
+                        ? "image://yandex/" + playlistOption.coverUri
+                        : ""
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     cache: true
@@ -126,7 +143,7 @@ Popup {
                     Label {
                         width: parent.width
 
-                        text: title
+                        text: playlistOption.title
                         color: AppTheme.textPrimary
                         font.pixelSize: 13
                         font.bold: true
@@ -136,7 +153,9 @@ Popup {
                     Label {
                         width: parent.width
 
-                        text: trackCount > 0 ? trackCount + " треков" : ""
+                        text: playlistOption.trackCount > 0
+                            ? playlistOption.trackCount + " треков"
+                            : ""
                         color: AppTheme.textMuted
                         font.pixelSize: 11
                         elide: Text.ElideRight

@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls.Basic
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 // Качество аудио: низкое, среднее, высокое или lossless.
 Column {
     id: root
@@ -35,20 +37,23 @@ Column {
 
                     required property var modelData
 
+                    readonly property var host: parent
+
                     width: parent.width
                     height: 24
                     spacing: 8
 
                     function isCurrent() {
-                        return root.audioQuality !== null &&
-                            root.audioQuality.quality === modelData.key
+                        return qualityRow.host.audioQuality !== null &&
+                            qualityRow.host.audioQuality.quality ===
+                                qualityRow.modelData.key
                     }
 
                     Text {
                         width: parent.width - 28
                         height: parent.height
 
-                        text: modelData.title
+                        text: qualityRow.modelData.title
                         color: AppTheme.textPrimary
                         font.pixelSize: 12
 
@@ -86,8 +91,9 @@ Column {
                             cursorShape: Qt.PointingHandCursor
 
                             onClicked: {
-                                if (root.audioQuality !== null) {
-                                    root.audioQuality.setQuality(modelData.key)
+                                if (qualityRow.host.audioQuality !== null) {
+                                    qualityRow.host.audioQuality.setQuality(
+                                        qualityRow.modelData.key)
                                 }
                             }
                         }

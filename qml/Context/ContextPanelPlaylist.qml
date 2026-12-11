@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls.Basic
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 Item {
     id: root
 
@@ -45,8 +47,15 @@ Item {
 
                 model: root.hasController ? root.controller.similarPlaylists : []
 
+                property var controller: root.controller
+                property bool hasController: root.hasController
+
                 delegate: Item {
-                    width: playlistList.width
+                    id: similarRow
+
+                    required property var modelData
+
+                    width: ListView.view.width
                     height: 60
 
                     Rectangle {
@@ -74,8 +83,9 @@ Item {
 
                                 anchors.verticalCenter: parent.verticalCenter
 
-                                source: modelData.coverUri && modelData.coverUri !== ""
-                                    ? "image://yandex/" + modelData.coverUri
+                                source: similarRow.modelData.coverUri &&
+                                    similarRow.modelData.coverUri !== ""
+                                    ? "image://yandex/" + similarRow.modelData.coverUri
                                     : ""
 
                                 fillMode: Image.PreserveAspectCrop
@@ -96,7 +106,7 @@ Item {
 
                                 anchors.verticalCenter: parent.verticalCenter
 
-                                text: modelData.title || qsTr("Плейлист")
+                                text: similarRow.modelData.title || qsTr("Плейлист")
                                 color: AppTheme.textPrimary
                                 font.pixelSize: 13
                                 font.bold: true
@@ -114,14 +124,18 @@ Item {
                             cursorShape: Qt.PointingHandCursor
 
                             onClicked: {
-                                if (!root.hasController) {
+                                // qmllint disable missing-property
+                                const panel = similarRow.ListView.view
+
+                                if (!panel.hasController) {
                                     return
                                 }
 
-                                root.controller.openPersonalPlaylist(
-                                    String(modelData.id || ""),
-                                    String(modelData.uid || ""),
-                                    Number(modelData.kind || 0))
+                                panel.controller.openPersonalPlaylist(
+                                    String(similarRow.modelData.id || ""),
+                                    String(similarRow.modelData.uid || ""),
+                                    Number(similarRow.modelData.kind || 0))
+                                // qmllint enable missing-property
                             }
                         }
                     }

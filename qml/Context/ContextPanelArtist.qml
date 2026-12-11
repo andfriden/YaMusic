@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls.Basic
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 Item {
     id: root
 
@@ -62,6 +64,8 @@ Item {
                 ListView {
                     id: artistsView
 
+                    property var artistController: root.artistController
+
                     anchors.fill: parent
 
                     clip: true
@@ -78,12 +82,14 @@ Item {
                     }
 
                     delegate: Rectangle {
+                        id: artistRow
+
                         required property int index
                         required property string artistId
                         required property string name
                         required property string coverUri
 
-                        width: artistsView.width
+                        width: ListView.view.width
                         height: 58
 
                         radius: 8
@@ -115,7 +121,9 @@ Item {
 
                                 anchors.fill: parent
 
-                                source: coverUri.length > 0 ? "image://yandex/" + coverUri : ""
+                                source: artistRow.coverUri.length > 0
+                                    ? "image://yandex/" + artistRow.coverUri
+                                    : ""
                                 sourceSize: Qt.size(44, 44)
 
                                 fillMode: Image.PreserveAspectCrop
@@ -148,7 +156,7 @@ Item {
                             Label {
                                 width: parent.width
 
-                                text: name
+                                text: artistRow.name
                                 color: AppTheme.textPrimary
                                 font.pixelSize: 13
                                 font.bold: true
@@ -172,8 +180,12 @@ Item {
                             cursorShape: Qt.PointingHandCursor
 
                             onClicked: {
-                                if (root.artistController !== null) {
-                                    root.artistController.selectSimilarArtist(index)
+                                // qmllint disable missing-property
+                                const artists = artistRow.ListView.view.artistController
+                                // qmllint enable missing-property
+
+                                if (artists !== null) {
+                                    artists.selectSimilarArtist(artistRow.index)
                                 }
                             }
                         }
