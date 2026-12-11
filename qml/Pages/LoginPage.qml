@@ -3,8 +3,14 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 Item {
     id: root
+
+    // Контроллер авторизации приходит из Main.qml: в режиме Bound
+    // на context property полагаться нельзя.
+    property var authController
 
     ColumnLayout {
         anchors.centerIn: parent
@@ -72,7 +78,9 @@ Item {
             enabled: tokenField.text.trim().length > 0
 
             onClicked: {
-                authController.loginWithToken(tokenField.text)
+                if (root.authController) {
+                    root.authController.loginWithToken(tokenField.text)
+                }
             }
         }
 
@@ -89,7 +97,7 @@ Item {
     }
 
     Connections {
-        target: authController
+        target: root.authController
 
         function onErrorOccurred(message) {
             errorLabel.text = message

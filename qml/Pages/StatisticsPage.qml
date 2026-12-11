@@ -3,6 +3,8 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 Item {
     id: root
 
@@ -346,15 +348,21 @@ Item {
                                 height: parent.height
 
                                 Repeater {
-                                    model: 3
+                                    // Значения считаем снаружи: делегат в режиме Bound
+                                    // не видит id карточки.
+                                    model: {
+                                        const max = chartCard.maxMinutes
+                                        return [0, Math.ceil(max / 2), max]
+                                    }
 
                                     delegate: Item {
                                         required property int index
+                                        required property real modelData
 
                                         anchors.fill: parent
 
                                         readonly property real lineY:
-                                            yAxis.height / 2 * index
+                                            parent.height / 2 * index
 
                                         // Линия сетки.
                                         Rectangle {
@@ -374,11 +382,7 @@ Item {
 
                                             y: parent.height - lineY - 6
 
-                                            text: {
-                                                const max = chartCard.maxMinutes
-                                                const steps = [0, Math.ceil(max / 2), max]
-                                                return steps.length > index ? steps[index] : 0
-                                            }
+                                            text: modelData
                                             color: AppTheme.textMuted
                                             font.pixelSize: 9
                                         }
@@ -519,8 +523,14 @@ Item {
                             spacing: 2
 
                             Repeater {
-                                id: dateRepeater
-                                model: chartCard.chartData
+                                // Количество точек передаём в модели: делегат
+                                // в режиме Bound не видит id списка.
+                                model: chartCard.chartData.map(function(point) {
+                                    return {
+                                        label: point.label,
+                                        total: chartCard.chartData.length
+                                    }
+                                })
 
                                 delegate: Item {
                                     required property int index
@@ -532,10 +542,10 @@ Item {
                                     width: dateWidth()
                                     height: parent.height
 
-                                    readonly property int total: dateRepeater.count
+                                    readonly property int total: Number(modelData.total || 0)
 
                                     function dateWidth() {
-                                        const n = dateRepeater.count
+                                        const n = total
                                         if (n <= 0) return 0
                                         return (parent.width - 2 * (n - 1)) / n
                                     }
@@ -620,7 +630,9 @@ Item {
                             required property string coverUri
                             required property int plays
 
-                            width: topTracksView.width
+                            readonly property var view: ListView.view
+
+                            width: view.width
                             height: 50
 
                             Rectangle {
@@ -794,7 +806,9 @@ Item {
                             required property string coverUri
                             required property int plays
 
-                            width: topArtistsView.width
+                            readonly property var view: ListView.view
+
+                            width: view.width
                             height: 50
 
                             Rectangle {

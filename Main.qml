@@ -132,6 +132,12 @@ ApplicationWindow {
 
         active: !authController.authenticated
         source: active ? "Pages/LoginPage.qml" : ""
+
+        onLoaded: {
+            if (item) {
+                item.authController = authController
+            }
+        }
     }
 
     Column {

@@ -3,6 +3,8 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 Item {
     id: root
 
@@ -30,6 +32,13 @@ Item {
     readonly property bool hasQuery:
         root.searchController !== null &&
         String(root.searchController.query || "").length > 0
+
+    // Выбор подсказки из истории поиска. Живёт здесь, а не в делегате:
+    // делегату в режиме Bound id компонента недоступны.
+    function pickHistory(value) {
+        searchBar.setText(String(value || ""))
+        searchBar.performSearch()
+    }
 
     // Живой поиск: подсказки чуть раньше, результаты — после паузы в наборе.
     function scheduleSearch(text) {
@@ -155,12 +164,16 @@ Item {
                 visible: root.history.length > 0
 
                 Repeater {
-                    model: root.history
+                    // В режиме Bound делегат не видит id компонента,
+                    // поэтому ручку выбора передаём прямо в модели.
+                    model: root.history.map(function(entry) {
+                        return { value: entry, host: root }
+                    })
 
                     delegate: Rectangle {
                         id: historyChip
 
-                        required property string modelData
+                        required property var modelData
 
                         width: historyChipLabel.implicitWidth + 24
                         height: 32
@@ -177,7 +190,7 @@ Item {
                             id: historyChipLabel
 
                             anchors.centerIn: parent
-                            text: historyChip.modelData
+                            text: historyChip.modelData.value
                             color: AppTheme.textPrimary
                             font.pixelSize: 13
                         }
@@ -190,8 +203,9 @@ Item {
                             cursorShape: Qt.PointingHandCursor
 
                             onClicked: {
-                                searchBar.setText(historyChip.modelData)
-                                searchBar.performSearch()
+                                // qmllint disable missing-property
+                                historyChip.modelData.host.pickHistory(historyChip.modelData.value)
+                                // qmllint enable missing-property
                             }
                         }
                     }
@@ -271,16 +285,18 @@ Item {
                         spacing: 24
 
                         Repeater {
-                            model: ["Треки", "Альбомы", "Исполнители", "Плейлисты"]
+                            model: ["Треки", "Альбомы", "Исполнители", "Плейлисты"].map(function(name) {
+                                return { name: name, host: tabBar }
+                            })
 
                             delegate: Rectangle {
-                                required property string modelData
+                                required property var modelData
 
                                 width: tabLabel.implicitWidth + 16
                                 height: 32
                                 radius: 6
 
-                                color: modelData === tabBar.currentTab
+                                color: modelData.name === modelData.host.currentTab
                                     ? AppTheme.accent
                                     : "transparent"
 
@@ -289,12 +305,12 @@ Item {
 
                                     anchors.centerIn: parent
 
-                                    text: parent.modelData
-                                    color: modelData === tabBar.currentTab
+                                    text: parent.modelData.name
+                                    color: modelData.name === modelData.host.currentTab
                                         ? AppTheme.accentOn
                                         : AppTheme.textSecondary
                                     font.pixelSize: 13
-                                    font.bold: modelData === tabBar.currentTab
+                                    font.bold: modelData.name === modelData.host.currentTab
                                 }
 
                                 MouseArea {
@@ -302,7 +318,11 @@ Item {
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
 
-                                    onClicked: tabBar.currentTab = parent.modelData
+                                    onClicked: {
+                                        // qmllint disable missing-property
+                                        parent.modelData.host.currentTab = parent.modelData.name
+                                        // qmllint enable missing-property
+                                    }
                                 }
                             }
                         }
@@ -315,6 +335,9 @@ Item {
 
                     ListView {
                         id: tracksView
+
+                        property var controller: root.controller
+                        property var addPopup: addToPlaylistPopup
 
                         visible: tabBar.currentIndex === 0
                         anchors.fill: parent
@@ -331,28 +354,59 @@ Item {
                             }
                         }
 
-                        delegate: TrackRow {
-                            width: tracksView.width -
-                                (tracksView.ScrollBar.vertical.visible ? 10 : 0)
+                        delegate: Item {
+                            id: searchTrack
 
-                            controller: root.controller
-                            rowIndex: model.index
-                            trackId: model.trackId
-                            title: model.title
-                            artist: model.artist
-                            artistId: model.artistId
-                            artists: model.artists
-                            album: model.album
-                            albumId: model.albumId
-                            coverUri: model.coverUri
-                            durationMs: model.durationMs
-                            showAdd: true
+                            readonly property var view: ListView.view
 
-                            onActivated: root.controller.selectSearchResult(model.index)
-                            onAddRequested: function(trackId, albumId) {
-                                addToPlaylistPopup.trackId = trackId
-                                addToPlaylistPopup.albumId = albumId
-                                addToPlaylistPopup.open()
+                            required property int index
+                            required property string trackId
+                            required property string title
+                            required property string artist
+                            required property string artistId
+                            required property var artists
+                            required property string album
+                            required property string albumId
+                            required property string coverUri
+                            required property int durationMs
+
+                            width: view.width -
+                                (view.ScrollBar.vertical.visible ? 10 : 0)
+                            height: 68
+
+                            TrackRow {
+                                anchors.fill: parent
+
+                                controller: searchTrack.view.controller
+                                rowIndex: searchTrack.index
+                                trackId: searchTrack.trackId
+                                title: searchTrack.title
+                                artist: searchTrack.artist
+                                artistId: searchTrack.artistId
+                                artists: searchTrack.artists
+                                album: searchTrack.album
+                                albumId: searchTrack.albumId
+                                coverUri: searchTrack.coverUri
+                                durationMs: searchTrack.durationMs
+                                showAdd: true
+
+                                onActivated: {
+                                    // qmllint disable missing-property
+                                    const search = searchTrack.view.controller
+                                    // qmllint enable missing-property
+                                    if (search) {
+                                        search.selectSearchResult(searchTrack.index)
+                                    }
+                                }
+
+                                onAddRequested: function(trackId, albumId) {
+                                    // qmllint disable missing-property
+                                    const popup = searchTrack.view.addPopup
+                                    // qmllint enable missing-property
+                                    popup.trackId = trackId
+                                    popup.albumId = albumId
+                                    popup.open()
+                                }
                             }
                         }
 
@@ -373,6 +427,8 @@ Item {
                     ListView {
                         id: albumsView
 
+                        property var controller: root.controller
+
                         visible: tabBar.currentIndex === 1
                         anchors.fill: parent
 
@@ -383,14 +439,18 @@ Item {
                         ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
                         delegate: Rectangle {
+                            id: albumRow
+
                             required property int index
                             required property string albumId
                             required property string title
                             required property string coverUri
                             required property int year
 
-                            width: albumsView.width -
-                                (albumsView.ScrollBar.vertical.visible ? 10 : 0)
+                            readonly property var view: ListView.view
+
+                            width: view.width -
+                                (view.ScrollBar.vertical.visible ? 10 : 0)
                             height: 68
                             radius: 8
 
@@ -406,7 +466,14 @@ Item {
                                 cursorShape: Qt.PointingHandCursor
                                 z: 0
 
-                                onClicked: root.controller.selectSearchAlbum(index)
+                                onClicked: {
+                                    // qmllint disable missing-property
+                                    const search = (albumRow.view.controller)
+                                    // qmllint enable missing-property
+                                    if (search) {
+                                        search.selectSearchAlbum(index)
+                                    }
+                                }
                             }
 
                             Image {
@@ -505,6 +572,8 @@ Item {
                     ListView {
                         id: artistsView
 
+                        property var controller: root.controller
+
                         visible: tabBar.currentIndex === 2
                         anchors.fill: parent
 
@@ -515,13 +584,17 @@ Item {
                         ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
                         delegate: Rectangle {
+                            id: artistRow
+
                             required property int index
                             required property string artistId
                             required property string name
                             required property string coverUri
 
-                            width: artistsView.width -
-                                (artistsView.ScrollBar.vertical.visible ? 10 : 0)
+                            readonly property var view: ListView.view
+
+                            width: view.width -
+                                (view.ScrollBar.vertical.visible ? 10 : 0)
                             height: 68
                             radius: 8
 
@@ -537,7 +610,14 @@ Item {
                                 cursorShape: Qt.PointingHandCursor
                                 z: 0
 
-                                onClicked: root.controller.selectSearchArtist(index)
+                                onClicked: {
+                                    // qmllint disable missing-property
+                                    const search = (artistRow.view.controller)
+                                    // qmllint enable missing-property
+                                    if (search) {
+                                        search.selectSearchArtist(index)
+                                    }
+                                }
                             }
 
                             Rectangle {
@@ -610,6 +690,8 @@ Item {
                     ListView {
                         id: playlistsView
 
+                        property var controller: root.controller
+
                         visible: tabBar.currentIndex === 3
                         anchors.fill: parent
 
@@ -620,6 +702,8 @@ Item {
                         ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
                         delegate: Rectangle {
+                            id: playlistRow
+
                             required property int index
                             required property string uid
                             required property int kind
@@ -627,8 +711,10 @@ Item {
                             required property string coverUri
                             required property int trackCount
 
-                            width: playlistsView.width -
-                                (playlistsView.ScrollBar.vertical.visible ? 10 : 0)
+                            readonly property var view: ListView.view
+
+                            width: view.width -
+                                (view.ScrollBar.vertical.visible ? 10 : 0)
                             height: 68
                             radius: 8
 
@@ -644,7 +730,14 @@ Item {
                                 cursorShape: Qt.PointingHandCursor
                                 z: 0
 
-                                onClicked: root.controller.selectSearchPlaylist(index)
+                                onClicked: {
+                                    // qmllint disable missing-property
+                                    const search = (playlistRow.view.controller)
+                                    // qmllint enable missing-property
+                                    if (search) {
+                                        search.selectSearchPlaylist(index)
+                                    }
+                                }
                             }
 
                             Image {

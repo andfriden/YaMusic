@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls.Basic
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 Item {
     id: root
 
@@ -202,6 +204,18 @@ Item {
         z: 20
 
         ListView {
+            id: suggestionsView
+
+            // Делегат в режиме Bound не видит id компонента, поэтому
+            // подсветка приходит свойством, а выбор — сигналом списка.
+            property int activeSuggestion: root.activeSuggestion
+
+            signal suggestionActivated(int suggestionIndex)
+
+            onSuggestionActivated: function(suggestionIndex) {
+                root.activateSuggestion(suggestionIndex)
+            }
+
             anchors.fill: parent
             anchors.margins: 4
 
@@ -209,14 +223,18 @@ Item {
             model: root.suggestions
 
             delegate: Rectangle {
+                id: suggestionRow
+
                 required property int index
                 required property string modelData
 
-                width: ListView.view.width
+                readonly property var view: ListView.view
+
+                width: view.width
                 height: 32
                 radius: 6
 
-                color: index === root.activeSuggestion
+                color: index === view.activeSuggestion
                     ? AppTheme.panelActive
                     : suggestMouse.containsMouse ? AppTheme.panelHover : "transparent"
 
@@ -240,7 +258,11 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
 
-                    onClicked: root.activateSuggestion(index)
+                    onClicked: {
+                        // qmllint disable missing-property
+                        suggestionRow.view.suggestionActivated(index)
+                        // qmllint enable missing-property
+                    }
                 }
             }
         }
