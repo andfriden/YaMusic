@@ -114,6 +114,8 @@ sudo pacman -S --needed base-devel cmake ninja qt6-base qt6-declarative qt6-mult
 
 Для universal-сборки на macOS добавьте `-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"` и укажите путь к собранному TagLib через `-DCMAKE_PREFIX_PATH`.
 
+Qt, установленный online-installer'ом или Homebrew, CMake сам не находит — конфигурация падает с «Could not find a package configuration file provided by Qt6». Путь можно задать через `-DCMAKE_PREFIX_PATH=/путь/к/Qt/6.9.0/macos` или переменной окружения `QT_ROOT`; если ничего не задано, CMake ищет Qt сам — в macOS это последняя установка в `~/Qt/6.*/macos`, затем Homebrew.
+
 Общие шаги для всех ОС:
 
 ```bash

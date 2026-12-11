@@ -29,6 +29,53 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # Qt
 # =============================================================
 
+# Qt из online-installer или Homebrew CMake сам не находит: без подсказки
+# конфигурация падает с «Could not find a package configuration file
+# provided by Qt6». Если путь не задан явно, ищем QT_ROOT, а на macOS —
+# последнюю установку в ~/Qt/6.*/macos и Homebrew.
+if(NOT DEFINED Qt6_DIR AND NOT DEFINED CMAKE_PREFIX_PATH
+        AND NOT DEFINED ENV{CMAKE_PREFIX_PATH})
+
+    set(_yam_qt_candidates "")
+
+    if(DEFINED ENV{QT_ROOT})
+        list(APPEND _yam_qt_candidates "$ENV{QT_ROOT}")
+    endif()
+
+    if(APPLE)
+        file(GLOB _yam_qt_install_dirs LIST_DIRECTORIES true "$ENV{HOME}/Qt/6.*")
+
+        set(_yam_qt_best "")
+        set(_yam_qt_best_version "")
+
+        foreach(_yam_dir IN LISTS _yam_qt_install_dirs)
+            get_filename_component(_yam_version "${_yam_dir}" NAME)
+
+            if(EXISTS "${_yam_dir}/macos/lib/cmake/Qt6/Qt6Config.cmake")
+                if(_yam_qt_best_version STREQUAL ""
+                        OR _yam_version VERSION_GREATER _yam_qt_best_version)
+                    set(_yam_qt_best "${_yam_dir}/macos")
+                    set(_yam_qt_best_version "${_yam_version}")
+                endif()
+            endif()
+        endforeach()
+
+        if(NOT _yam_qt_best STREQUAL "")
+            list(APPEND _yam_qt_candidates "${_yam_qt_best}")
+        endif()
+
+        list(APPEND _yam_qt_candidates "/opt/homebrew/opt/qt" "/usr/local/opt/qt")
+    endif()
+
+    foreach(_yam_candidate IN LISTS _yam_qt_candidates)
+        if(EXISTS "${_yam_candidate}/lib/cmake/Qt6/Qt6Config.cmake")
+            list(PREPEND CMAKE_PREFIX_PATH "${_yam_candidate}")
+            message(STATUS "Qt6 найден автоматически: ${_yam_candidate}")
+            break()
+        endif()
+    endforeach()
+endif()
+
 find_package(
         Qt6 6.9
         REQUIRED COMPONENTS
