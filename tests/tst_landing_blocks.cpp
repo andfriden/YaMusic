@@ -17,6 +17,12 @@ private slots:
   void albumsTakeArtistsFromEntry();
   void likesAndHistory();
   void likesAndHistoryHandlesEmptyPayload();
+  void parseItemExtractsFields();
+  void parseSectionPrefersEntities();
+  void parseSectionFallsBackToItems();
+  void parsePersonalPlaylistBuildsId();
+  void parsePersonalPlaylistUnwrapsNestedData();
+  void parsePodcastExtractsFields();
 };
 
 void LandingBlocksTest::sectionTypeKnownBlocks() {
@@ -157,6 +163,134 @@ void LandingBlocksTest::likesAndHistoryHandlesEmptyPayload() {
   QCOMPARE(section.type, QStringLiteral("likes-and-history"));
   QCOMPARE(section.title, QStringLiteral("Ваша музыка"));
   QVERIFY(section.playlists.isEmpty());
+}
+
+
+void LandingBlocksTest::parseItemExtractsFields() {
+  const QJsonObject object = QJsonObject::fromVariantMap({
+      {QStringLiteral("id"), QStringLiteral("item-1")},
+      {QStringLiteral("type"), QStringLiteral("playlist")},
+      {QStringLiteral("data"),
+       QVariantMap{{QStringLiteral("title"), QStringLiteral("Название")}}},
+  });
+
+  const PersonalLandingItem item = LandingBlocks::parseItem(object);
+
+  QCOMPARE(item.id, QStringLiteral("item-1"));
+  QCOMPARE(item.type, QStringLiteral("playlist"));
+  QCOMPARE(item.data.value(QStringLiteral("title")).toString(),
+           QStringLiteral("Название"));
+}
+
+void LandingBlocksTest::parseSectionPrefersEntities() {
+  const QJsonObject entity = QJsonObject::fromVariantMap({
+      {QStringLiteral("id"), QStringLiteral("e-1")},
+      {QStringLiteral("type"), QStringLiteral("playlist")},
+  });
+  const QJsonObject item = QJsonObject::fromVariantMap({
+      {QStringLiteral("id"), QStringLiteral("i-1")},
+      {QStringLiteral("type"), QStringLiteral("playlist")},
+  });
+
+  const QJsonObject object = QJsonObject::fromVariantMap({
+      {QStringLiteral("id"), QStringLiteral("block")},
+      {QStringLiteral("title"), QStringLiteral("Блок")},
+      {QStringLiteral("type"), QStringLiteral("playlists")},
+      {QStringLiteral("typeForFrom"), QStringLiteral("from")},
+      {QStringLiteral("description"), QStringLiteral("Описание")},
+      {QStringLiteral("viewAllAction"),
+       QVariantMap{{QStringLiteral("weblink"), QStringLiteral("  /tag/rock  ")}}},
+      {QStringLiteral("entities"), QVariantList{entity}},
+      {QStringLiteral("items"), QVariantList{item}},
+  });
+
+  const PersonalLandingSection section = LandingBlocks::parseSection(object);
+
+  QCOMPARE(section.id, QStringLiteral("block"));
+  QCOMPARE(section.title, QStringLiteral("Блок"));
+  QCOMPARE(section.type, QStringLiteral("playlists"));
+  QCOMPARE(section.typeForFrom, QStringLiteral("from"));
+  QCOMPARE(section.description, QStringLiteral("Описание"));
+  QCOMPARE(section.viewAllTarget, QStringLiteral("/tag/rock"));
+  QCOMPARE(section.items.size(), 1);
+  QCOMPARE(section.items.first().id, QStringLiteral("e-1"));
+}
+
+void LandingBlocksTest::parseSectionFallsBackToItems() {
+  const QJsonObject item = QJsonObject::fromVariantMap({
+      {QStringLiteral("id"), QStringLiteral("i-1")},
+      {QStringLiteral("type"), QStringLiteral("playlist")},
+  });
+
+  const QJsonObject object = QJsonObject::fromVariantMap({
+      {QStringLiteral("id"), QStringLiteral("block")},
+      {QStringLiteral("items"), QVariantList{item, QStringLiteral("мусор")}},
+  });
+
+  const PersonalLandingSection section = LandingBlocks::parseSection(object);
+
+  QCOMPARE(section.items.size(), 1);
+  QCOMPARE(section.items.first().id, QStringLiteral("i-1"));
+  QVERIFY(section.viewAllTarget.isEmpty());
+}
+
+void LandingBlocksTest::parsePersonalPlaylistBuildsId() {
+  PersonalLandingItem item;
+  item.id = QStringLiteral("item-id");
+  item.data = QJsonObject::fromVariantMap({
+      {QStringLiteral("title"), QStringLiteral("Плейлист")},
+      {QStringLiteral("description"), QStringLiteral("Описание")},
+      {QStringLiteral("trackCount"), 12},
+      {QStringLiteral("kind"), 1234},
+      {QStringLiteral("uid"), 3},
+      {QStringLiteral("cover"),
+       QVariantMap{{QStringLiteral("uri"), QStringLiteral("avatars/cover")}}},
+  });
+
+  const PersonalPlaylist playlist = LandingBlocks::parsePersonalPlaylist(item);
+
+  QCOMPARE(playlist.uid, QStringLiteral("3"));
+  QCOMPARE(playlist.kind, 1234);
+  QCOMPARE(playlist.id, QStringLiteral("3:1234"));
+  QCOMPARE(playlist.title, QStringLiteral("Плейлист"));
+  QCOMPARE(playlist.trackCount, 12);
+  QCOMPARE(playlist.coverUri, QStringLiteral("avatars/cover"));
+}
+
+void LandingBlocksTest::parsePersonalPlaylistUnwrapsNestedData() {
+  PersonalLandingItem item;
+  item.id = QStringLiteral("special");
+  item.data = QJsonObject::fromVariantMap({
+      {QStringLiteral("data"),
+       QVariantMap{{QStringLiteral("playlist"),
+                    QVariantMap{{QStringLiteral("title"), QStringLiteral("Вложенный")},
+                                {QStringLiteral("coverUri"),
+                                 QStringLiteral("avatars/nested")}}}}},
+  });
+
+  const PersonalPlaylist playlist = LandingBlocks::parsePersonalPlaylist(item);
+
+  QCOMPARE(playlist.title, QStringLiteral("Вложенный"));
+  QCOMPARE(playlist.coverUri, QStringLiteral("avatars/nested"));
+  QVERIFY(playlist.uid.isEmpty());
+  QCOMPARE(playlist.id, QStringLiteral("special"));
+}
+
+void LandingBlocksTest::parsePodcastExtractsFields() {
+  const QJsonObject object = QJsonObject::fromVariantMap({
+      {QStringLiteral("data"),
+       QVariantMap{{QStringLiteral("id"), 777},
+                   {QStringLiteral("title"), QStringLiteral("Подкаст")},
+                   {QStringLiteral("description"), QStringLiteral("Описание")},
+                   {QStringLiteral("coverUri"), QStringLiteral("avatars/podcast")}}},
+  });
+
+  const Podcast podcast = LandingBlocks::parsePodcast(object);
+
+  QCOMPARE(podcast.id, QStringLiteral("777"));
+  QCOMPARE(podcast.title, QStringLiteral("Подкаст"));
+  QCOMPARE(podcast.description, QStringLiteral("Описание"));
+  QCOMPARE(podcast.coverUri, QStringLiteral("avatars/podcast"));
 }
 
 QTEST_GUILESS_MAIN(LandingBlocksTest)

@@ -176,7 +176,7 @@ void PersonalLanding::requestLandingData() {
     for (const QJsonValue &value : blocks) {
       if (!value.isObject()) continue;
       const QJsonObject block = value.toObject();
-      PersonalLandingSection section = parseSection(block);
+      PersonalLandingSection section = LandingBlocks::parseSection(block);
 
       // Для секций с альбомами (new-releases) извлекаем альбомы из items.
       if (section.type == "new-releases") {
@@ -192,7 +192,7 @@ void PersonalLanding::requestLandingData() {
       if (PlaylistSectionTypes.contains(section.type)) {
         for (const PersonalLandingItem &item : section.items) {
           if (item.type != "personal-playlist" && item.type != "playlist") continue;
-          const PersonalPlaylist playlist = parsePersonalPlaylist(item);
+          const PersonalPlaylist playlist = LandingBlocks::parsePersonalPlaylist(item);
           if (playlist.title.isEmpty()) continue;
 
           // Плейлист должен находиться внутри своей секции.
@@ -216,7 +216,7 @@ void PersonalLanding::requestLandingData() {
       if (section.type == "podcasts") {
         for (const PersonalLandingItem &item : section.items) {
           if (item.type != "podcast") continue;
-          const Podcast podcast = parsePodcast(item.data);
+          const Podcast podcast = LandingBlocks::parsePodcast(item.data);
           if (podcast.id.isEmpty() && podcast.title.isEmpty()) continue;
           allPodcasts.append(podcast);
         }

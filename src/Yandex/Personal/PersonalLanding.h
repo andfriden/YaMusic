@@ -105,10 +105,6 @@ private:
   void rebuildCurrentBlocks();
   static QString sectionTypeForBlock(const QString &type);
 
-  PersonalLandingItem parseItem(const QJsonObject &object) const;
-  PersonalLandingSection parseSection(const QJsonObject &object) const;
-  PersonalPlaylist parsePersonalPlaylist(const PersonalLandingItem &item) const;
-  Podcast parsePodcast(const QJsonObject &object) const;
 
   YandexAuth *m_auth = nullptr;
   YandexClient *m_yandexClient = nullptr;

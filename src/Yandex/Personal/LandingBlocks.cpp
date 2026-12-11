@@ -106,3 +106,91 @@ PersonalLandingSection LandingBlocks::likesAndHistorySection(
 
   return section;
 }
+
+PersonalLandingItem LandingBlocks::parseItem(const QJsonObject &object) {
+  PersonalLandingItem item;
+  item.id = object.value("id").toString();
+  item.type = object.value("type").toString();
+  item.data = object.value("data").toObject();
+  return item;
+}
+
+PersonalLandingSection LandingBlocks::parseSection(const QJsonObject &object) {
+  PersonalLandingSection section;
+  section.id = object.value("id").toString();
+  section.title = object.value("title").toString();
+  section.type = object.value("type").toString();
+  section.typeForFrom = object.value("typeForFrom").toString();
+  section.description = object.value("description").toString();
+  section.viewAllTarget =
+      object.value("viewAllAction").toObject()
+          .value("weblink").toString().trimmed();
+  QJsonArray entities = object.value("entities").toArray();
+
+  if (entities.isEmpty()) {
+    entities = object.value("items").toArray();
+  }
+
+  for (const QJsonValue &value : entities) {
+    if (!value.isObject()) continue;
+    section.items.append(parseItem(value.toObject()));
+  }
+
+  return section;
+}
+
+PersonalPlaylist LandingBlocks::parsePersonalPlaylist(const PersonalLandingItem &item) {
+  PersonalPlaylist playlist;
+  QJsonObject object = item.data;
+
+  if (object.contains("data") && object.value("data").isObject()) {
+    object = object.value("data").toObject();
+  }
+
+  if (object.contains("playlist") && object.value("playlist").isObject()) {
+    object = object.value("playlist").toObject();
+  }
+
+  playlist.title = object.value("title").toString();
+  playlist.description = object.value("description").toString();
+  playlist.trackCount = object.value("trackCount").toInt();
+  playlist.kind = object.value("kind").toInt();
+  const qint64 uid = object.value("uid").toInteger();
+
+  if (uid > 0) {
+    playlist.uid = QString::number(uid);
+  }
+
+  if (!playlist.uid.isEmpty() && playlist.kind > 0) {
+    playlist.id = playlist.uid + ":" + QString::number(playlist.kind);
+  } else {
+    playlist.id = item.id;
+  }
+
+  playlist.coverUri = object.value("coverUri").toString();
+
+  if (playlist.coverUri.isEmpty()) {
+    playlist.coverUri = object.value("cover").toObject().value("uri").toString();
+  }
+
+  return playlist;
+}
+
+Podcast LandingBlocks::parsePodcast(const QJsonObject &object) {
+  QJsonObject obj = object;
+
+  if (obj.contains("data") && obj.value("data").isObject()) {
+    obj = obj.value("data").toObject();
+  }
+
+  if (obj.contains("podcast") && obj.value("podcast").isObject()) {
+    obj = obj.value("podcast").toObject();
+  }
+
+  Podcast podcast;
+  podcast.id = ::parseId(obj);
+  podcast.title = obj.value("title").toString();
+  podcast.description = obj.value("description").toString();
+  podcast.coverUri = ::parseCoverUri(obj);
+  return podcast;
+}
