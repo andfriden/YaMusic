@@ -144,6 +144,7 @@ void LandingBlocksTest::likesAndHistory() {
   QCOMPARE(likes.title, QStringLiteral("Любимое"));
   QCOMPARE(likes.coverUri, QStringLiteral("avatars/likes"));
   QCOMPARE(likes.description, QStringLiteral("Треков: 42"));
+  QCOMPARE(likes.trackCount, 42);
   QVERIFY(likes.uid.isEmpty());
   QCOMPARE(likes.kind, 0);
 

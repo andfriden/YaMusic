@@ -72,6 +72,7 @@ PersonalLandingSection LandingBlocks::likesAndHistorySection(
     }
     const int count = favorites.value(QStringLiteral("count")).toInt();
     if (count > 0) {
+      playlist.trackCount = count;
       playlist.description =
           QCoreApplication::translate("YaMusic", "Треков: %1").arg(count);
     }

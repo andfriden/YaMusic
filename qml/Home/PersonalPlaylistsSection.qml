@@ -391,6 +391,21 @@ Item {
                                 }
 
                                 MenuItem {
+                                    text: qsTr("Скопировать ссылку")
+
+                                    onClicked: {
+                                        if (!root.controller) {
+                                            return
+                                        }
+
+                                        root.controller.copyPersonalPlaylistLink(
+                                            String(playlistCard.modelData.id || ""),
+                                            String(playlistCard.modelData.uid || ""),
+                                            Number(playlistCard.modelData.kind || 0))
+                                    }
+                                }
+
+                                MenuItem {
                                     text: qsTr("Переименовать")
 
                                     onClicked: {

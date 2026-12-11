@@ -1,6 +1,8 @@
 #include "AppController.h"
 #include "../Yandex/Auth/YandexAuth.h"
+#include <QClipboard>
 #include <QCoreApplication>
+#include <QGuiApplication>
 #include "../Yandex/Personal/PersonalLanding.h"
 #include "../Yandex/Personal/PlaylistLink.h"
 
@@ -67,6 +69,33 @@ void AppController::openPersonalPlaylist(const QString &id, const QString &uid, 
   }
 
   selectPersonalPlaylist(playlistUid, kind);
+}
+
+void AppController::copyPersonalPlaylistLink(const QString &id, const QString &uid,
+                                             int kind) {
+  const QString specialId = id.trimmed();
+  QString link;
+
+  if (specialId == SpecialPlaylistId::Likes) {
+    if (!m_accountUid.trimmed().isEmpty()) {
+      link = QStringLiteral("https://music.yandex.ru/users/%1/likes")
+                 .arg(m_accountUid.trimmed());
+    }
+  } else if (specialId != SpecialPlaylistId::History && !uid.trimmed().isEmpty() &&
+             kind > 0) {
+    link = QStringLiteral("https://music.yandex.ru/users/%1/playlists/%2")
+               .arg(uid.trimmed())
+               .arg(kind);
+  }
+
+  if (link.isEmpty()) {
+    emit statusChanged(QCoreApplication::translate("YaMusic", "Ссылка недоступна"));
+    return;
+  }
+
+  QGuiApplication::clipboard()->setText(link);
+  emit statusChanged(
+      QCoreApplication::translate("YaMusic", "Скопировано: %1").arg(link));
 }
 
 bool AppController::openPlaylistUrl(const QString &link) {
