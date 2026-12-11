@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls.Basic
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 Item {
     id: root
 
@@ -193,6 +195,10 @@ Item {
                 ListView {
                     id: stationView
 
+                    // В Bound-режиме делегат не видит root: контроллер
+                    // объявлен на самом списке.
+                    property var controller: root.controller
+
                     width: parent.width
                     height: Math.min(count, 6) * 68
 
@@ -209,24 +215,42 @@ Item {
                         policy: stationView.count > 6 ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
                     }
 
-                    delegate: TrackRow {
-                        width: stationView.width
+                    delegate: Item {
+                        id: stationRow
+
+                        required property int index
+                        required property string trackId
+                        required property string title
+                        required property string artist
+                        required property string artistId
+                        required property var artists
+                        required property string coverUri
+                        required property int durationMs
+
+                        width: ListView.view.width
                         height: 64
 
-                        controller: root.controller
-                        rowIndex: model.index
-                        trackId: model.trackId
-                        title: model.title
-                        artist: model.artist
-                        artistId: model.artistId
-                        artists: model.artists
-                        coverUri: model.coverUri
-                        durationMs: model.durationMs
-                        showAlbum: false
+                        TrackRow {
+                            anchors.fill: parent
 
-                        onActivated: {
-                            if (root.controller) {
-                                root.controller.selectGenreStationTrack(model.index)
+                            // qmllint disable missing-property
+                            controller: ListView.view.controller
+                            // qmllint enable missing-property
+                            rowIndex: stationRow.index
+                            trackId: stationRow.trackId
+                            title: stationRow.title
+                            artist: stationRow.artist
+                            artistId: stationRow.artistId
+                            artists: stationRow.artists
+                            coverUri: stationRow.coverUri
+                            durationMs: stationRow.durationMs
+                            showAlbum: false
+
+                            onActivated: {
+                                if (controller) {
+                                    controller.selectGenreStationTrack(
+                                        stationRow.index)
+                                }
                             }
                         }
                     }
