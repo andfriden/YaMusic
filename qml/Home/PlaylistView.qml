@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls.Basic
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 Item {
     id: root
 
@@ -56,6 +58,12 @@ Item {
             ListView {
                 id: tracksView
 
+                property var controller: root.controller
+                property var addPopup: addToPlaylistPopup
+                property bool removable:
+                    tracksView.controller !== null &&
+                    tracksView.controller.currentPlaylistKind > 0
+
                 width: parent.width
                 height: parent.height - 45
 
@@ -68,37 +76,74 @@ Item {
 
                 ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
-                delegate: TrackRow {
-                    width: tracksView.width -
-                        (tracksView.ScrollBar.vertical.visible ? 10 : 0)
+                delegate: Item {
+                    id: playlistTrack
 
-                    controller: root.controller
-                    rowIndex: model.index
-                    trackId: model.trackId
-                    title: model.title
-                    artist: model.artist
-                    artistId: model.artistId
-                    artists: model.artists
-                    album: model.album
-                    albumId: model.albumId
-                    coverUri: model.coverUri
-                    durationMs: model.durationMs
-                    liked: model.liked
-                    showLike: true
-                    showDislike: true
-                    showAdd: true
-                    showRemove: root.controller && root.controller.currentPlaylistKind > 0
+                    required property int index
+                    required property string trackId
+                    required property string title
+                    required property string artist
+                    required property string artistId
+                    required property var artists
+                    required property string album
+                    required property string albumId
+                    required property string coverUri
+                    required property int durationMs
+                    required property bool liked
 
-                    onActivated: root.controller.selectPlaylistTrack(model.index)
-                    onRemoveRequested: function(i) {
-                        if (root.controller) {
-                            root.controller.removeTrackFromPlaylist(i)
+                    width: ListView.view.width -
+                        (ListView.view.ScrollBar.vertical.visible ? 10 : 0)
+
+                    TrackRow {
+                        anchors.fill: parent
+
+                        // qmllint disable missing-property
+                        controller: ListView.view.controller
+                        // qmllint enable missing-property
+                        rowIndex: playlistTrack.index
+                        trackId: playlistTrack.trackId
+                        title: playlistTrack.title
+                        artist: playlistTrack.artist
+                        artistId: playlistTrack.artistId
+                        artists: playlistTrack.artists
+                        album: playlistTrack.album
+                        albumId: playlistTrack.albumId
+                        coverUri: playlistTrack.coverUri
+                        durationMs: playlistTrack.durationMs
+                        liked: playlistTrack.liked
+                        showLike: true
+                        showDislike: true
+                        showAdd: true
+                        // qmllint disable missing-property
+                        showRemove: ListView.view.removable
+                        // qmllint enable missing-property
+
+                        onActivated: {
+                            // qmllint disable missing-property
+                            const tracks = playlistTrack.ListView.view.controller
+                            // qmllint enable missing-property
+                            if (tracks !== null) {
+                                tracks.selectPlaylistTrack(playlistTrack.index)
+                            }
                         }
-                    }
-                    onAddRequested: function(trackId, albumId) {
-                        addToPlaylistPopup.trackId = trackId
-                        addToPlaylistPopup.albumId = albumId
-                        addToPlaylistPopup.open()
+
+                        onRemoveRequested: function(i) {
+                            // qmllint disable missing-property
+                            const tracks = playlistTrack.ListView.view.controller
+                            // qmllint enable missing-property
+                            if (tracks !== null) {
+                                tracks.removeTrackFromPlaylist(i)
+                            }
+                        }
+
+                        onAddRequested: function(trackId, albumId) {
+                            // qmllint disable missing-property
+                            const popup = playlistTrack.ListView.view.addPopup
+                            // qmllint enable missing-property
+                            popup.trackId = trackId
+                            popup.albumId = albumId
+                            popup.open()
+                        }
                     }
                 }
 
