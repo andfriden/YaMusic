@@ -113,6 +113,8 @@ Item {
                     delegate: Rectangle {
                         id: stationCard
 
+                        readonly property var view: ListView.view
+
                         required property var modelData
 
                         width: 150
@@ -182,7 +184,7 @@ Item {
 
                             onClicked: {
                                 // qmllint disable missing-property
-                                const stations = stationCard.ListView.view.stations
+                                const stations = stationCard.view.stations
                                 // qmllint enable missing-property
 
                                 if (stations !== null) {

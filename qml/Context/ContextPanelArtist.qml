@@ -84,6 +84,8 @@ Item {
                     delegate: Rectangle {
                         id: artistRow
 
+                        readonly property var view: ListView.view
+
                         required property int index
                         required property string artistId
                         required property string name
@@ -181,7 +183,7 @@ Item {
 
                             onClicked: {
                                 // qmllint disable missing-property
-                                const artists = artistRow.ListView.view.artistController
+                                const artists = artistRow.view.artistController
                                 // qmllint enable missing-property
 
                                 if (artists !== null) {

@@ -62,6 +62,8 @@ Popup {
             delegate: Rectangle {
                 id: playlistOption
 
+                        readonly property var view: ListView.view
+
                 required property int kind
                 required property int revision
                 required property string title

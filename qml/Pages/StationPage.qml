@@ -131,6 +131,8 @@ Item {
                 delegate: Item {
                     id: stationRow
 
+                    readonly property var view: ListView.view
+
                     required property int index
                     required property string trackId
                     required property string title
@@ -142,18 +144,16 @@ Item {
                     required property string coverUri
                     required property int durationMs
 
-                    width: ListView.view.width -
-                        (ListView.view.ScrollBar.vertical.visible ? 10 : 0)
+                    width: view.width -
+                        (view.ScrollBar.vertical.visible ? 10 : 0)
                     // qmllint disable missing-property
-                    height: ListView.view.rowHeight
+                    height: view.rowHeight
                     // qmllint enable missing-property
 
                     TrackRow {
                         anchors.fill: parent
 
-                        // qmllint disable missing-property
-                        controller: ListView.view.controller
-                        // qmllint enable missing-property
+                        controller: stationRow.view.controller
                         rowIndex: stationRow.index
                         trackId: stationRow.trackId
                         title: stationRow.title
@@ -168,7 +168,7 @@ Item {
 
                         onActivated: {
                             // qmllint disable missing-property
-                            const stations = stationRow.ListView.view.stations
+                            const stations = stationRow.view.stations
                             // qmllint enable missing-property
                             if (stations) {
                                 stations.selectStationTrack(stationRow.index)

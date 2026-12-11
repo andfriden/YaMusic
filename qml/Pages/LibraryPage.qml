@@ -214,6 +214,8 @@ Item {
                     delegate: Rectangle {
                         id: playlistCard
 
+                        readonly property var view: ListView.view
+
                         required property int index
                         required property string uid
                         required property int kind
@@ -317,7 +319,7 @@ Item {
 
                             onClicked: {
                                 // qmllint disable missing-property
-                                const library = playlistCard.ListView.view.controller
+                                const library = playlistCard.view.controller
                                 // qmllint enable missing-property
 
                                 if (library === null || library === undefined) {
@@ -405,6 +407,8 @@ Item {
                         delegate: Item {
                             id: likedTrack
 
+                        readonly property var view: ListView.view
+
                             required property int index
                             required property string trackId
                             required property string title
@@ -442,7 +446,7 @@ Item {
 
                                 onActivated: {
                                     // qmllint disable missing-property
-                                    const library = likedTrack.ListView.view.controller
+                                    const library = likedTrack.view.controller
                                     // qmllint enable missing-property
 
                                     if (library === null || library === undefined) {

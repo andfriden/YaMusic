@@ -53,6 +53,8 @@ Item {
                 delegate: Item {
                     id: similarRow
 
+                        readonly property var view: ListView.view
+
                     required property var modelData
 
                     width: ListView.view.width

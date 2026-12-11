@@ -183,6 +183,8 @@ Item {
             delegate: Item {
                 id: waveTrack
 
+                        readonly property var view: ListView.view
+
                 required property int index
                 required property string trackId
                 required property string title
@@ -235,8 +237,8 @@ Item {
 
                     onActivated: {
                         // qmllint disable missing-property
-                        const hasController = waveTrack.ListView.view.hasController
-                        const tracks = waveTrack.ListView.view.controller
+                        const hasController = waveTrack.view.hasController
+                        const tracks = waveTrack.view.controller
                         // qmllint enable missing-property
 
                         if (hasController) {
