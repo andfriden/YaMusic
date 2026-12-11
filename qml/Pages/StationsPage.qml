@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls.Basic
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 Item {
     id: root
 
@@ -34,6 +36,11 @@ Item {
 
     Column {
         id: contentColumn
+
+        // Делегаты не видят root: размеры передаём через контейнер.
+        property real cardHeight: root.cardHeight
+        property real rowSpacing: root.spacing
+        property var stationsController: root.stationsController
 
         x: root.margin
         y: root.margin
@@ -69,7 +76,11 @@ Item {
             model: root.groups
 
             delegate: Column {
+                id: groupColumn
+
                 required property var modelData
+
+                readonly property var host: parent
 
                 width: parent.width
                 spacing: 10
@@ -77,37 +88,42 @@ Item {
                 Label {
                     width: parent.width
 
-                    text: modelData.label
+                    text: groupColumn.modelData.label
                     color: AppTheme.textPrimary
                     font.pixelSize: 20
                     font.bold: true
                 }
 
                 ListView {
+                    property var stations: groupColumn.host.stationsController
+
                     width: parent.width
-                    height: root.cardHeight
+                    height: groupColumn.host.cardHeight
                     orientation: ListView.Horizontal
 
                     clip: true
-                    spacing: root.spacing
+                    spacing: groupColumn.host.rowSpacing
 
                     ScrollBar.horizontal: ScrollBar {
                         policy: ScrollBar.AsNeeded
                     }
 
-                    model: modelData.items
+                    model: groupColumn.modelData.items
 
                     delegate: Rectangle {
+                        id: stationCard
+
                         required property var modelData
 
                         width: 150
-                        height: root.cardHeight
+                        height: ListView.view.height
 
                         radius: 12
                         clip: true
 
-                        color: modelData.backgroundColor && modelData.backgroundColor.length > 0
-                            ? modelData.backgroundColor
+                        color: stationCard.modelData.backgroundColor &&
+                            stationCard.modelData.backgroundColor.length > 0
+                            ? stationCard.modelData.backgroundColor
                             : AppTheme.panelSecondary
 
                         Image {
@@ -116,8 +132,9 @@ Item {
                             // imageUrl прогоняем через провайдер обложек:
                             // он нормализует %%/%25%25, добавляет схему и
                             // отключает HTTP/2 (устраняет «refused a stream»).
-                            source: modelData.imageUrl && modelData.imageUrl.length > 0
-                                ? "image://yandex/" + modelData.imageUrl
+                            source: stationCard.modelData.imageUrl &&
+                                stationCard.modelData.imageUrl.length > 0
+                                ? "image://yandex/" + stationCard.modelData.imageUrl
                                 : ""
 
                             fillMode: Image.PreserveAspectCrop
@@ -149,7 +166,7 @@ Item {
                             anchors.bottom: parent.bottom
                             anchors.margins: 10
 
-                            text: modelData.title || ""
+                            text: stationCard.modelData.title || ""
                             color: "white"
                             font.pixelSize: 12
                             font.bold: true
@@ -164,9 +181,15 @@ Item {
                             cursorShape: Qt.PointingHandCursor
 
                             onClicked: {
-                                if (root.stationsController) {
-                                    root.stationsController.selectStation(
-                                        modelData.type, modelData.tag, modelData.title)
+                                // qmllint disable missing-property
+                                const stations = stationCard.ListView.view.stations
+                                // qmllint enable missing-property
+
+                                if (stations !== null) {
+                                    stations.selectStation(
+                                        stationCard.modelData.type,
+                                        stationCard.modelData.tag,
+                                        stationCard.modelData.title)
                                 }
                             }
                         }
