@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls.Basic
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 Item {
     id: root
 
@@ -79,6 +81,10 @@ Item {
 
             visible: genreRepeater.count > 0
 
+            property real cardWidth: root.cardWidth
+            property real cardHeight: root.cardHeight
+            property var host: root
+
             width: parent.width
             columns: root.columns
 
@@ -90,87 +96,99 @@ Item {
 
                 model: root.genreModel
 
-                delegate: Rectangle {
-                    width: root.cardWidth
-                    height: root.cardHeight
+                delegate: Item {
+                    id: genreCard
 
-                    radius: 14
-                    clip: true
+                    required property string title
+                    required property string genreId
+                    required property string image300
+                    required property string color
+                    required property var subGenres
 
-                    color: model.color && model.color.length > 0
-                        ? model.color
-                        : AppTheme.panelSecondary
-
-                    Image {
-                        anchors.fill: parent
-
-                        source: model.image300 && model.image300.length > 0
-                            ? "image://yandex/" + model.image300
-                            : ""
-
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                        cache: true
-                    }
-
-                    // Затемнение, чтобы белый текст читался
-                    Rectangle {
-                        anchors.fill: parent
-                        color: "#40000000"
-                    }
+                    readonly property var host: parent
+                    width: genreCard.host.cardWidth
+                    height: genreCard.host.cardHeight
 
                     Rectangle {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
+                        anchors.fill: parent
+                        radius: 14
+                        clip: true
+                        color: genreCard.color && genreCard.color.length > 0
+                            ? genreCard.color
+                            : AppTheme.panelSecondary
 
-                        height: 90
+                        Image {
+                            anchors.fill: parent
 
-                        gradient: Gradient {
-                            GradientStop { position: 0.0; color: "transparent" }
-                            GradientStop { position: 1.0; color: "#CC000000" }
+                            source: genreCard.image300 && genreCard.image300.length > 0
+                                ? "image://yandex/" + genreCard.image300
+                                : ""
+
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            cache: true
                         }
-                    }
 
-                    Label {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        anchors.margins: 14
+                        // Затемнение, чтобы белый текст читался
+                        Rectangle {
+                            anchors.fill: parent
+                            color: "#40000000"
+                        }
 
-                        text: model.title || ""
-                        color: "white"
-                        font.pixelSize: 18
-                        font.bold: true
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
 
-                        elide: Text.ElideRight
-                        maximumLineCount: 2
-                        wrapMode: Text.Wrap
-                    }
+                            height: 90
 
-                    MouseArea {
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: "transparent" }
+                                GradientStop { position: 1.0; color: "#CC000000" }
+                            }
+                        }
 
-                        onClicked: {
-                            const id = String(model.genreId || "").trim()
+                        Label {
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+                            anchors.margins: 14
 
-                            if (id.length === 0) {
-                                return
+                            text: genreCard.title || ""
+                            color: "white"
+                            font.pixelSize: 18
+                            font.bold: true
+
+                            elide: Text.ElideRight
+                            maximumLineCount: 2
+                            wrapMode: Text.Wrap
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: {
+                                const id = String(genreCard.genreId || "").trim()
+
+                                if (id.length === 0) {
+                                    return
+                                }
+
+                                genreCard.host.host.genreRequested(
+                                    id,
+                                    genreCard.title || "",
+                                    genreCard.image300 || "",
+                                    genreCard.color || "",
+                                    genreCard.subGenres || []
+                                )
                             }
 
-                            root.genreRequested(
-                                id,
-                                model.title || "",
-                                model.image300 || "",
-                                model.color || "",
-                                model.subGenres || []
-                            )
+                            onEntered: parent.opacity = 0.85
+                            onExited: parent.opacity = 1.0
                         }
-
-                        onEntered: parent.opacity = 0.85
-                        onExited: parent.opacity = 1.0
+                
                     }
                 }
             }
