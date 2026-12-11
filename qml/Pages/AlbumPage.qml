@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls.Basic
 import YaMusic 1.0
 
+pragma ComponentBehavior: Bound
+
 Item {
     id: root
 
@@ -343,6 +345,10 @@ Item {
                 ListView {
                     id: tracksView
 
+                    property var controller: root.controller
+                    property var albumTracks: root.albumController
+                    property var addPopup: addToPlaylistPopup
+
                     width: parent.width
 
                     height: root.trackCount > 0
@@ -362,45 +368,72 @@ Item {
                         policy: tracksView.count > 6 ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
                     }
 
-                    delegate: TrackRow {
-                        width: tracksView.width - (tracksView.count > 6 ? 8 : 0)
+                    delegate: Item {
+                        id: albumTrack
+
+                        required property int index
+                        required property string trackId
+                        required property string title
+                        required property string artist
+                        required property string artistId
+                        required property var artists
+                        required property string albumId
+                        required property string coverUri
+                        required property int durationMs
+                        required property bool liked
+                        required property bool available
+
+                        width: ListView.view.width -
+                            (ListView.view.count > 6 ? 8 : 0)
 
                         // Недоступные дорожки приглушаем, но клик оставляем —
                         // он объяснит причину вместо запроса, который вернёт 403.
-                        opacity: model.available === false ? 0.45 : 1.0
+                        opacity: albumTrack.available === false ? 0.45 : 1.0
 
-                        controller: root.controller
-                        rowIndex: model.index
-                        trackId: model.trackId
-                        title: model.title
-                        artist: model.artist
-                        artistId: model.artistId
-                        artists: model.artists
-                        albumId: model.albumId
-                        coverUri: model.coverUri
-                        durationMs: model.durationMs
-                        liked: model.liked
-                        showLike: true
-                        showDislike: true
-                        showAdd: true
+                        TrackRow {
+                            anchors.fill: parent
 
-                        // Мы уже в этом альбоме — название трека не ссылка.
-                        titleLinkToAlbum: false
+                            // qmllint disable missing-property
+                            controller: ListView.view.controller
+                            // qmllint enable missing-property
+                            rowIndex: albumTrack.index
+                            trackId: albumTrack.trackId
+                            title: albumTrack.title
+                            artist: albumTrack.artist
+                            artistId: albumTrack.artistId
+                            artists: albumTrack.artists
+                            albumId: albumTrack.albumId
+                            coverUri: albumTrack.coverUri
+                            durationMs: albumTrack.durationMs
+                            liked: albumTrack.liked
+                            showLike: true
+                            showDislike: true
+                            showAdd: true
 
-                        rowHeight: 64
-                        coverSize: 48
-                        cornerRadius: 8
+                            // Мы уже в этом альбоме — название трека не ссылка.
+                            titleLinkToAlbum: false
 
-                        onActivated: {
-                            if (root.albumController !== null) {
-                                root.albumController.selectAlbumTrack(model.index)
+                            rowHeight: 64
+                            coverSize: 48
+                            cornerRadius: 8
+
+                            onActivated: {
+                                // qmllint disable missing-property
+                                const albums = albumTrack.ListView.view.albumTracks
+                                // qmllint enable missing-property
+                                if (albums !== null) {
+                                    albums.selectAlbumTrack(albumTrack.index)
+                                }
                             }
-                        }
 
-                        onAddRequested: function(trackId, albumId) {
-                            addToPlaylistPopup.trackId = trackId
-                            addToPlaylistPopup.albumId = albumId
-                            addToPlaylistPopup.open()
+                            onAddRequested: function(trackId, albumId) {
+                                // qmllint disable missing-property
+                                const popup = albumTrack.ListView.view.addPopup
+                                // qmllint enable missing-property
+                                popup.trackId = trackId
+                                popup.albumId = albumId
+                                popup.open()
+                            }
                         }
                     }
 
