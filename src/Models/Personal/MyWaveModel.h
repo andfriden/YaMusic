@@ -14,6 +14,7 @@ class MyWaveModel final : public TrackListModelBase {
     enum Roles {
         IdRole = Qt::UserRole + 1,
         TitleRole,
+    VersionRole,
         ArtistRole,
         ArtistIdRole,
         AlbumRole,

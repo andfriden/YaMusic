@@ -10,6 +10,7 @@ public:
     SourceIndexRole = Qt::UserRole + 1,
     TrackIdRole,
     TitleRole,
+    VersionRole,
     ArtistRole,
     ArtistIdRole,
     CoverUriRole,

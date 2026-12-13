@@ -1491,6 +1491,31 @@ add_test(
 )
 
 qt_add_executable(
+        tst_parsers
+        tests/tst_parsers.cpp
+        src/Yandex/Parsers.cpp
+)
+
+set_target_properties(
+        tst_parsers
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_parsers
+        PRIVATE
+        Qt6::Core
+        Qt6::Test
+)
+
+add_test(
+        NAME parsers
+        COMMAND tst_parsers
+)
+
+qt_add_executable(
         tst_personal_playlists_model
         tests/tst_personal_playlists_model.cpp
         src/Models/Personal/PersonalPlaylistsModel.cpp

@@ -25,6 +25,8 @@ QVariant MyWaveModel::data(
 
   case TitleRole:
     return track.title;
+  case VersionRole:
+    return track.version;
 
   case ArtistRole: {
     QStringList names;
@@ -71,6 +73,7 @@ QHash<int, QByteArray> MyWaveModel::roleNames() const {
   return {
       {IdRole, "trackId"},
       {TitleRole, "title"},
+          {VersionRole, "version"},
       {ArtistRole, "artist"},
       {ArtistIdRole, "artistId"},
       {AlbumRole, "album"},

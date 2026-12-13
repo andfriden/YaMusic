@@ -67,6 +67,9 @@ Album parseAlbum(const QJsonObject &object) {
   }
 
   album.type = obj.value("type").toString().trimmed();
+  album.trackCount = obj.value("trackCount").toInt();
+  album.description = obj.value("description").toString().trimmed();
+  album.genre = obj.value("genre").toString().trimmed();
   for (const QJsonValue &value : obj.value("artists").toArray()) {
     if (!value.isObject()) continue;
     Artist artist = parseArtist(value.toObject());
@@ -87,6 +90,7 @@ Track parseTrack(const QJsonObject &object) {
   track.title = obj.value("title").toString();
   track.coverUri = parseCoverUri(obj);
   track.durationMs = obj.value("durationMs").toInt();
+  track.version = obj.value("version").toString().trimmed();
   // Поле отсутствует у части ответов (очередь, лайки) — считаем трек доступным.
   track.available = obj.value("available").toBool(true);
 

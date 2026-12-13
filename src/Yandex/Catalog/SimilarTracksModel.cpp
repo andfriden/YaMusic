@@ -14,6 +14,8 @@ QVariant SimilarTracksModel::data(const QModelIndex &index, int role) const {
     return track.id;
   case TitleRole:
     return track.title;
+  case VersionRole:
+    return track.version;
   case ArtistRole: {
     if (track.artists.isEmpty()) return QString();
     QStringList names;
@@ -37,6 +39,7 @@ QVariant SimilarTracksModel::data(const QModelIndex &index, int role) const {
 
 QHash<int, QByteArray> SimilarTracksModel::roleNames() const {
   return {{SourceIndexRole, "sourceIndex"}, {TrackIdRole, "trackId"},   {TitleRole, "title"},
+          {VersionRole, "version"},
           {ArtistRole, "artist"},           {ArtistIdRole, "artistId"}, {CoverUriRole, "coverUri"},
           {DurationMsRole, "durationMs"},   {ArtistsRole, "artists"}};
 }

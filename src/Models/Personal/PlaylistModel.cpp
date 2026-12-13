@@ -11,6 +11,8 @@ QVariant PlaylistModel::data(const QModelIndex &index, int role) const {
     return track.id;
   case TitleRole:
     return track.title;
+  case VersionRole:
+    return track.version;
   case ArtistRole:
     return track.artists.isEmpty() ? QString() : track.artists.first().name;
   case ArtistIdRole:
@@ -32,7 +34,8 @@ QVariant PlaylistModel::data(const QModelIndex &index, int role) const {
 }
 
 QHash<int, QByteArray> PlaylistModel::roleNames() const {
-  return {{IdRole, "trackId"},        {TitleRole, "title"},           {ArtistRole, "artist"},
+  return {{IdRole, "trackId"},        {TitleRole, "title"},
+          {VersionRole, "version"},           {ArtistRole, "artist"},
           {ArtistIdRole, "artistId"}, {AlbumRole, "album"},           {AlbumIdRole, "albumId"},
           {CoverUriRole, "coverUri"}, {DurationMsRole, "durationMs"}, {LikedRole, "liked"},
           {ArtistsRole, "artists"}};

@@ -13,6 +13,8 @@ QVariant AlbumModel::data(const QModelIndex &index, int role) const {
     return track.id;
   case TitleRole:
     return track.title;
+  case VersionRole:
+    return track.version;
   case ArtistRole:
     return track.artists.isEmpty() ? QString() : track.artists.first().name;
   case ArtistIdRole:
@@ -36,6 +38,7 @@ QVariant AlbumModel::data(const QModelIndex &index, int role) const {
 QHash<int, QByteArray> AlbumModel::roleNames() const {
   return {{IdRole, "trackId"},
           {TitleRole, "title"},
+          {VersionRole, "version"},
           {ArtistRole, "artist"},
           {ArtistIdRole, "artistId"},
           {AlbumIdRole, "albumId"},

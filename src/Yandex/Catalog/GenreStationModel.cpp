@@ -15,6 +15,8 @@ QVariant GenreStationModel::data(const QModelIndex &index, int role) const {
     return track.id;
   case TitleRole:
     return track.title;
+  case VersionRole:
+    return track.version;
   case ArtistRole: {
     if (track.artists.isEmpty()) {
       return QString();
@@ -45,7 +47,8 @@ QVariant GenreStationModel::data(const QModelIndex &index, int role) const {
 }
 
 QHash<int, QByteArray> GenreStationModel::roleNames() const {
-  return {{IdRole, "trackId"},        {TitleRole, "title"},          {ArtistRole, "artist"},
+  return {{IdRole, "trackId"},        {TitleRole, "title"},
+          {VersionRole, "version"},          {ArtistRole, "artist"},
           {ArtistIdRole, "artistId"}, {AlbumRole, "album"},          {AlbumIdRole, "albumId"},
           {CoverUriRole, "coverUri"}, {DurationMsRole, "durationMs"},
           {ArtistsRole, "artists"}};

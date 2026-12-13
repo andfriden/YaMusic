@@ -13,6 +13,7 @@ public:
   enum Roles {
     TrackIdRole = Qt::UserRole + 1,
     TitleRole,
+    VersionRole,
     ArtistRole,
     ArtistIdRole,
     AlbumRole,
