@@ -4,7 +4,6 @@
 #include <QJsonObject>
 #include <QJsonValue>
 
-// TODO(YM-2243): парсить версии треков (version) и остальные поля альбомов.
 QString parseId(const QJsonObject &object) {
   const QJsonValue idValue = object.value("id");
   if (idValue.isString()) {
