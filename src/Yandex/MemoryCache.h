@@ -42,6 +42,19 @@ public:
 
   void clear() { m_items.clear(); }
 
+  // Активная инвалидация: удаляет просроченные записи без обращения к ним.
+  // Ленивое истечение при get() остаётся — вызов можно объединять с ним.
+  void removeExpired() {
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+
+    for (auto it = m_items.begin(); it != m_items.end();) {
+      if (now - it->first > m_ttlMs)
+        it = m_items.erase(it);
+      else
+        ++it;
+    }
+  }
+
 private:
   mutable QHash<QString, QPair<qint64, T>> m_items;
   qint64 m_ttlMs;

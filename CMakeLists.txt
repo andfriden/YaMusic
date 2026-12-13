@@ -1141,6 +1141,30 @@ add_test(
 )
 
 qt_add_executable(
+        tst_memory_cache
+        tests/tst_memory_cache.cpp
+)
+
+set_target_properties(
+        tst_memory_cache
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_memory_cache
+        PRIVATE
+        Qt6::Core
+        Qt6::Test
+)
+
+add_test(
+        NAME memory_cache
+        COMMAND tst_memory_cache
+)
+
+qt_add_executable(
         tst_wave_settings
         tests/tst_wave_settings.cpp
         src/Core/WaveSettingsController.cpp

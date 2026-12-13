@@ -6,6 +6,9 @@
 #include <QList>
 #include <QObject>
 #include <QString>
+#include <QTimer>
+
+constexpr qint64 kAlbumCacheTtlMs = 5 * 60 * 1000;
 
 struct AlbumDetails {
   Album album;
@@ -35,4 +38,5 @@ signals:
 
 private:
   MemoryCache<AlbumDetails> m_cache;
+  QTimer m_cacheTimer;
 };

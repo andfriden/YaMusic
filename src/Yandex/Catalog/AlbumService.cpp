@@ -10,9 +10,17 @@
 #include <QJsonObject>
 #include <QNetworkReply>
 
-AlbumService::AlbumService(YandexAuth *auth, QObject *parent) : YandexServiceBase(auth, parent) {}
+AlbumService::AlbumService(YandexAuth *auth, QObject *parent)
+    : YandexServiceBase(auth, parent) {
+  // Активная инвалидация L1-кэша: истёкшие альбомы чистим в фоне, чтобы
+  // память не копила данные, которые уже не отдаются из-за TTL.
+  m_cacheTimer.setInterval(kAlbumCacheTtlMs);
+  m_cacheTimer.setSingleShot(false);
+  connect(&m_cacheTimer, &QTimer::timeout, this,
+          [this]() { m_cache.removeExpired(); });
+  m_cacheTimer.start();
+}
 
-// TODO(#141): добавить инвалидацию L1-кэша по таймеру
 void AlbumService::loadAlbum(const QString &id) {
   if (!ensureAuthenticated()) {
     emit errorOccurred(QCoreApplication::translate("YaMusic", "Токен Яндекс Музыки не установлен"));
