@@ -362,6 +362,7 @@ Item {
                             required property int index
                             required property string trackId
                             required property string title
+                            required property string version
                             required property string artist
                             required property string artistId
                             required property var artists
@@ -381,6 +382,7 @@ Item {
                                 rowIndex: searchTrack.index
                                 trackId: searchTrack.trackId
                                 title: searchTrack.title
+                                version: searchTrack.version
                                 artist: searchTrack.artist
                                 artistId: searchTrack.artistId
                                 artists: searchTrack.artists

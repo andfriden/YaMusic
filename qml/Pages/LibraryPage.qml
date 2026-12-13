@@ -412,6 +412,7 @@ Item {
                             required property int index
                             required property string trackId
                             required property string title
+                            required property string version
                             required property string artist
                             required property string artistId
                             required property var artists
@@ -433,6 +434,7 @@ Item {
                                 rowIndex: likedTrack.index
                                 trackId: likedTrack.trackId
                                 title: likedTrack.title
+                                version: likedTrack.version
                                 artist: likedTrack.artist
                                 artistId: likedTrack.artistId
                                 artists: likedTrack.artists

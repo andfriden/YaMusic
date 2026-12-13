@@ -85,6 +85,7 @@ Item {
                     required property int index
                     required property string trackId
                     required property string title
+                    required property string version
                     required property string artist
                     required property string artistId
                     required property var artists
@@ -105,6 +106,7 @@ Item {
                         rowIndex: playlistTrack.index
                         trackId: playlistTrack.trackId
                         title: playlistTrack.title
+                        version: playlistTrack.version
                         artist: playlistTrack.artist
                         artistId: playlistTrack.artistId
                         artists: playlistTrack.artists

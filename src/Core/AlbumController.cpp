@@ -22,6 +22,9 @@ AlbumController::AlbumController(AlbumService *albumService, ArtistService *arti
     m_albumId = album.album.id;
     m_externalText = album.actionButtonText;
     m_externalUrl = album.actionButtonUrl;
+    m_albumType = album.album.type;
+    m_albumDescription = album.album.description;
+    m_albumGenre = album.album.genre;
     m_hasPlayableTracks = false;
     for (const Track &track : album.tracks) {
       if (track.available) {
@@ -182,6 +185,18 @@ bool AlbumController::isPlayable() const {
 
 QString AlbumController::externalText() const {
   return m_externalText;
+}
+
+QString AlbumController::albumType() const {
+  return m_albumType;
+}
+
+QString AlbumController::albumDescription() const {
+  return m_albumDescription;
+}
+
+QString AlbumController::albumGenre() const {
+  return m_albumGenre;
 }
 
 QString AlbumController::externalUrl() const {

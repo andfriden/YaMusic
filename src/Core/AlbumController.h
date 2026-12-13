@@ -36,7 +36,12 @@ class AlbumController final : public QObject {
   // Кнопка перехода во внешний сервис (у книг — «Читать в Яндекс Книгах»).
   Q_PROPERTY(QString currentAlbumExternalText READ externalText NOTIFY albumChanged)
 
-  Q_PROPERTY(QString currentAlbumExternalUrl READ externalUrl NOTIFY albumChanged)
+  // Информация из AlbumDetails, показанная на странице альбома.
+  Q_PROPERTY(QString currentAlbumType READ albumType NOTIFY albumChanged)
+
+  Q_PROPERTY(QString currentAlbumDescription READ albumDescription NOTIFY albumChanged)
+
+  Q_PROPERTY(QString currentAlbumGenre READ albumGenre NOTIFY albumChanged)
 
 public:
   explicit AlbumController(AlbumService *albumService, ArtistService *artistService,
@@ -68,6 +73,15 @@ public:
   QString externalText() const;
 
   QString externalUrl() const;
+
+  // Тип релиза: "album", "single", "compilation"; пустая строка, если нет.
+  QString albumType() const;
+
+  // Описание альбома с сервера; пустая строка, если его нет.
+  QString albumDescription() const;
+
+  // Жанр релиза из API; пустая строка, если его нет.
+  QString albumGenre() const;
 
   // Исполнитель текущего альбома (заполняется при загрузке «Других альбомов»).
   QString currentArtistId() const;
@@ -117,4 +131,10 @@ private:
   QString m_externalText;
 
   QString m_externalUrl;
+
+  QString m_albumType;
+
+  QString m_albumDescription;
+
+  QString m_albumGenre;
 };

@@ -230,6 +230,40 @@ Item {
                         color: AppTheme.textSecondary
                         font.pixelSize: 13
                     }
+
+                    Label {
+                        // Тип релиза: "single" → «Сингл», "compilation" → «Сборник».
+                        // Обычный альбом и пустое значение — подпись не нужна,
+                        // сверху уже стоит «АЛЬБОМ».
+                        visible: root.albumController !== null &&
+                            root.albumController.currentAlbumType === "single" ||
+                            root.albumController !== null &&
+                            root.albumController.currentAlbumType === "compilation"
+
+                        text: root.albumController.currentAlbumType === "single"
+                            ? qsTr("Сингл")
+                            : qsTr("Сборник")
+
+                        color: AppTheme.textSecondary
+                        font.pixelSize: 13
+                    }
+
+                    Label {
+                        visible: root.albumController !== null &&
+                            root.albumController.currentAlbumDescription.length > 0
+
+                        width: parent.width
+                        wrapMode: Text.WordWrap
+
+                        text: root.albumController.currentAlbumDescription
+                        color: AppTheme.textSecondary
+                        font.pixelSize: 13
+
+                        // Длинные описания не растягивают шапку: первые две
+                        // строки, остальное обрезается.
+                        elide: Text.ElideRight
+                        maximumLineCount: 2
+                    }
                 }
             }
         }
@@ -376,6 +410,7 @@ Item {
                         required property int index
                         required property string trackId
                         required property string title
+                    required property string version
                         required property string artist
                         required property string artistId
                         required property var artists
@@ -400,6 +435,7 @@ Item {
                             rowIndex: albumTrack.index
                             trackId: albumTrack.trackId
                             title: albumTrack.title
+                        version: albumTrack.version
                             artist: albumTrack.artist
                             artistId: albumTrack.artistId
                             artists: albumTrack.artists

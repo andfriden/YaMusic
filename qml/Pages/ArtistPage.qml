@@ -456,6 +456,7 @@ Item {
                                 rowIndex: artistTrack.index
                                 trackId: artistTrack.trackId
                                 title: artistTrack.title
+                                version: artistTrack.version
                                 artist: artistTrack.artist
                                 artistId: artistTrack.artistId
                                 artists: artistTrack.artists
@@ -662,6 +663,7 @@ Item {
                         required property string title
                         required property string coverUri
                         required property int year
+                        required property string type
 
                         width: albumsView.cellWidth
                         height: albumsView.cellHeight
@@ -749,6 +751,21 @@ Item {
                                 width: parent.width
 
                                 text: albumDelegate.year > 0 ? String(albumDelegate.year) : ""
+                                color: AppTheme.textMuted
+                                font.pixelSize: 11
+
+                                visible: text.length > 0
+                            }
+
+                            Label {
+                                width: parent.width
+
+                                text: albumDelegate.type === "single"
+                                    ? qsTr("Сингл")
+                                    : albumDelegate.type === "compilation"
+                                        ? qsTr("Сборник")
+                                        : ""
+
                                 color: AppTheme.textMuted
                                 font.pixelSize: 11
 

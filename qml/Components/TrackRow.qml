@@ -20,6 +20,9 @@ Item {
     property string albumId: ""
     property string coverUri: ""
     property int durationMs: 0
+    // Вариант трека из API ("Live", "Remix", "Acoustic"): добавляется
+    // к названию в скобках, если это не обычная версия.
+    property string version: ""
 
     // Подсветка текущего трека: по trackId (обычно) или по паре
     // title+artist (моя волна — в ролях модели нет trackId)
@@ -32,6 +35,21 @@ Item {
         : root.hasController
             && root.trackId.length > 0
             && String(root.controller.currentTrackId || "") === root.trackId
+
+    // Название с вариантом: "Nothing Else Matters (Live)". Обычные версии
+    // (пустая строка, "original", "original version") не добавляются.
+    readonly property string displayTitle: {
+        const base = root.title.length > 0 ? root.title : qsTr("Без названия")
+        const variant = root.version.trim().toLowerCase()
+
+        if (root.version.trim().length === 0
+                || variant === "original"
+                || variant === "original version") {
+            return base
+        }
+
+        return base + " (" + root.version.trim() + ")"
+    }
 
     property bool liked: false
     property bool showLike: false
@@ -249,7 +267,7 @@ Item {
 
                     width: parent.width
 
-                    text: root.title.length > 0 ? root.title : qsTr("Без названия")
+                    text: root.displayTitle
 
                     color: titleMouseArea.containsMouse && titleMouseArea.enabled
                         ? AppTheme.accent

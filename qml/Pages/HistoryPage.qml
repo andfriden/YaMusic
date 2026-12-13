@@ -58,6 +58,7 @@ Item {
                 required property int index
                 required property string trackId
                 required property string title
+                required property string version
                 required property string artist
                 required property string artistId
                 required property string album
@@ -79,6 +80,7 @@ Item {
                     rowIndex: historyRow.index
                     trackId: historyRow.trackId
                     title: historyRow.title
+                    version: historyRow.version
                     artist: historyRow.artist
                     artistId: historyRow.artistId
                     album: historyRow.album
