@@ -19,6 +19,7 @@ public:
     AlbumIdRole,
     CoverUriRole,
     DurationMsRole,
+    VersionRole,
     // Все исполнители трека: список карт {"id", "name"} для ссылок в строке.
     ArtistsRole
   };

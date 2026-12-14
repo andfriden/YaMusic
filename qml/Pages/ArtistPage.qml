@@ -445,6 +445,7 @@ Item {
                             required property string albumId
                             required property string coverUri
                             required property int durationMs
+                            required property string version
 
                             width: view.width
                             height: 64

@@ -52,6 +52,9 @@ QVariant ArtistModel::data(const QModelIndex &index, int role) const {
   case DurationMsRole:
     return track.durationMs;
 
+  case VersionRole:
+    return track.version;
+
   case ArtistsRole:
     return artistsToVariantList(track.artists);
 
@@ -64,7 +67,7 @@ QHash<int, QByteArray> ArtistModel::roleNames() const {
   return {{IdRole, "trackId"},        {TitleRole, "title"},          {ArtistRole, "artist"},
           {ArtistIdRole, "artistId"}, {AlbumRole, "album"},          {AlbumIdRole, "albumId"},
           {CoverUriRole, "coverUri"}, {DurationMsRole, "durationMs"},
-          {ArtistsRole, "artists"}};
+          {VersionRole, "version"},   {ArtistsRole, "artists"}};
 }
 
 void ArtistModel::setArtist(const ArtistDetails &artist) {
