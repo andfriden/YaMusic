@@ -29,6 +29,7 @@
 #include "PlaybackSettingsController.h"
 #include "PreloadController.h"
 #include "SearchController.h"
+#include "SleepTimerController.h"
 #include "StationsController.h"
 #include "StatsController.h"
 #include "ThemeController.h"
@@ -110,6 +111,7 @@ class AppController : public QObject {
   Q_PROPERTY(PreloadController *preloadController READ preloadController CONSTANT)
   Q_PROPERTY(PlaybackSettingsController *playbackSettingsController READ playbackSettingsController
                  CONSTANT)
+  Q_PROPERTY(SleepTimerController *sleepTimerController READ sleepTimerController CONSTANT)
   Q_PROPERTY(WaveSettingsController *waveSettingsController READ waveSettingsController CONSTANT)
   Q_PROPERTY(AudioQualityController *audioQualityController READ audioQualityController CONSTANT)
   Q_PROPERTY(NetworkProxyController *networkProxyController READ networkProxyController CONSTANT)
@@ -346,6 +348,7 @@ public:
   CrashReporter *crashReporter() const;
   PreloadController *preloadController() const;
   PlaybackSettingsController *playbackSettingsController() const;
+  SleepTimerController *sleepTimerController() const;
   WaveSettingsController *waveSettingsController() const;
   AudioQualityController *audioQualityController() const;
   NetworkProxyController *networkProxyController() const;
@@ -586,6 +589,7 @@ private:
   CrashReporter *m_crashReporter = nullptr;
   PreloadController *m_preloadController = nullptr;
   PlaybackSettingsController *m_playbackSettingsController = nullptr;
+  SleepTimerController *m_sleepTimerController = nullptr;
   WaveSettingsController *m_waveSettingsController = nullptr;
   DownloadService *m_downloadService = nullptr;
   StatsController *m_statsController = nullptr;

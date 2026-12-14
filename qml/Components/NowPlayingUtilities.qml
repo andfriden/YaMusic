@@ -13,6 +13,12 @@ RowLayout {
     property bool hasTrack: false
     property color accent: AppTheme.accent
 
+    readonly property var sleepTimer:
+        utilities.controller !== null && utilities.controller !== undefined &&
+        utilities.controller.sleepTimerController !== undefined
+            ? utilities.controller.sleepTimerController
+            : null
+
     signal lyricsRequested()
     signal miniPlayerRequested()
     signal expandedRequested()
@@ -130,6 +136,164 @@ RowLayout {
         PlayerTip {
             text: qsTr("Текст песни")
             target: lyricsMouseArea
+        }
+    }
+
+    Item {
+        id: sleepTimerButton
+
+        width: 38
+        height: 38
+
+        readonly property bool running:
+            utilities.sleepTimer !== null && utilities.sleepTimer.active
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 19
+
+            color: sleepTimerMouseArea.containsMouse || sleepTimerButton.running
+                ? AppTheme.panelHover
+                : "transparent"
+        }
+
+        Icon {
+            anchors.centerIn: parent
+
+            visible: !sleepTimerButton.running
+
+            glyph: "timer"
+            color: AppTheme.textSecondary
+            size: 19
+            strokeWidth: 1.7
+        }
+
+        Text {
+            // Пока таймер идёт, вместо иконки — обратный отсчёт: кнопка не
+            // меняет ширину, и ряд кнопок не сдвигается.
+            anchors.centerIn: parent
+
+            visible: sleepTimerButton.running
+
+            text: utilities.sleepTimer !== null ? utilities.sleepTimer.remainingText : ""
+            color: utilities.accent
+            font.pixelSize: 9
+            font.bold: true
+        }
+
+        MouseArea {
+            id: sleepTimerMouseArea
+
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            Accessible.role: Accessible.Button
+            Accessible.name: qsTr("Таймер сна")
+
+            onClicked: sleepTimerMenu.popup()
+        }
+
+        PlayerTip {
+            text: sleepTimerButton.running
+                ? qsTr("Таймер сна: %1").arg(utilities.sleepTimer.remainingText)
+                : qsTr("Таймер сна")
+            target: sleepTimerMouseArea
+        }
+
+        Menu {
+            id: sleepTimerMenu
+
+            padding: 6
+            closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+
+            background: Rectangle {
+                implicitWidth: 190
+                implicitHeight: 6
+
+                radius: 10
+                color: AppTheme.panel
+                border.width: 1
+                border.color: AppTheme.border
+            }
+
+            MenuItem {
+                text: qsTr("15 минут")
+
+                onTriggered: {
+                    if (utilities.sleepTimer) {
+                        utilities.sleepTimer.startMinutes(15)
+                    }
+                }
+            }
+
+            MenuItem {
+                text: qsTr("30 минут")
+
+                onTriggered: {
+                    if (utilities.sleepTimer) {
+                        utilities.sleepTimer.startMinutes(30)
+                    }
+                }
+            }
+
+            MenuItem {
+                text: qsTr("45 минут")
+
+                onTriggered: {
+                    if (utilities.sleepTimer) {
+                        utilities.sleepTimer.startMinutes(45)
+                    }
+                }
+            }
+
+            MenuItem {
+                text: qsTr("60 минут")
+
+                onTriggered: {
+                    if (utilities.sleepTimer) {
+                        utilities.sleepTimer.startMinutes(60)
+                    }
+                }
+            }
+
+            MenuItem {
+                text: qsTr("90 минут")
+
+                onTriggered: {
+                    if (utilities.sleepTimer) {
+                        utilities.sleepTimer.startMinutes(90)
+                    }
+                }
+            }
+
+            MenuItem {
+                // Ждать нечего, пока не играет трек с известной длительностью.
+                enabled: utilities.controller !== null &&
+                         utilities.controller !== undefined &&
+                         utilities.controller.duration > 0
+                text: qsTr("До конца трека")
+
+                onTriggered: {
+                    if (utilities.sleepTimer) {
+                        utilities.sleepTimer.startEndOfTrack()
+                    }
+                }
+            }
+
+            MenuSeparator {
+                visible: sleepTimerButton.running
+            }
+
+            MenuItem {
+                visible: sleepTimerButton.running
+                text: qsTr("Выключить таймер")
+
+                onTriggered: {
+                    if (utilities.sleepTimer) {
+                        utilities.sleepTimer.stop()
+                    }
+                }
+            }
         }
     }
 

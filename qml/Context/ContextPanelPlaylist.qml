@@ -53,11 +53,11 @@ Item {
                 delegate: Item {
                     id: similarRow
 
-                        readonly property var view: ListView.view
+                    readonly property var view: ListView.view
 
                     required property var modelData
 
-                    width: ListView.view.width
+                    width: view.width
                     height: 60
 
                     Rectangle {
@@ -127,7 +127,7 @@ Item {
 
                             onClicked: {
                                 // qmllint disable missing-property
-                                const panel = similarRow.ListView.view
+                                const panel = similarRow.view
 
                                 if (!panel.hasController) {
                                     return
