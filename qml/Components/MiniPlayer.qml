@@ -24,6 +24,8 @@ Window {
     color: "transparent"
     visible: false
     modality: Qt.NonModal
+    // Окно верхнеуровневое: не транзиент основного, иначе скрывается вместе с ним.
+    transientParent: null
 
     readonly property bool hasController:
         root.controller !== null && root.controller !== undefined
@@ -46,6 +48,26 @@ Window {
         root.hasPlayerAccent
             ? root.controller.accentController.playerAccent
             : AppTheme.accent
+
+    // Фон окна должен быть непрозрачным: полупрозрачный цвет окна делает
+    // сквозь мини-плеер видимым рабочий стол. Акцент подмешиваем к тёмной
+    // подложке, а не рисуем им поверх прозрачности.
+    readonly property color panelColor: {
+        const base = AppTheme.macchiatoBase
+
+        if (!root.hasPlayerAccent) {
+            return base
+        }
+
+        const accent = root.playerAccent
+        const tint = 0.18
+
+        return Qt.rgba(
+            base.r + (accent.r - base.r) * tint,
+            base.g + (accent.g - base.g) * tint,
+            base.b + (accent.b - base.b) * tint,
+            1.0)
+    }
 
     readonly property string currentTrackId:
         root.hasController ? String(root.controller.currentTrackId || "") : ""
@@ -99,43 +121,25 @@ Window {
         anchors.margins: 6
         radius: 16
 
-        color: root.hasPlayerAccent
-            ? Qt.rgba(root.playerAccent.r, root.playerAccent.g, root.playerAccent.b, 0.18)
-            : AppTheme.macchiatoBase
+        color: root.panelColor
 
         border.width: 1
         border.color: root.hasPlayerAccent
             ? Qt.rgba(root.playerAccent.r, root.playerAccent.g, root.playerAccent.b, 0.35)
             : AppTheme.macchiatoSurface1
 
-        // Перетаскивание окна за фон и заголовок. Объявлен первым, чтобы
-        // лежать под кнопками и обложкой и не перехватывать их клики.
+        // Перетаскивание окна за фон. Объявлен первым, чтобы лежать под
+        // кнопками и обложкой и не перехватывать их клики. На Wayland
+        // setX/setY игнорируются, поэтому просим композитор начать
+        // системное перемещение окна.
         MouseArea {
             id: dragArea
 
             anchors.fill: parent
             cursorShape: Qt.ArrowCursor
 
-            property var dragOffset: null
-
-            onPressed: function(mouse) {
-                dragOffset = Qt.point(mouse.x, mouse.y)
-            }
-
-            onMouseXChanged: {
-                if (dragOffset) {
-                    root.setX(root.x + mouseX - dragOffset.x)
-                }
-            }
-
-            onMouseYChanged: {
-                if (dragOffset) {
-                    root.setY(root.y + mouseY - dragOffset.y)
-                }
-            }
-
-            onReleased: {
-                dragOffset = null
+            onPressed: {
+                root.startSystemMove()
             }
         }
 

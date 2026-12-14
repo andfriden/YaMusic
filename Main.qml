@@ -166,7 +166,10 @@ ApplicationWindow {
 
             controller: appController
 
-            onExpandedRequested: playerWindow.showPlayer()
+            onExpandedRequested: {
+                window.hide()
+                playerWindow.showPlayer()
+            }
             onLyricsRequested: {
                 appController.lyricsController.loadLyrics()
                 window.activeOverlay = window.overlayLyrics
@@ -215,6 +218,12 @@ ApplicationWindow {
         id: playerWindow
 
         controller: appController
+
+        onCloseRequested: {
+            window.show()
+            window.raise()
+            window.requestActivate()
+        }
     }
 
     // Отчёты о падениях: диалог живёт в окне, а не в топбаре, — тогда он
