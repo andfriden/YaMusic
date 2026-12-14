@@ -1,8 +1,10 @@
 #include "PlayerService.h"
+#include "AudioOutputPolicy.h"
 #include "CrossfadeCurve.h"
 
 #include <QAudioDevice>
 #include <QCoreApplication>
+#include <QMediaDevices>
 #include <QSettings>
 #include <cmath>
 
@@ -15,6 +17,11 @@ constexpr int kFadeTickMs = 30;
 // Громкость пишется не на каждое движение бегунка, а через паузу после
 // последнего: за одно перетаскивание приходит десяток изменений.
 constexpr int kVolumeSaveDelayMs = 300;
+
+// Смена устройства приходит пачкой событий (подключение Bluetooth-гарнитуры
+// меняет профиль и дефолт несколько раз подряд), а каждое setDevice()
+// пересоздаёт приёмник звука. Поэтому ждём, пока события утихнут.
+constexpr int kAudioOutputSwitchDelayMs = 200;
 
 constexpr auto kVolumeKey = "playback/volume";
 
@@ -118,6 +125,17 @@ PlayerService::PlayerService(QObject *parent)
 
     applyVolume();
   });
+
+  // Qt запоминает устройство вывода при создании QAudioOutput и сам за
+  // системным устройством по умолчанию не следует: без этого каждый
+  // следующий трек открывал поток на устройстве, что было при запуске.
+  m_audioOutputTimer.setSingleShot(true);
+  m_audioOutputTimer.setInterval(kAudioOutputSwitchDelayMs);
+  connect(&m_audioOutputTimer, &QTimer::timeout, this,
+          &PlayerService::applyDefaultAudioOutput);
+
+  connect(&m_mediaDevices, &QMediaDevices::audioOutputsChanged, this,
+          [this]() { m_audioOutputTimer.start(); });
 }
 
 QMediaPlayer &PlayerService::activePlayer() {
@@ -518,6 +536,17 @@ void PlayerService::setMuted(bool muted) {
 
 void PlayerService::toggleMute() {
   setMuted(!m_muted);
+}
+
+void PlayerService::applyDefaultAudioOutput() {
+  const QAudioDevice preferred = QMediaDevices::defaultAudioOutput();
+
+  // Оба голоса идут на одно устройство: затухающий должен звучать там же,
+  // где и приходящий.
+  for (QAudioOutput *output : {&m_audioOutput, &m_secondOutput}) {
+    if (Playback::audioOutputIdToFollow(output->device().id(), preferred.id()))
+      output->setDevice(preferred);
+  }
 }
 
 void PlayerService::applyVolume() {
