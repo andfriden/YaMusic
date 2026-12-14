@@ -130,16 +130,40 @@ Window {
 
         // Перетаскивание окна за фон. Объявлен первым, чтобы лежать под
         // кнопками и обложкой и не перехватывать их клики. На Wayland
-        // setX/setY игнорируются, поэтому просим композитор начать
-        // системное перемещение окна.
+        // setX/setY игнорируются, поэтому сначала просим композитор начать
+        // системное перемещение окна; если платформа его не поддержит
+        // (startSystemMove возвращает false), двигаем окно вручную.
         MouseArea {
             id: dragArea
 
             anchors.fill: parent
             cursorShape: Qt.ArrowCursor
 
-            onPressed: {
-                root.startSystemMove()
+            property var dragOffset: null
+
+            onPressed: function(mouse) {
+                if (root.startSystemMove()) {
+                    dragOffset = null
+                    return
+                }
+
+                dragOffset = Qt.point(mouse.x, mouse.y)
+            }
+
+            onMouseXChanged: {
+                if (dragOffset) {
+                    root.setX(root.x + mouseX - dragOffset.x)
+                }
+            }
+
+            onMouseYChanged: {
+                if (dragOffset) {
+                    root.setY(root.y + mouseY - dragOffset.y)
+                }
+            }
+
+            onReleased: {
+                dragOffset = null
             }
         }
 
