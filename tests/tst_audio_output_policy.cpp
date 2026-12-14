@@ -2,52 +2,87 @@
 
 #include <QtTest>
 
-// Выбор устройства вывода по умолчанию: выход переключается только когда
-// системное устройство по умолчанию сменилось и оно вообще есть.
+// Выбор устройства вывода: явно выбранное устройство, пока оно есть в
+// списке, иначе системное по умолчанию; выход переключается, только когда
+// желаемое устройство отличается от текущего и вообще существует.
 class AudioOutputPolicyTest : public QObject {
   Q_OBJECT
 
 private slots:
-  void noDevicesKeepsCurrent();
-  void firstDeviceAppears();
-  void defaultChanged();
-  void alreadyOnDefault();
-  void switchBackAndForth();
+  void resolve_data();
+  void resolve();
+  void follow_data();
+  void follow();
+  void returnedDeviceIsFollowed();
 };
 
-void AudioOutputPolicyTest::noDevicesKeepsCurrent() {
-  QVERIFY(!Playback::audioOutputIdToFollow("alsa_output.speaker", QByteArray()).has_value());
-  QVERIFY(!Playback::audioOutputIdToFollow(QByteArray(), QByteArray()).has_value());
+void AudioOutputPolicyTest::resolve_data() {
+  QTest::addColumn<QByteArray>("selected");
+  QTest::addColumn<QByteArray>("defaultId");
+  QTest::addColumn<QList<QByteArray>>("available");
+  QTest::addColumn<QByteArray>("expected");
+
+  const QList<QByteArray> both{"alsa_output.speaker", "bluez_output.headphones"};
+  const QList<QByteArray> speakerOnly{"alsa_output.speaker"};
+
+  QTest::newRow("selected available") << QByteArray("bluez_output.headphones")
+                                      << QByteArray("alsa_output.speaker") << both
+                                      << QByteArray("bluez_output.headphones");
+  QTest::newRow("selected missing") << QByteArray("bluez_output.headphones")
+                                    << QByteArray("alsa_output.speaker") << speakerOnly
+                                    << QByteArray("alsa_output.speaker");
+  QTest::newRow("nothing selected") << QByteArray() << QByteArray("alsa_output.speaker") << both
+                                    << QByteArray("alsa_output.speaker");
+  QTest::newRow("no devices") << QByteArray("bluez_output.headphones") << QByteArray()
+                              << QList<QByteArray>() << QByteArray();
+  QTest::newRow("selected is default") << QByteArray("alsa_output.speaker")
+                                       << QByteArray("alsa_output.speaker") << both
+                                       << QByteArray("alsa_output.speaker");
+  QTest::newRow("nothing selected, no devices") << QByteArray() << QByteArray()
+                                                << QList<QByteArray>() << QByteArray();
 }
 
-void AudioOutputPolicyTest::firstDeviceAppears() {
-  const auto target = Playback::audioOutputIdToFollow(QByteArray(), "bluez_output.headphones");
-  QVERIFY(target.has_value());
-  QCOMPARE(*target, QByteArray("bluez_output.headphones"));
+void AudioOutputPolicyTest::resolve() {
+  QFETCH(QByteArray, selected);
+  QFETCH(QByteArray, defaultId);
+  QFETCH(QList<QByteArray>, available);
+  QFETCH(QByteArray, expected);
+
+  QCOMPARE(Playback::resolveAudioOutputId(selected, defaultId, available), expected);
 }
 
-void AudioOutputPolicyTest::defaultChanged() {
-  const auto target =
-      Playback::audioOutputIdToFollow("alsa_output.speaker", "bluez_output.headphones");
-  QVERIFY(target.has_value());
-  QCOMPARE(*target, QByteArray("bluez_output.headphones"));
+void AudioOutputPolicyTest::follow_data() {
+  QTest::addColumn<QByteArray>("current");
+  QTest::addColumn<QByteArray>("target");
+  QTest::addColumn<bool>("follow");
+
+  QTest::newRow("no devices") << QByteArray("alsa_output.speaker") << QByteArray() << false;
+  QTest::newRow("already on target") << QByteArray("alsa_output.speaker")
+                                     << QByteArray("alsa_output.speaker") << false;
+  QTest::newRow("target changed") << QByteArray("alsa_output.speaker")
+                                  << QByteArray("bluez_output.headphones") << true;
+  QTest::newRow("first device appears") << QByteArray() << QByteArray("bluez_output.headphones")
+                                        << true;
 }
 
-void AudioOutputPolicyTest::alreadyOnDefault() {
-  QVERIFY(!Playback::audioOutputIdToFollow("alsa_output.speaker", "alsa_output.speaker")
-               .has_value());
+void AudioOutputPolicyTest::follow() {
+  QFETCH(QByteArray, current);
+  QFETCH(QByteArray, target);
+  QFETCH(bool, follow);
+
+  QCOMPARE(Playback::audioOutputIdToFollow(current, target).has_value(), follow);
 }
 
-void AudioOutputPolicyTest::switchBackAndForth() {
-  const auto toHeadphones =
-      Playback::audioOutputIdToFollow("alsa_output.speaker", "bluez_output.headphones");
-  QVERIFY(toHeadphones.has_value());
-  QCOMPARE(*toHeadphones, QByteArray("bluez_output.headphones"));
+void AudioOutputPolicyTest::returnedDeviceIsFollowed() {
+  // Выбранное устройство пропало — играет системное; когда оно вернулось,
+  // автоматика снова переводит выход на него.
+  const QList<QByteArray> available{"alsa_output.speaker", "bluez_output.headphones"};
+  const QByteArray target = Playback::resolveAudioOutputId("bluez_output.headphones",
+                                                           "alsa_output.speaker", available);
+  const auto next = Playback::audioOutputIdToFollow("alsa_output.speaker", target);
 
-  const auto toSpeaker =
-      Playback::audioOutputIdToFollow("bluez_output.headphones", "alsa_output.speaker");
-  QVERIFY(toSpeaker.has_value());
-  QCOMPARE(*toSpeaker, QByteArray("alsa_output.speaker"));
+  QVERIFY(next.has_value());
+  QCOMPARE(*next, QByteArray("bluez_output.headphones"));
 }
 
 QTEST_GUILESS_MAIN(AudioOutputPolicyTest)

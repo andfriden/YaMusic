@@ -33,6 +33,11 @@ public:
   // Описание активного устройства вывода: уходит в отчёт о прослушивании.
   QString audioOutputName() const;
 
+  // Явный выбор устройства вывода; пустой id — системное устройство по
+  // умолчанию. Предпочтение помнится, даже если устройства сейчас нет:
+  // когда оно появится, выход перейдёт на него.
+  void setPreferredAudioOutput(const QByteArray &id);
+
   // Длительность перекрёстного затухания: 0 — переход встык, как раньше.
   int crossfadeMs() const;
   void setCrossfadeMs(int milliseconds);
@@ -87,10 +92,14 @@ signals:
   // Переход закончился: уходящий голос остановлен.
   void crossfadeFinished();
 
+  // Устройства вывода пересмотрены: после успокоения событий или смены
+  // предпочтения. К этому моменту кэш списка устройств уже обновлён.
+  void audioOutputsChanged();
+
 private:
   void saveVolume();
   void applyVolume();
-  void applyDefaultAudioOutput();
+  void applyAudioOutput();
   bool prepareNextSource(const QString &url, QIODevice *device);
   void discardPrepared();
   void startFade();
@@ -130,6 +139,9 @@ private:
   bool m_preparedSecond = false;
   QString m_preparedUrl;
   QPointer<QIODevice> m_preparedDevice;
+
+  // Пусто — системное устройство по умолчанию.
+  QByteArray m_preferredAudioOutputId;
 
   float m_volume = 1.0f;
   bool m_muted = false;

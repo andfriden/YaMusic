@@ -417,6 +417,12 @@ Item {
                                   : null
             }
 
+            SettingsAudioOutputSection {
+                width: parent.width
+
+                playbackSettings: root.playbackSettings
+            }
+
             Row {
                 width: parent.width
                 height: 26
