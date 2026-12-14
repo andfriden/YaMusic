@@ -1,11 +1,15 @@
 #include "PlaybackSettingsController.h"
 #include "../Player/PlayerService.h"
+#include <QAudioDevice>
+#include <QMediaDevices>
 #include <QSettings>
+#include <QVariantMap>
 
 namespace {
 
 constexpr auto kCrossfadeKey = "playback/crossfadeSeconds";
 constexpr auto kGaplessKey = "playback/gaplessEnabled";
+constexpr auto kAudioOutputDeviceKey = "playback/audioOutputDeviceId";
 
 } // namespace
 
@@ -21,6 +25,15 @@ PlaybackSettingsController::PlaybackSettingsController(PlayerService *playerServ
 
   m_gaplessEnabled = settings.value(kGaplessKey, true).toBool();
   m_playerService->setGaplessEnabled(m_gaplessEnabled);
+
+  // Список устройств берём после того, как плеер их пересмотрел: к этому
+  // моменту кэш QMediaDevices обновлён по тому же событию.
+  connect(m_playerService, &PlayerService::audioOutputsChanged, this,
+          &PlaybackSettingsController::refreshAudioOutputDevices);
+
+  m_audioOutputDeviceId = settings.value(kAudioOutputDeviceKey, QString()).toString();
+  m_playerService->setPreferredAudioOutput(m_audioOutputDeviceId.toUtf8());
+  refreshAudioOutputDevices();
 }
 
 int PlaybackSettingsController::crossfadeSeconds() const {
@@ -55,4 +68,48 @@ void PlaybackSettingsController::setGaplessEnabled(bool enabled) {
   settings.setValue(kGaplessKey, enabled);
 
   emit gaplessEnabledChanged();
+}
+
+QString PlaybackSettingsController::audioOutputDeviceId() const {
+  return m_audioOutputDeviceId;
+}
+
+void PlaybackSettingsController::setAudioOutputDeviceId(const QString &id) {
+  if (m_audioOutputDeviceId == id) return;
+
+  m_audioOutputDeviceId = id;
+
+  QSettings settings;
+  settings.setValue(kAudioOutputDeviceKey, m_audioOutputDeviceId);
+
+  m_playerService->setPreferredAudioOutput(m_audioOutputDeviceId.toUtf8());
+
+  emit audioOutputDeviceIdChanged();
+}
+
+QVariantList PlaybackSettingsController::audioOutputDevices() const {
+  return m_audioOutputDevices;
+}
+
+void PlaybackSettingsController::refreshAudioOutputDevices() {
+  const QList<QAudioDevice> devices = QMediaDevices::audioOutputs();
+  const QAudioDevice defaultDevice = QMediaDevices::defaultAudioOutput();
+
+  QVariantList items;
+  items.reserve(devices.size());
+
+  for (const QAudioDevice &device : devices) {
+    QVariantMap item;
+    item.insert(QStringLiteral("id"), QString::fromUtf8(device.id()));
+    item.insert(QStringLiteral("name"), device.description().trimmed());
+    // Сравниваем с defaultAudioOutput(): при отсутствии флага isDefault у
+    // всех устройств Qt сам выбирает первый элемент списка как дефолт.
+    item.insert(QStringLiteral("isDefault"), device == defaultDevice);
+    items.append(item);
+  }
+
+  if (items == m_audioOutputDevices) return;
+
+  m_audioOutputDevices = items;
+  emit audioOutputDevicesChanged();
 }

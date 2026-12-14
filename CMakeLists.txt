@@ -610,6 +610,7 @@ set(
         "${YAMUSIC_QML_ROOT}/Pages/SettingsProxySection.qml"
         "${YAMUSIC_QML_ROOT}/Pages/SettingsWaveSection.qml"
         "${YAMUSIC_QML_ROOT}/Pages/SettingsQualitySection.qml"
+        "${YAMUSIC_QML_ROOT}/Pages/SettingsAudioOutputSection.qml"
         "${YAMUSIC_QML_ROOT}/Pages/SearchPage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/MyWavePage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/LibraryPage.qml"

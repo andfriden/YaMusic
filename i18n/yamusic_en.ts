@@ -3427,4 +3427,27 @@
         <translation>This episode is unavailable for playback through Yandex Music.</translation>
     </message>
 </context>
+<context>
+    <name>SettingsAudioOutputSection</name>
+    <message>
+        <location filename="../qml/Pages/SettingsAudioOutputSection.qml" line="45"/>
+        <source>Устройство вывода</source>
+        <translation>Audio output device</translation>
+    </message>
+    <message>
+        <location filename="../qml/Pages/SettingsAudioOutputSection.qml" line="71"/>
+        <source>Системное по умолчанию</source>
+        <translation>System default</translation>
+    </message>
+    <message>
+        <location filename="../qml/Pages/SettingsAudioOutputSection.qml" line="188"/>
+        <source>Сохранённое устройство сейчас недоступно — звук идёт в системное, пока устройство не появится</source>
+        <translation>The saved device is unavailable — sound goes to the system device until it appears</translation>
+    </message>
+    <message>
+        <location filename="../qml/Pages/SettingsAudioOutputSection.qml" line="197"/>
+        <source>Изменения применяются сразу и сохраняются между запусками</source>
+        <translation>Changes apply immediately and are saved between launches</translation>
+    </message>
+</context>
 </TS>

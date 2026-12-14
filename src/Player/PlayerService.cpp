@@ -131,8 +131,7 @@ PlayerService::PlayerService(QObject *parent)
   // следующий трек открывал поток на устройстве, что было при запуске.
   m_audioOutputTimer.setSingleShot(true);
   m_audioOutputTimer.setInterval(kAudioOutputSwitchDelayMs);
-  connect(&m_audioOutputTimer, &QTimer::timeout, this,
-          &PlayerService::applyDefaultAudioOutput);
+  connect(&m_audioOutputTimer, &QTimer::timeout, this, &PlayerService::applyAudioOutput);
 
   connect(&m_mediaDevices, &QMediaDevices::audioOutputsChanged, this,
           [this]() { m_audioOutputTimer.start(); });
@@ -538,15 +537,47 @@ void PlayerService::toggleMute() {
   setMuted(!m_muted);
 }
 
-void PlayerService::applyDefaultAudioOutput() {
-  const QAudioDevice preferred = QMediaDevices::defaultAudioOutput();
+void PlayerService::setPreferredAudioOutput(const QByteArray &id) {
+  if (m_preferredAudioOutputId == id) return;
+
+  m_preferredAudioOutputId = id;
+
+  // Это действие пользователя, а не пачка событий устройств: применяем
+  // сразу, чтобы следующий источник открылся уже на новом устройстве.
+  applyAudioOutput();
+}
+
+void PlayerService::applyAudioOutput() {
+  const QList<QAudioDevice> devices = m_mediaDevices.audioOutputs();
+  QList<QByteArray> availableIds;
+  availableIds.reserve(devices.size());
+
+  for (const QAudioDevice &device : devices)
+    availableIds.append(device.id());
+
+  const QAudioDevice fallback = QMediaDevices::defaultAudioOutput();
+  const QByteArray targetId =
+      Playback::resolveAudioOutputId(m_preferredAudioOutputId, fallback.id(), availableIds);
+
+  // Устройство берём из свежего списка, а не из сохранённой копии: у копии
+  // устаревают флаг и описание после переподключения.
+  QAudioDevice target = fallback;
+
+  for (const QAudioDevice &device : devices) {
+    if (device.id() == targetId) {
+      target = device;
+      break;
+    }
+  }
 
   // Оба голоса идут на одно устройство: затухающий должен звучать там же,
   // где и приходящий.
   for (QAudioOutput *output : {&m_audioOutput, &m_secondOutput}) {
-    if (Playback::audioOutputIdToFollow(output->device().id(), preferred.id()))
-      output->setDevice(preferred);
+    if (Playback::audioOutputIdToFollow(output->device().id(), target.id()))
+      output->setDevice(target);
   }
+
+  emit audioOutputsChanged();
 }
 
 void PlayerService::applyVolume() {
