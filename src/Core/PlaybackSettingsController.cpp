@@ -11,6 +11,17 @@ constexpr auto kCrossfadeKey = "playback/crossfadeSeconds";
 constexpr auto kGaplessKey = "playback/gaplessEnabled";
 constexpr auto kAudioOutputDeviceKey = "playback/audioOutputDeviceId";
 
+// QAudioDevice::id() — непрозрачный QByteArray, и на части бэкендов он не
+// UTF-8. В QSettings и в свойстве интерфейса id храним в base64, чтобы
+// восстановить его байт-в-байт после перезапуска.
+QString encodeAudioOutputId(const QByteArray &id) {
+  return QString::fromLatin1(id.toBase64());
+}
+
+QByteArray decodeAudioOutputId(const QString &encodedId) {
+  return QByteArray::fromBase64(encodedId.toLatin1());
+}
+
 } // namespace
 
 PlaybackSettingsController::PlaybackSettingsController(PlayerService *playerService, QObject *parent)
@@ -32,7 +43,7 @@ PlaybackSettingsController::PlaybackSettingsController(PlayerService *playerServ
           &PlaybackSettingsController::refreshAudioOutputDevices);
 
   m_audioOutputDeviceId = settings.value(kAudioOutputDeviceKey, QString()).toString();
-  m_playerService->setPreferredAudioOutput(m_audioOutputDeviceId.toUtf8());
+  m_playerService->setPreferredAudioOutput(decodeAudioOutputId(m_audioOutputDeviceId));
   refreshAudioOutputDevices();
 }
 
@@ -82,7 +93,7 @@ void PlaybackSettingsController::setAudioOutputDeviceId(const QString &id) {
   QSettings settings;
   settings.setValue(kAudioOutputDeviceKey, m_audioOutputDeviceId);
 
-  m_playerService->setPreferredAudioOutput(m_audioOutputDeviceId.toUtf8());
+  m_playerService->setPreferredAudioOutput(decodeAudioOutputId(m_audioOutputDeviceId));
 
   emit audioOutputDeviceIdChanged();
 }
@@ -100,7 +111,7 @@ void PlaybackSettingsController::refreshAudioOutputDevices() {
 
   for (const QAudioDevice &device : devices) {
     QVariantMap item;
-    item.insert(QStringLiteral("id"), QString::fromUtf8(device.id()));
+    item.insert(QStringLiteral("id"), encodeAudioOutputId(device.id()));
     item.insert(QStringLiteral("name"), device.description().trimmed());
     // Сравниваем с defaultAudioOutput(): при отсутствии флага isDefault у
     // всех устройств Qt сам выбирает первый элемент списка как дефолт.
