@@ -88,7 +88,11 @@ StationsController::StationsController(StationService *stationService,
 }
 
 bool StationsController::isStationSource() const {
-  return m_playbackController->queueService()->sourceType() == "station";
+  QueueService *queue = m_playbackController->queueService();
+  if (queue->sourceType() != QStringLiteral("station")) return false;
+  if (m_stationType.isEmpty() || m_stationTag.isEmpty()) return false;
+  return queue->sourceId() ==
+         QStringLiteral("%1:%2").arg(m_stationType, m_stationTag);
 }
 
 QString StationsController::labelForType(const QString &type) {
@@ -325,7 +329,7 @@ void StationsController::tryAdvanceStation() {
 }
 
 void StationsController::handleStationPlaylistExhausted() {
-  if (!m_stationActive) {
+  if (!m_stationActive || !isStationSource()) {
     return;
   }
 

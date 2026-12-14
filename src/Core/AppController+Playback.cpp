@@ -16,8 +16,11 @@ void AppController::stop() {
 }
 
 void AppController::next() {
+  const bool stationActive = m_stationsController->isStationActive() &&
+                             m_stationsController->isStationSource();
+
   // Пропуск текущего трека станции (если играет станция) — фидбек ротора.
-  if (m_playbackController->queueService()->sourceType() == "station") {
+  if (stationActive) {
     m_stationsController->reportStationSkip();
   }
 
@@ -29,6 +32,13 @@ void AppController::next() {
     // Очередь волны закончилась — добираем следующую партию.
     if (myWaveActive) {
       m_personalController->handleMyWavePlaybackFinished();
+      return;
+    }
+
+    // Последний трек загруженной партии станции: кнопка «дальше» должна
+    // догрузить следующую партию, как при естественном окончании трека.
+    if (stationActive) {
+      m_stationsController->handleStationPlaylistExhausted();
       return;
     }
 
