@@ -1646,6 +1646,30 @@ add_test(
 )
 
 qt_add_executable(
+        tst_audio_output_policy
+        tests/tst_audio_output_policy.cpp
+)
+
+set_target_properties(
+        tst_audio_output_policy
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_audio_output_policy
+        PRIVATE
+        Qt6::Core
+        Qt6::Test
+)
+
+add_test(
+        NAME audio_output_policy
+        COMMAND tst_audio_output_policy
+)
+
+qt_add_executable(
         tst_lyrics_parser
         tests/tst_lyrics_parser.cpp
         src/Yandex/Catalog/LyricsParser.cpp

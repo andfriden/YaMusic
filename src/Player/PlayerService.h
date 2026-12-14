@@ -2,6 +2,7 @@
 
 #include <QAudioOutput>
 #include <QIODevice>
+#include <QMediaDevices>
 #include <QMediaPlayer>
 #include <QObject>
 #include <QPointer>
@@ -89,6 +90,7 @@ signals:
 private:
   void saveVolume();
   void applyVolume();
+  void applyDefaultAudioOutput();
   bool prepareNextSource(const QString &url, QIODevice *device);
   void discardPrepared();
   void startFade();
@@ -103,6 +105,9 @@ private:
   QMediaPlayer &idlePlayer();
   QAudioOutput &idleOutput();
 
+  // Создан до голосов: устройства нужны, пока живы выходы.
+  QMediaDevices m_mediaDevices;
+
   QMediaPlayer m_player;
   QAudioOutput m_audioOutput;
   QMediaPlayer m_secondPlayer;
@@ -110,6 +115,7 @@ private:
 
   QTimer m_fadeTimer;
   QTimer m_volumeSaveTimer;
+  QTimer m_audioOutputTimer;
 
   // Какой голос считается активным и идёт ли сейчас переход.
   bool m_secondVoiceActive = false;
