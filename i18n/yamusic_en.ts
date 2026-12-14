@@ -810,6 +810,100 @@
     </message>
 </context>
 <context>
+    <name>NowPlayingUtilities</name>
+    <message>
+        <location filename="../qml/Components/NowPlayingUtilities.qml" line="90"/>
+        <source>Скачивание…</source>
+        <translation>Downloading…</translation>
+    </message>
+    <message>
+        <location filename="../qml/Components/NowPlayingUtilities.qml" line="93"/>
+        <source>Скачано</source>
+        <translation>Downloaded</translation>
+    </message>
+    <message>
+        <location filename="../qml/Components/NowPlayingUtilities.qml" line="96"/>
+        <source>Повторить скачивание</source>
+        <translation>Retry download</translation>
+    </message>
+    <message>
+        <location filename="../qml/Components/NowPlayingUtilities.qml" line="98"/>
+        <source>Скачать трек</source>
+        <translation>Download track</translation>
+    </message>
+    <message>
+        <location filename="../qml/Components/NowPlayingUtilities.qml" line="137"/>
+        <source>Текст песни</source>
+        <translation>Lyrics</translation>
+    </message>
+    <message>
+        <location filename="../qml/Components/NowPlayingUtilities.qml" line="191"/>
+        <location filename="../qml/Components/NowPlayingUtilities.qml" line="199"/>
+        <source>Таймер сна</source>
+        <translation>Sleep timer</translation>
+    </message>
+    <message>
+        <location filename="../qml/Components/NowPlayingUtilities.qml" line="198"/>
+        <source>Таймер сна: %1</source>
+        <translation>Sleep timer: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/Components/NowPlayingUtilities.qml" line="220"/>
+        <source>15 минут</source>
+        <translation>15 minutes</translation>
+    </message>
+    <message>
+        <location filename="../qml/Components/NowPlayingUtilities.qml" line="230"/>
+        <source>30 минут</source>
+        <translation>30 minutes</translation>
+    </message>
+    <message>
+        <location filename="../qml/Components/NowPlayingUtilities.qml" line="240"/>
+        <source>45 минут</source>
+        <translation>45 minutes</translation>
+    </message>
+    <message>
+        <location filename="../qml/Components/NowPlayingUtilities.qml" line="250"/>
+        <source>60 минут</source>
+        <translation>60 minutes</translation>
+    </message>
+    <message>
+        <location filename="../qml/Components/NowPlayingUtilities.qml" line="260"/>
+        <source>90 минут</source>
+        <translation>90 minutes</translation>
+    </message>
+    <message>
+        <location filename="../qml/Components/NowPlayingUtilities.qml" line="274"/>
+        <source>До конца трека</source>
+        <translation>End of track</translation>
+    </message>
+    <message>
+        <location filename="../qml/Components/NowPlayingUtilities.qml" line="289"/>
+        <source>Выключить таймер</source>
+        <translation>Turn off timer</translation>
+    </message>
+    <message>
+        <location filename="../qml/Components/NowPlayingUtilities.qml" line="341"/>
+        <source>Выключить звук</source>
+        <translation>Mute</translation>
+    </message>
+    <message>
+        <location filename="../qml/Components/NowPlayingUtilities.qml" line="342"/>
+        <source>Включить звук</source>
+        <translation>Unmute</translation>
+    </message>
+    <message>
+        <location filename="../qml/Components/NowPlayingUtilities.qml" line="434"/>
+        <source>Мини-плеер</source>
+        <translation>Mini player</translation>
+    </message>
+    <message>
+        <location filename="../qml/Components/NowPlayingUtilities.qml" line="470"/>
+        <source>Развернуть плеер</source>
+        <translation>Expand player</translation>
+    </message>
+</context>
+<context>
     <name>OpenPlaylistDialog</name>
     <message>
         <location filename="../qml/Components/OpenPlaylistDialog.qml" line="65"/>

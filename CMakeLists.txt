@@ -277,6 +277,7 @@ set(
         src/Core/AuthController.cpp
         src/Core/ThemeController.cpp
         src/Core/PlaybackSettingsController.cpp
+        src/Core/SleepTimerController.cpp
         src/Core/WaveSettingsController.cpp
         src/Core/PreloadController.cpp
         src/Core/UpdateController.cpp
@@ -1849,6 +1850,31 @@ target_link_libraries(
 add_test(
         NAME url_security
         COMMAND tst_url_security
+)
+
+qt_add_executable(
+        tst_sleep_timer
+        tests/tst_sleep_timer.cpp
+        src/Core/SleepTimerController.cpp
+)
+
+set_target_properties(
+        tst_sleep_timer
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_sleep_timer
+        PRIVATE
+        Qt6::Core
+        Qt6::Test
+)
+
+add_test(
+        NAME sleep_timer
+        COMMAND tst_sleep_timer
 )
 
 # Тесты, которые линкуют SecretStore.cpp, тоже нуждаются в системном хранилище.
