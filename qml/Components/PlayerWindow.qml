@@ -25,14 +25,25 @@ Window {
     title: qsTr("YaMusic — плеер")
     color: AppTheme.background
     visible: false
+    // Окно верхнеуровневое: не транзиент основного, иначе скрывается вместе с ним.
+    transientParent: null
+
+    // Закрытие окна плеера (кнопкой «Свернуть» или крестиком окна):
+    // основное окно должно вернуться на экран.
+    signal closeRequested()
 
     function showPlayer() {
         root.visible = true
+        root.raise()
         root.requestActivate()
     }
 
     function hidePlayer() {
         root.visible = false
+    }
+
+    onClosing: {
+        root.closeRequested()
     }
 
     ExpandedNowPlaying {
@@ -42,6 +53,9 @@ Window {
 
         controller: root.controller
 
-        onClosed: root.hidePlayer()
+        onClosed: {
+            root.hidePlayer()
+            root.closeRequested()
+        }
     }
 }
