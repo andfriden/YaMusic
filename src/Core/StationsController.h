@@ -42,6 +42,10 @@ public:
   // Вызывается из AppController при playlistExhausted источника "station".
   void handleStationPlaylistExhausted();
 
+  // Очередь сейчас принадлежит именно этой станции, а не другому источнику
+  // с типом "station" (например, радио жанра).
+  bool isStationSource() const;
+
   bool isStationActive() const;
 
   // Пропуск текущего трека станции (сыграно x сек).
@@ -79,8 +83,6 @@ private:
   void appendTrackBatch(const QList<Track> &tracks);
 
   void tryAdvanceStation();
-
-  bool isStationSource() const;
 
   static QString labelForType(const QString &type);
 
