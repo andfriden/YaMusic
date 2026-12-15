@@ -8,11 +8,13 @@
 #include <QJsonObject>
 #include <QList>
 #include <QNetworkAccessManager>
+#include <QNetworkRequest>
 #include <QNetworkReply>
 #include <QObject>
 #include <QPointer>
 #include <QString>
 #include <QStringList>
+#include <QUrl>
 #include <QUrlQuery>
 
 class YandexClient : public QObject {
@@ -43,6 +45,18 @@ public:
                          const QByteArray &data);
 
   QNetworkRequest createRequest(const QString &path) const;
+
+  // Приводит путь или абсолютный URL из ответа API к относительному пути
+  // API. Разрешены только пути от "/" и https-URL на api.music.yandex.net;
+  // для всего остального возвращается пустая строка. Используется там, где
+  // адрес приходит из сетевого ответа (блоки лендинга, downloadInfoUrl).
+  static QString normalizeApiPath(const QString &pathOrUrl);
+
+  // Внешний URL из ответа API (например, downloadInfoUrl): только https и
+  // домены Яндекса. На такие запросы OAuth-токен не отправляется.
+  static bool isTrustedExternalUrl(const QUrl &url);
+  QNetworkRequest createExternalRequest(const QUrl &url) const;
+  QNetworkReply *getExternal(const QUrl &url);
 
   void getAccountStatus();
   void search(const QString &query, int page = 0);

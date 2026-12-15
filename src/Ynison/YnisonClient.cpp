@@ -155,6 +155,63 @@ void YnisonClient::beginRedirect() {
   m_redirectSocket.open(RedirectService, buildHeaders());
 }
 
+bool YnisonClient::isTrustedRedirectHost(const QString &host) {
+  const QString value = host.trimmed().toLower();
+
+  if (value.isEmpty() || value.startsWith(QLatin1Char('.')) ||
+      value.endsWith(QLatin1Char('.')) || value.contains(QStringLiteral(".."))) {
+    return false;
+  }
+
+  for (const QChar ch : value) {
+    const ushort code = ch.unicode();
+    const bool asciiLetter = code >= 'a' && code <= 'z';
+    const bool digit = code >= '0' && code <= '9';
+    if (!asciiLetter && !digit && ch != QLatin1Char('-') && ch != QLatin1Char('.'))
+      return false;
+  }
+
+  const auto inZone = [&value](const char *zone) {
+    const QString suffix = QString::fromLatin1(zone);
+    return value == suffix || value.endsWith(QLatin1Char('.') + suffix);
+  };
+
+  return inZone("yandex.ru") || inZone("yandex.net");
+}
+
+QUrl YnisonClient::stateServiceUrl(const QString &host) {
+  const QString value = host.trimmed();
+
+  if (value.isEmpty() || value.contains(QLatin1Char('\\')) ||
+      value.contains(QLatin1Char('@')) || value.contains(QLatin1Char(' '))) {
+    return {};
+  }
+
+  for (const QChar ch : value) {
+    if (ch.unicode() < 0x20 || ch.unicode() == 0x7f) return {};
+  }
+
+  const QUrl candidate(QStringLiteral("wss://") + value);
+
+  if (!candidate.isValid() || candidate.scheme() != QLatin1String("wss") ||
+      !candidate.userInfo().isEmpty()) {
+    return {};
+  }
+
+  if (candidate.port() != -1 && candidate.port() != 443) return {};
+  if (!candidate.path().isEmpty() && candidate.path() != QLatin1String("/")) return {};
+  if (candidate.hasQuery() || candidate.hasFragment()) return {};
+
+  const QString normalizedHost = candidate.host().toLower();
+  if (!isTrustedRedirectHost(normalizedHost)) return {};
+
+  QUrl url;
+  url.setScheme(QStringLiteral("wss"));
+  url.setHost(normalizedHost);
+  url.setPath(StateServicePath);
+  return url;
+}
+
 void YnisonClient::handleRedirectMessage(const QString &message) {
   const QJsonDocument doc =
       QJsonDocument::fromJson(message.toUtf8());
@@ -163,20 +220,24 @@ void YnisonClient::handleRedirectMessage(const QString &message) {
 
   const QJsonObject obj = doc.object();
 
-  m_redirectHost =
+  const QString host =
       obj.value("host").toString().trimmed();
-  m_redirectTicket =
+  const QString ticket =
       obj.value("redirect_ticket").toString().trimmed();
-  m_sessionId =
-      QString::number(
-          obj.value("session_id").toVariant().toLongLong());
 
-  if (m_redirectHost.isEmpty() ||
-      m_redirectTicket.isEmpty()) {
-    // Пустой тикет = невалидный токен, как в ma-provider.
+  if (host.isEmpty() ||
+      ticket.isEmpty() ||
+      !stateServiceUrl(host).isValid()) {
+    // Пустой тикет = невалидный токен; чужой хост — подменённый ответ.
     scheduleReconnect();
     return;
   }
+
+  m_redirectHost = host;
+  m_redirectTicket = ticket;
+  m_sessionId =
+      QString::number(
+          obj.value("session_id").toVariant().toLongLong());
 
   beginState(m_redirectHost, m_redirectTicket, m_sessionId);
 }
@@ -185,6 +246,12 @@ void YnisonClient::beginState(
     const QString &host,
     const QString &ticket,
     const QString &sessionId) {
+  const QUrl stateUrl = stateServiceUrl(host);
+  if (!stateUrl.isValid()) {
+    scheduleReconnect();
+    return;
+  }
+
   if (m_stateSocket) {
     m_stateSocket->disconnect(this);
     m_stateSocket->deleteLater();
@@ -217,12 +284,7 @@ void YnisonClient::beginState(
             scheduleReconnect();
           });
 
-  const QString url =
-      QStringLiteral("wss://%1%2")
-          .arg(host)
-          .arg(StateServicePath);
-
-  socket->open(url, buildHeaders(ticket, sessionId));
+  socket->open(stateUrl.toString(), buildHeaders(ticket, sessionId));
 }
 
 void YnisonClient::onStateSocketConnected() {

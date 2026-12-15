@@ -1822,6 +1822,35 @@ add_test(
         COMMAND tst_update_assets
 )
 
+qt_add_executable(
+        tst_url_security
+        tests/tst_url_security.cpp
+        src/Yandex/YandexClient.cpp
+        src/Network/RetryingReply.cpp
+        src/Ynison/YnisonClient.cpp
+        src/Ynison/WebSocketClient.cpp
+)
+
+set_target_properties(
+        tst_url_security
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_url_security
+        PRIVATE
+        Qt6::Core
+        Qt6::Network
+        Qt6::Test
+)
+
+add_test(
+        NAME url_security
+        COMMAND tst_url_security
+)
+
 # Тесты, которые линкуют SecretStore.cpp, тоже нуждаются в системном хранилище.
 if(APPLE)
     target_link_libraries(
