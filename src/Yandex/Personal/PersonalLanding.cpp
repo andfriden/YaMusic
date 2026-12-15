@@ -325,7 +325,15 @@ void PersonalLanding::fetchBlockSections(
   });
 
   for (const SkeletonBlock &block : blocks) {
-    QNetworkReply *reply = m_yandexClient->get(block.uri);
+    // Адрес блока приходит из сетевого ответа: допускаем только путь API
+    // (или абсолютный URL того же API), иначе не запрашиваем чужой хост.
+    const QString blockPath = YandexClient::normalizeApiPath(block.uri);
+    if (blockPath.isEmpty()) {
+      done();
+      continue;
+    }
+
+    QNetworkReply *reply = m_yandexClient->get(blockPath);
 
     if (reply == nullptr) {
       done();
