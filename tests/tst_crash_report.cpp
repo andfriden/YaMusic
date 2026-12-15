@@ -5,6 +5,9 @@
 #include <QStandardPaths>
 #include <QtTest>
 
+#include <thread>
+#include <vector>
+
 using Crash::Header;
 using Crash::LogRing;
 using Crash::composeReport;
@@ -29,11 +32,13 @@ private slots:
   void initTestCase();
 
   void ringKeepsLastLines();
+  void ringIsThreadSafe();
   void reportCarriesHeaderAndTail();
   void reportWithoutStackSaysSo();
   void parsesHeaderBack();
   void issueUrlCarriesReport();
   void writesReportOnCrash();
+  void qFatalWritesSingleReport();
   void listsNewestReportFirst();
 };
 
@@ -48,11 +53,36 @@ void CrashReportTest::initTestCase() {
   // Дочерний запуск: перехват ставится так же, как в main.cpp, и процесс
   // падает — отчёт должен появиться на диске.
   Crash::install(QStringLiteral("0.0.0-test"));
+  qWarning("строка журнала перед падением");
+
+  if (qEnvironmentVariable(kCrashEnv) == QLatin1String("qFatal"))
+    qFatal("тестовый qFatal");
 
   volatile int *broken = nullptr;
   *broken = 1;
 
   QFAIL("падения не случилось");
+}
+
+void CrashReportTest::ringIsThreadSafe() {
+  LogRing ring(50);
+
+  std::vector<std::thread> threads;
+  for (int threadIndex = 0; threadIndex < 4; ++threadIndex) {
+    threads.emplace_back([&ring, threadIndex]() {
+      for (int i = 0; i < 100; ++i)
+        ring.append(QStringLiteral("поток %1 строка %2").arg(threadIndex).arg(i));
+    });
+  }
+
+  for (std::thread &thread : threads)
+    thread.join();
+
+  const QStringList lines = ring.lines();
+  QCOMPARE(lines.size(), 50);
+
+  for (const QString &line : lines)
+    QVERIFY(line.startsWith(QStringLiteral("поток ")));
 }
 
 void CrashReportTest::ringKeepsLastLines() {
@@ -160,7 +190,43 @@ void CrashReportTest::writesReportOnCrash() {
   QCOMPARE(header.reason, QStringLiteral("SIGSEGV (ошибка сегментации)"));
 #endif
   QCOMPARE(header.version, QStringLiteral("0.0.0-test"));
-  QVERIFY(Crash::readReport(reports.first()).contains(QStringLiteral("Стек вызовов")));
+  QVERIFY(!header.timestamp.isEmpty());
+
+  const QString report = Crash::readReport(reports.first());
+  QVERIFY(report.contains(QStringLiteral("Стек вызовов")));
+  // Сигнальный обработчик пишет хвост журнала из асинхронного кольца.
+  QVERIFY(report.contains(QStringLiteral("строка журнала перед падением")));
+}
+
+void CrashReportTest::qFatalWritesSingleReport() {
+#ifndef Q_OS_WIN
+  QDir reportsDir(Crash::reportsDir());
+
+  reportsDir.removeRecursively();
+
+  QProcess child;
+  QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+
+  environment.insert(QString::fromLatin1(kCrashEnv), QStringLiteral("qFatal"));
+  child.setProcessEnvironment(environment);
+  child.start(QCoreApplication::applicationFilePath());
+
+  QVERIFY2(child.waitForFinished(30000), "дочерний процесс не завершился");
+
+  // После qFatal Qt вызывает abort(): обработчик SIGABRT не должен
+  // дописывать поверх второй отчёт.
+  const QStringList reports = Crash::reportPaths();
+
+  QCOMPARE(reports.size(), 1);
+
+  const QString report = Crash::readReport(reports.first());
+  QVERIFY(report.size() > 200);
+  QCOMPARE(parseHeader(report).reason, QStringLiteral("qFatal"));
+  QVERIFY(report.contains(QStringLiteral("тестовый qFatal")));
+  QVERIFY(!report.contains(QStringLiteral("SIGABRT")));
+#else
+  QSKIP("на Windows qFatal завершается без POSIX-сигнала");
+#endif
 }
 
 void CrashReportTest::listsNewestReportFirst() {
