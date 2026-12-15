@@ -184,7 +184,10 @@ void UpdateController::dismiss() {
 }
 
 void UpdateController::restartApplication() {
-  QCoreApplication::quit();
+  // Именно exit(), а не quit(): quit() закрывает окна, а Main.qml при
+  // включённом свёртывании в трей отклоняет закрытие (onClosing), и
+  // приложение продолжает работать вместо перезапуска.
+  QCoreApplication::exit(0);
 }
 
 void UpdateController::handleUpdateAvailable(const Update::ReleaseInfo &release) {
