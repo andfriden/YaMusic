@@ -3426,6 +3426,16 @@
         <source>Этот выпуск недоступен для воспроизведения через Яндекс Музыку.</source>
         <translation>This episode is unavailable for playback through Yandex Music.</translation>
     </message>
+    <message>
+        <location filename="../src/Core/PodcastsController.cpp" line="147"/>
+        <source>Некорректный адрес плейлиста подкаста.</source>
+        <translation>Invalid podcast playlist address.</translation>
+    </message>
+    <message>
+        <location filename="../src/Yandex/Catalog/StreamService.cpp" line="383"/>
+        <source>Недопустимый адрес download-info</source>
+        <translation>Invalid download-info address</translation>
+    </message>
 </context>
 <context>
     <name>SettingsAudioOutputSection</name>
