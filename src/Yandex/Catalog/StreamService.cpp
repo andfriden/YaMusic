@@ -14,6 +14,7 @@
 #include <QMessageAuthenticationCode>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QUrl>
 #include <QUrlQuery>
 #include <QXmlStreamReader>
 
@@ -362,9 +363,26 @@ void StreamService::resolveStream(
     return;
   }
 
-  QNetworkReply *reply =
-      m_yandexClient->get(
-          stream.downloadInfoUrl);
+  // downloadInfoUrl приходит из ответа API: либо путь нашего API,
+  // либо абсолютный https-URL Яндекса, но никогда чужой хост. На внешний
+  // URL токен не отправляется.
+  const QString downloadInfoUrl = stream.downloadInfoUrl.trimmed();
+  const QString apiPath = YandexClient::normalizeApiPath(downloadInfoUrl);
+  QNetworkReply *reply = nullptr;
+
+  if (!apiPath.isEmpty()) {
+    reply = m_yandexClient->get(apiPath);
+  } else {
+    const QUrl externalUrl(downloadInfoUrl);
+    if (YandexClient::isTrustedExternalUrl(externalUrl))
+      reply = m_yandexClient->getExternal(externalUrl);
+  }
+
+  if (reply == nullptr) {
+    emit errorOccurred(
+        QCoreApplication::translate("YaMusic", "Недопустимый адрес download-info"));
+    return;
+  }
 
   connect(
       reply,

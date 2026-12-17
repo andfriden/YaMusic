@@ -136,8 +136,20 @@ void PodcastsController::loadShelfPage(int pageNumber) {
 }
 
 void PodcastsController::loadEpisodes(const QString &playlistPath) {
-  QNetworkReply *reply = get(playlistPath.isEmpty() ? QStringLiteral("/non-music/new-episodes")
-                                                    : playlistPath);
+  // Путь плейлиста строится из ответа API — пропускаем только путь нашего
+  // API (или абсолютный URL того же API), без чужих хостов.
+  const QString path = playlistPath.isEmpty()
+                           ? QStringLiteral("/non-music/new-episodes")
+                           : YandexClient::normalizeApiPath(playlistPath);
+  if (path.isEmpty()) {
+    m_loadingEpisodes = false;
+    m_episodesError =
+        QCoreApplication::translate("YaMusic", "Некорректный адрес плейлиста подкаста.");
+    emit stateChanged();
+    return;
+  }
+
+  QNetworkReply *reply = get(path);
   m_episodesReply = reply;
   connect(reply, &QNetworkReply::finished, this, [this, reply, playlistPath]() {
     if (m_episodesReply != reply) { reply->deleteLater(); return; }

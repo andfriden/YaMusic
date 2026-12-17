@@ -7,6 +7,7 @@
 #include <QObject>
 #include <QString>
 #include <QTimer>
+#include <QUrl>
 
 // Ynison-клиент: двухфазный WebSocket (redirector → state service).
 //
@@ -36,6 +37,12 @@ public:
 
   bool isConnected() const;
   QString deviceId() const;
+
+  // Хост state-сервиса приходит в ответе редиректора: доверяем только
+  // доменам Яндекса, без пути, учётных данных и нестандартного порта.
+  static bool isTrustedRedirectHost(const QString &host);
+  // Готовый wss-адрес PutYnisonState или пустой QUrl для недоверенного хоста.
+  static QUrl stateServiceUrl(const QString &host);
 
 public slots:
   void connectToYnison();
