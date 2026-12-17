@@ -3,6 +3,8 @@
 #include <QString>
 #include <QStringList>
 
+#include <mutex>
+
 // Отчёты о падениях.
 //
 // Приложение — клиент с сетевыми потоками, ffmpeg и QML: падение в чужом
@@ -16,7 +18,8 @@
 namespace Crash {
 
 // Кольцевой буфер последних сообщений журнала: падение должно унести с
-// собой след того, что происходило до него.
+// собой след того, что происходило до него. Сообщения Qt приходят из разных
+// потоков, поэтому буфер защищён мьютексом.
 class LogRing {
 public:
   explicit LogRing(int capacity = 200);
@@ -27,6 +30,7 @@ public:
 
 private:
   int m_capacity;
+  mutable std::mutex m_mutex;
   QStringList m_lines;
 };
 

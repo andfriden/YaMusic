@@ -9,6 +9,7 @@
 #include <QSysInfo>
 #include <QtGlobal>
 
+#include <atomic>
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
@@ -28,6 +29,8 @@ namespace Crash {
 LogRing::LogRing(int capacity) : m_capacity(qMax(1, capacity)) {}
 
 void LogRing::append(const QString &line) {
+  std::lock_guard<std::mutex> lock(m_mutex);
+
   m_lines.append(line);
 
   while (m_lines.size() > m_capacity)
@@ -35,6 +38,7 @@ void LogRing::append(const QString &line) {
 }
 
 QStringList LogRing::lines() const {
+  std::lock_guard<std::mutex> lock(m_mutex);
   return m_lines;
 }
 
@@ -51,6 +55,10 @@ QByteArray g_reportsDir;
 LogRing g_logRing(200);
 QtMessageHandler g_previousHandler = nullptr;
 bool g_installed = false;
+
+// Отчёт уже записан из обычного кода (qFatal): после него Qt вызывает
+// abort(), и обработчик SIGABRT не должен писать второй отчёт.
+std::atomic_flag g_reportWritten;
 
 QString formatLogLine(QtMsgType type, const QMessageLogContext &context, const QString &message) {
   const char *level = "debug";
@@ -171,7 +179,16 @@ QString persistReport(const QString &reason, const QString &stack) {
   if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
     return {};
 
-  file.write(text.toUtf8());
+  // Файл считается записанным, только если ушли все байты: недописанный
+  // отчёт хуже отсутствующего, а вызывающий по пустому пути повторит попытку.
+  const QByteArray data = text.toUtf8();
+
+  if (file.write(data) != data.size()) {
+    file.close();
+    file.remove();
+    return {};
+  }
+
   file.close();
 
   return path;
@@ -188,10 +205,14 @@ void writeToStderr(QtMsgType type, const QMessageLogContext &context, const QStr
 void messageHandler(QtMsgType type, const QMessageLogContext &context, const QString &message) {
   g_logRing.append(formatLogLine(type, context, message));
 
-  // qFatal завершает процесс без сигнала: пишем отчёт здесь, пока можно
-  // пользоваться обычным кодом. Само сообщение уже лежит в хвосте журнала.
-  if (type == QtFatalMsg)
-    persistReport(QStringLiteral("qFatal"), {});
+  // qFatal завершает процесс: отчёт пишем здесь, пока можно пользоваться
+  // обычным кодом. Само сообщение уже лежит в хвосте журнала. После
+  // возврата Qt вызовет abort(), и обработчик SIGABRT не должен писать
+  // второй отчёт.
+  if (type == QtFatalMsg) {
+    if (!persistReport(QStringLiteral("qFatal"), {}).isEmpty())
+      g_reportWritten.test_and_set(std::memory_order_acquire);
+  }
 
   if (g_previousHandler != nullptr) {
     g_previousHandler(type, context, message);
@@ -204,7 +225,10 @@ void messageHandler(QtMsgType type, const QMessageLogContext &context, const QSt
 }
 
 void signalHandler(int signal) {
-  persistReport(signalName(signal), {});
+  // Если отчёт уже записан раньше (qFatal), второй не нужен: Qt после
+  // аварийного сообщения поднимает SIGABRT, и он придёт сюда.
+  if (!g_reportWritten.test_and_set(std::memory_order_acquire))
+    persistReport(signalName(signal), {});
 
   // Обработчик по умолчанию и повтор сигнала: система должна получить своё
   // падение и, если настроено, записать core dump.
