@@ -183,7 +183,7 @@ Item {
             delegate: Item {
                 id: waveTrack
 
-                        readonly property var view: ListView.view
+                readonly property var view: ListView.view
 
                 required property int index
                 required property string trackId
@@ -197,18 +197,16 @@ Item {
                 required property string coverUri
                 required property int durationMs
 
-                width: ListView.view.width -
-                    (ListView.view.ScrollBar.vertical.visible ? 10 : 0)
+                width: view.width -
+                    (view.ScrollBar.vertical.visible ? 10 : 0)
                 // qmllint disable missing-property
-                height: ListView.view.rowHeight
+                height: view.rowHeight
                 // qmllint enable missing-property
 
                 TrackRow {
                     anchors.fill: parent
 
-                    // qmllint disable missing-property
-                    controller: ListView.view.controller
-                    // qmllint enable missing-property
+                    controller: waveTrack.view.controller
                     rowIndex: waveTrack.index
                     trackId: waveTrack.trackId
                     title: waveTrack.title
@@ -226,7 +224,7 @@ Item {
                     currentMatch: "titleArtist"
 
                     // qmllint disable missing-property
-                    rowHeight: ListView.view.rowHeight
+                    rowHeight: waveTrack.view.rowHeight
                     // qmllint enable missing-property
                     showAdd: false
                     showLike: false
@@ -234,7 +232,7 @@ Item {
 
                     // Альбом в компактном режиме скрываем — не хватает ширины
                     // qmllint disable missing-property
-                    showAlbum: !ListView.view.compact && waveTrack.album.length > 0
+                    showAlbum: !waveTrack.view.compact && waveTrack.album.length > 0
                     // qmllint enable missing-property
 
                     onActivated: {

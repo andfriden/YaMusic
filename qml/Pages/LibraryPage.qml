@@ -407,7 +407,7 @@ Item {
                         delegate: Item {
                             id: likedTrack
 
-                        readonly property var view: ListView.view
+                            readonly property var view: ListView.view
 
                             required property int index
                             required property string trackId
@@ -428,9 +428,7 @@ Item {
                             TrackRow {
                                 anchors.fill: parent
 
-                                // qmllint disable missing-property
-                                controller: ListView.view.controller
-                                // qmllint enable missing-property
+                                controller: likedTrack.view.controller
                                 rowIndex: likedTrack.index
                                 trackId: likedTrack.trackId
                                 title: likedTrack.title

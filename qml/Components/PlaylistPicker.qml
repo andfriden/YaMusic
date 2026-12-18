@@ -62,7 +62,7 @@ Popup {
             delegate: Rectangle {
                 id: playlistOption
 
-                        readonly property var view: ListView.view
+                readonly property var view: ListView.view
 
                 required property int kind
                 required property int revision
@@ -70,7 +70,7 @@ Popup {
                 required property string coverUri
                 required property int trackCount
 
-                width: ListView.view.width
+                width: view.width
                 height: 56
 
                 radius: 8
@@ -85,7 +85,7 @@ Popup {
 
                     onClicked: {
                         // qmllint disable missing-property
-                        const view = playlistOption.ListView.view
+                        const view = playlistOption.view
 
                         if (view.controller && view.trackId.length > 0) {
                             view.controller.addTrackToPlaylist(

@@ -85,11 +85,25 @@ AppController::AppController(YandexAuth *auth, AccountService *accountService, Q
       m_preloadController(new PreloadController(m_playbackController->trackCache(),
                                                 m_playbackController->preloader(), this)),
       m_playbackSettingsController(new PlaybackSettingsController(m_playerService, this)),
+      m_sleepTimerController(new SleepTimerController(this)),
       m_waveSettingsController(new WaveSettingsController(this)),
       m_ynisonClient(new YnisonClient(this)),
       m_ynisonReporter(new YnisonReporter(m_ynisonClient, m_playerService, m_queueService, this)) {
   Q_ASSERT(m_auth != nullptr);
   Q_ASSERT(m_accountService != nullptr);
+
+  // Таймер сна сам паузу не ставит и о плеере ничего не знает: срок
+  // «до конца трека» считаем здесь по текущей позиции, паузу тоже ставим здесь.
+  m_sleepTimerController->setTrackRemainingProvider([this]() -> qint64 {
+    const qint64 duration = m_playerService->duration();
+
+    if (duration <= 0) return -1;
+
+    return qMax<qint64>(0, duration - m_playerService->position());
+  });
+
+  connect(m_sleepTimerController, &SleepTimerController::sleepRequested, this,
+          [this]() { pause(); });
 
   m_yandexPersonal->setWaveSettings(m_waveSettingsController);
 
@@ -609,6 +623,10 @@ PreloadController *AppController::preloadController() const {
 
 PlaybackSettingsController *AppController::playbackSettingsController() const {
   return m_playbackSettingsController;
+}
+
+SleepTimerController *AppController::sleepTimerController() const {
+  return m_sleepTimerController;
 }
 
 WaveSettingsController *AppController::waveSettingsController() const {

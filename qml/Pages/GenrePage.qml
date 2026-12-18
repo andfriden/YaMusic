@@ -218,6 +218,8 @@ Item {
                     delegate: Item {
                         id: stationRow
 
+                        readonly property var view: ListView.view
+
                         required property int index
                         required property string trackId
                         required property string title
@@ -228,14 +230,14 @@ Item {
                         required property string coverUri
                         required property int durationMs
 
-                        width: ListView.view.width
+                        width: view.width
                         height: 64
 
                         TrackRow {
                             anchors.fill: parent
 
                             // qmllint disable missing-property
-                            controller: ListView.view.controller
+                            controller: stationRow.view.controller
                             // qmllint enable missing-property
                             rowIndex: stationRow.index
                             trackId: stationRow.trackId
