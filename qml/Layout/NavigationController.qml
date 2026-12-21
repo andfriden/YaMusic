@@ -6,6 +6,7 @@ Item {
     id: root
 
     property var controller
+    property var authController
 
     property string currentSection: "home"
     property string currentPageType: "section"
@@ -213,6 +214,11 @@ Item {
                 stationTag: root.currentStationTag,
                 stationTitle: root.currentGenreTitle
             }
+        }
+
+        // Выход из аккаунта на странице настроек идёт через AuthController.
+        if (root.currentPageType === "section" && root.currentSection === "settings") {
+            properties.authController = root.authController
         }
 
         root.pageLoadRequested(root.pageSourceForCurrentPage(), properties)

@@ -33,6 +33,10 @@ ApplicationWindow {
     // нужен, чтобы этот же крестик не мешал реальному выходу.
     property bool quitting: false
 
+    // Отдельное имя: в MainLayout есть своё свойство authController, и
+    // выражение «authController: authController» ссылается само на себя.
+    readonly property var appAuth: authController
+
     readonly property string trayTooltip: {
         const title = appController.currentTrackTitle
 
@@ -153,7 +157,7 @@ ApplicationWindow {
             height: parent.height - nowPlayingBar.height
 
             controller: appController
-            authController: authController
+            authController: window.appAuth
 
             onCrashReportsRequested: crashReportsDialog.open()
         }

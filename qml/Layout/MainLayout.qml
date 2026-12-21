@@ -38,6 +38,7 @@ Item {
     NavigationController {
         id: navigationController
         controller: root.controller
+        authController: root.authController
     }
 
     Rectangle {
