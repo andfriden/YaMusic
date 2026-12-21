@@ -146,9 +146,11 @@ QNetworkRequest YandexClient::createRequest(
             m_token.toUtf8());
   }
 
+  // Веб-клиент: сервер отдаёт полные треки вместо рекламной заглушки,
+  // которую подставляет мобильному клиенту.
   request.setRawHeader(
       "X-Yandex-Music-Client",
-      "YandexMusicAndroid/24023621");
+      "Web");
 
   if (s_lessAiEnabled && normalizedPath.startsWith(QLatin1String("/rotor/"))) {
     request.setRawHeader(
@@ -168,7 +170,7 @@ QNetworkRequest YandexClient::createExternalRequest(const QUrl &url) const {
   request.setAttribute(QNetworkRequest::Http2AllowedAttribute, false);
   request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
                        QNetworkRequest::NoLessSafeRedirectPolicy);
-  request.setRawHeader("X-Yandex-Music-Client", "YandexMusicAndroid/24023621");
+  request.setRawHeader("X-Yandex-Music-Client", "Web");
 
   // Authorization намеренно не ставится: внешний адрес пришёл из ответа API,
   // ему нельзя доверять токен.
