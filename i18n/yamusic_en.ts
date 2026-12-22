@@ -49,6 +49,21 @@
         <source>Треки не найдены</source>
         <translation>No tracks found</translation>
     </message>
+    <message>
+        <location filename="../qml/Pages/AlbumPage.qml" line="403"/>
+        <source>Фильтр: название, артист или альбом</source>
+        <translation>Filter: title, artist or album</translation>
+    </message>
+    <message>
+        <location filename="../qml/Pages/AlbumPage.qml" line="444"/>
+        <source>Сбросить</source>
+        <translation>Reset</translation>
+    </message>
+    <message>
+        <location filename="../qml/Pages/AlbumPage.qml" line="611"/>
+        <source>Ничего не найдено</source>
+        <translation>Nothing found</translation>
+    </message>
 </context>
 <context>
     <name>ArtistPage</name>
@@ -1037,6 +1052,21 @@
         <location filename="../qml/Home/PlaylistView.qml" line="110"/>
         <source>В плейлисте нет треков</source>
         <translation>No tracks in the playlist</translation>
+    </message>
+    <message>
+        <location filename="../qml/Home/PlaylistView.qml" line="111"/>
+        <source>Фильтр: название, артист или альбом</source>
+        <translation>Filter: title, artist or album</translation>
+    </message>
+    <message>
+        <location filename="../qml/Home/PlaylistView.qml" line="152"/>
+        <source>Сбросить</source>
+        <translation>Reset</translation>
+    </message>
+    <message>
+        <location filename="../qml/Home/PlaylistView.qml" line="271"/>
+        <source>Ничего не найдено</source>
+        <translation>Nothing found</translation>
     </message>
 </context>
 <context>

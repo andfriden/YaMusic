@@ -28,7 +28,35 @@ void TrackListModelBase::refreshTrackFilters() {
 }
 
 bool TrackListModelBase::acceptsTrack(const Track &track) const {
-  return !s_filter || s_filter(track);
+  if (s_filter && !s_filter(track)) return false;
+
+  const QString query = m_filterText.trimmed();
+  if (query.isEmpty()) return true;
+
+  if (track.title.contains(query, Qt::CaseInsensitive)) return true;
+  if (track.version.contains(query, Qt::CaseInsensitive)) return true;
+
+  for (const Artist &artist : track.artists) {
+    if (artist.name.contains(query, Qt::CaseInsensitive)) return true;
+  }
+
+  for (const Album &album : track.albums) {
+    if (album.title.contains(query, Qt::CaseInsensitive)) return true;
+  }
+
+  return false;
+}
+
+QString TrackListModelBase::filterText() const {
+  return m_filterText;
+}
+
+void TrackListModelBase::setFilterText(const QString &text) {
+  if (m_filterText == text) return;
+
+  m_filterText = text;
+  rebuildVisibleTracks();
+  emit filterTextChanged();
 }
 
 void TrackListModelBase::rebuildVisibleTracks() {

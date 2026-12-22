@@ -16,6 +16,7 @@ class TrackListModelBase : public QAbstractListModel {
   Q_OBJECT
 
   Q_PROPERTY(int count READ count NOTIFY countChanged)
+  Q_PROPERTY(QString filterText READ filterText WRITE setFilterText NOTIFY filterTextChanged)
 
 public:
   using TrackFilter = std::function<bool(const Track &)>;
@@ -29,6 +30,9 @@ public:
   static void refreshTrackFilters();
 
   int rowCount(const QModelIndex &parent = QModelIndex()) const override;
+
+  QString filterText() const;
+  void setFilterText(const QString &text);
 
   Track trackAt(int index) const;
   QList<Track> tracks() const;
@@ -44,6 +48,7 @@ public:
 
 signals:
   void countChanged();
+  void filterTextChanged();
 
 protected:
   // Добавляет треки в конец: в исходный список — все, в видимый —
@@ -57,6 +62,8 @@ protected:
 
 private:
   void rebuildVisibleTracks();
+
+  QString m_filterText;
 
   static TrackFilter s_filter;
   static QList<TrackListModelBase *> s_instances;

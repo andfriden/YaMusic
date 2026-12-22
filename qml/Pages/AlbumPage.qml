@@ -8,6 +8,7 @@ Item {
     id: root
 
     property var controller
+    property bool filterOpen: false
 
     width: parent ? parent.width : 0
     implicitHeight: pageColumn.implicitHeight + 56
@@ -58,6 +59,47 @@ Item {
         root.albumController !== null
             ? String(root.albumController.currentAlbumExternalUrl || "")
             : ""
+
+    function openFilter() {
+        root.filterOpen = true
+        Qt.callLater(function() {
+            albumFilterField.forceActiveFocus()
+            albumFilterField.selectAll()
+        })
+    }
+
+    function closeFilter() {
+        albumFilterField.text = ""
+        root.filterOpen = false
+        if (root.albumModel !== null) {
+            root.albumModel.filterText = ""
+        }
+        albumFilterField.focus = false
+    }
+
+    Component.onDestruction: {
+        if (root.albumModel !== null) {
+            root.albumModel.filterText = ""
+        }
+    }
+
+    Shortcut {
+        sequence: StandardKey.Find
+        enabled: root.visible && root.hasAlbum
+        onActivated: root.openFilter()
+    }
+
+    Connections {
+        target: root.albumController
+
+        function onAlbumChanged() {
+            if (root.albumModel !== null) {
+                root.albumModel.filterText = ""
+            }
+            albumFilterField.text = ""
+            root.filterOpen = false
+        }
+    }
 
     PlaylistPicker {
         id: addToPlaylistPopup
@@ -341,6 +383,81 @@ Item {
             }
         }
 
+        Row {
+            id: albumFilterRow
+
+            visible: root.filterOpen || albumFilterField.text.length > 0
+
+            width: parent.width
+            height: 32
+            spacing: 8
+
+            TextField {
+                id: albumFilterField
+
+                objectName: "albumFilterField"
+
+                width: parent.width - albumFilterClear.width - parent.spacing
+                height: 32
+
+                placeholderText: qsTr("Фильтр: название, артист или альбом")
+                color: AppTheme.textPrimary
+                placeholderTextColor: AppTheme.textMuted
+                selectByMouse: true
+                leftPadding: 10
+                rightPadding: 10
+
+                background: Rectangle {
+                    radius: 8
+                    color: AppTheme.panelSecondary
+                    border.width: 1
+                    border.color: albumFilterField.activeFocus
+                        ? AppTheme.accent
+                        : AppTheme.borderSubtle
+                }
+
+                onTextChanged: {
+                    if (root.albumModel !== null) {
+                        root.albumModel.filterText = text
+                    }
+                }
+
+                Keys.onEscapePressed: root.closeFilter()
+            }
+
+            Rectangle {
+                id: albumFilterClear
+
+                width: 72
+                height: 32
+                radius: 8
+
+                color: albumFilterClearMouse.containsMouse
+                    ? AppTheme.panelHover
+                    : AppTheme.panelSecondary
+
+                border.width: 1
+                border.color: AppTheme.borderSubtle
+
+                Label {
+                    anchors.centerIn: parent
+                    text: qsTr("Сбросить")
+                    color: AppTheme.textPrimary
+                    font.pixelSize: 12
+                }
+
+                MouseArea {
+                    id: albumFilterClearMouse
+
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+
+                    onClicked: root.closeFilter()
+                }
+            }
+        }
+
         Rectangle {
             width: parent.width
 
@@ -490,7 +607,9 @@ Item {
                         Label {
                             anchors.centerIn: parent
 
-                            text: qsTr("Треки не найдены")
+                            text: albumFilterField.text.trim().length > 0
+                                ? qsTr("Ничего не найдено")
+                                : qsTr("Треки не найдены")
                             color: AppTheme.textMuted
                             font.pixelSize: 14
                         }

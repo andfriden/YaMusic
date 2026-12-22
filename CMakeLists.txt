@@ -1952,6 +1952,31 @@ add_test(
         COMMAND tst_single_instance
 )
 
+qt_add_executable(
+        tst_track_filter
+        tests/tst_track_filter.cpp
+        src/Yandex/Catalog/TrackListModelBase.cpp
+)
+
+set_target_properties(
+        tst_track_filter
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_track_filter
+        PRIVATE
+        Qt6::Core
+        Qt6::Test
+)
+
+add_test(
+        NAME track_filter
+        COMMAND tst_track_filter
+)
+
 # Тесты, которые линкуют SecretStore.cpp, тоже нуждаются в системном хранилище.
 if(APPLE)
     target_link_libraries(
