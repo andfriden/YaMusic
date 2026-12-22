@@ -226,7 +226,11 @@ void Exchange::onClientData() {
     head_ += socket_->read(HttpServer::kMaxHeadBytes - previousSize);
     const qsizetype end = head_.indexOf("\r\n\r\n", qMax<qsizetype>(0, previousSize - 3));
     if (end < 0) {
-      if (head_.size() == HttpServer::kMaxHeadBytes) respond({431, {}});
+      if (head_.size() == HttpServer::kMaxHeadBytes) {
+        respond({431, {}});
+      } else if (socket_) {
+        socket_->readAll();
+      }
       return;
     }
     const int error = parseHead(QByteArrayView(head_).first(end));
