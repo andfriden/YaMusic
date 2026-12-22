@@ -68,6 +68,9 @@ void ThemeTest::systemModeFollowsColorScheme() {
   QVERIFY(hints);
 
   hints->setColorScheme(Qt::ColorScheme::Dark);
+  if (hints->colorScheme() != Qt::ColorScheme::Dark) {
+    QSKIP("QStyleHints::setColorScheme() is not supported on this platform");
+  }
 
   ThemeController controller;
   QCOMPARE(controller.themeMode(), QStringLiteral("system"));
