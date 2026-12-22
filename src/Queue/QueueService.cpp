@@ -126,6 +126,30 @@ void QueueService::addTracks(const QList<Track> &tracks) {
   emit queueChanged();
 }
 
+void QueueService::insertTrack(int index, const Track &track) {
+  if (track.id.isEmpty()) return;
+
+  index = qBound(0, int(m_tracks.size()), index);
+  const bool wasEmpty = m_tracks.isEmpty();
+
+  m_tracks.insert(index, track);
+  if (!m_shuffleEnabled) {
+    m_originalTracks = m_tracks;
+  } else {
+    m_originalTracks.append(track);
+  }
+
+  if (wasEmpty) {
+    m_currentIndex = 0;
+    emit currentChanged();
+  } else if (m_currentIndex >= index) {
+    ++m_currentIndex;
+    emit currentChanged();
+  }
+
+  emit queueChanged();
+}
+
 void QueueService::restoreTracks(const QList<Track> &tracks, int index) {
   m_tracks = tracks;
   m_originalTracks = tracks;
