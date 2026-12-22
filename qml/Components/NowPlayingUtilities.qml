@@ -23,6 +23,36 @@ RowLayout {
     signal miniPlayerRequested()
     signal expandedRequested()
 
+    component SleepTimerMenuItem: MenuItem {
+        id: item
+
+        contentItem: Text {
+            leftPadding: 10
+            rightPadding: 10
+
+            text: item.text
+            font.pixelSize: 13
+            color: item.enabled
+                ? (item.highlighted ? AppTheme.accent : AppTheme.textPrimary)
+                : AppTheme.textMuted
+            elide: Text.ElideRight
+            verticalAlignment: Text.AlignVCenter
+        }
+
+        background: Rectangle {
+            implicitHeight: 32
+            radius: 6
+            color: item.highlighted ? AppTheme.panelHover : "transparent"
+        }
+    }
+
+    component SleepTimerMenuSeparator: MenuSeparator {
+        contentItem: Rectangle {
+            implicitHeight: 1
+            color: AppTheme.borderSubtle
+        }
+    }
+
     Layout.fillWidth: true
     Layout.minimumWidth: 250
     Layout.preferredWidth: 360
@@ -176,7 +206,7 @@ RowLayout {
             visible: sleepTimerButton.running
 
             text: utilities.sleepTimer !== null ? utilities.sleepTimer.remainingText : ""
-            color: utilities.accent
+            color: AppTheme.textPrimary
             font.pixelSize: 9
             font.bold: true
         }
@@ -216,7 +246,7 @@ RowLayout {
                 border.color: AppTheme.border
             }
 
-            MenuItem {
+            SleepTimerMenuItem {
                 text: qsTr("15 минут")
 
                 onTriggered: {
@@ -226,7 +256,7 @@ RowLayout {
                 }
             }
 
-            MenuItem {
+            SleepTimerMenuItem {
                 text: qsTr("30 минут")
 
                 onTriggered: {
@@ -236,7 +266,7 @@ RowLayout {
                 }
             }
 
-            MenuItem {
+            SleepTimerMenuItem {
                 text: qsTr("45 минут")
 
                 onTriggered: {
@@ -246,7 +276,7 @@ RowLayout {
                 }
             }
 
-            MenuItem {
+            SleepTimerMenuItem {
                 text: qsTr("60 минут")
 
                 onTriggered: {
@@ -256,7 +286,7 @@ RowLayout {
                 }
             }
 
-            MenuItem {
+            SleepTimerMenuItem {
                 text: qsTr("90 минут")
 
                 onTriggered: {
@@ -266,7 +296,7 @@ RowLayout {
                 }
             }
 
-            MenuItem {
+            SleepTimerMenuItem {
                 // Ждать нечего, пока не играет трек с известной длительностью.
                 enabled: utilities.controller !== null &&
                          utilities.controller !== undefined &&
@@ -280,11 +310,11 @@ RowLayout {
                 }
             }
 
-            MenuSeparator {
+            SleepTimerMenuSeparator {
                 visible: sleepTimerButton.running
             }
 
-            MenuItem {
+            SleepTimerMenuItem {
                 visible: sleepTimerButton.running
                 text: qsTr("Выключить таймер")
 
