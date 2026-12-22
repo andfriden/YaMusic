@@ -3644,4 +3644,50 @@
         <translation>Changes apply immediately and are saved between launches</translation>
     </message>
 </context>
+<context>
+    <name>SettingsRemoteSection</name>
+    <message>
+        <source>Web remote</source>
+        <translation>Web remote</translation>
+    </message>
+    <message>
+        <source>Пульт с телефона в браузере: плеер, очередь и поиск. Звук остаётся на компьютере.</source>
+        <translation>Phone remote in the browser: player, queue and search. Sound stays on the computer.</translation>
+    </message>
+    <message>
+        <source>Включить пульт</source>
+        <translation>Enable remote</translation>
+    </message>
+    <message>
+        <source>Откройте ссылку или отсканируйте QR-код на телефоне в той же локальной сети.</source>
+        <translation>Open the link or scan the QR code on a phone on the same local network.</translation>
+    </message>
+    <message>
+        <source>Адрес</source>
+        <translation>Address</translation>
+    </message>
+    <message>
+        <source>Скопировать ссылку</source>
+        <translation>Copy link</translation>
+    </message>
+    <message>
+        <source>Другая сеть</source>
+        <translation>Another network</translation>
+    </message>
+    <message>
+        <source>Новый код</source>
+        <translation>New code</translation>
+    </message>
+    <message>
+        <source>Ссылка с кодом действует до перезапуска приложения или нажатия «Новый код».</source>
+        <translation>The link with the code works until the app restarts or “New code” is pressed.</translation>
+    </message>
+</context>
+<context>
+    <name>WebRemoteController</name>
+    <message>
+        <source>Не удалось открыть порт: %1</source>
+        <translation>Could not open the port: %1</translation>
+    </message>
+</context>
 </TS>

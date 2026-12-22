@@ -326,6 +326,16 @@ set(
         # Queue
         src/Queue/QueueService.cpp
 
+        # Web remote (пульт в браузере)
+        src/WebRemote/Key.cpp
+        src/WebRemote/Addresses.cpp
+        src/WebRemote/Handles.cpp
+        src/WebRemote/HttpServer.cpp
+        src/WebRemote/QrCode.cpp
+        src/WebRemote/RateLimit.cpp
+        src/WebRemote/WebRemoteController.cpp
+        src/WebRemote/qrcodegen/qrcodegen.cpp
+
         # Media Controls (base + factory)
         src/MediaControls/SystemMediaControls.cpp
         src/MediaControls/MediaControlsFactory.cpp
@@ -610,6 +620,7 @@ set(
         "${YAMUSIC_QML_ROOT}/Pages/StationPage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/HomePage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/SettingsPage.qml"
+        "${YAMUSIC_QML_ROOT}/Pages/SettingsRemoteSection.qml"
         "${YAMUSIC_QML_ROOT}/Pages/SettingsUpdatesSection.qml"
         "${YAMUSIC_QML_ROOT}/Pages/SettingsProxySection.qml"
         "${YAMUSIC_QML_ROOT}/Pages/SettingsWaveSection.qml"
@@ -727,6 +738,20 @@ qt_add_qml_module(
 
         QML_FILES
         ${YAMUSIC_QML_FILES}
+)
+
+# Встроенная страница Web remote: отдаётся сервером из :/web-remote/.
+qt_add_resources(
+        appYaMusic
+        "web_remote_resources"
+        PREFIX
+        "/web-remote"
+        BASE
+        "${YAMUSIC_ROOT}/resources/web-remote"
+        FILES
+        "${YAMUSIC_ROOT}/resources/web-remote/index.html"
+        "${YAMUSIC_ROOT}/resources/web-remote/app.js"
+        "${YAMUSIC_ROOT}/resources/web-remote/style.css"
 )
 
 # =============================================================
@@ -2028,6 +2053,54 @@ target_link_libraries(
 add_test(
         NAME playback_state
         COMMAND tst_playback_state
+)
+
+qt_add_executable(
+        tst_web_remote
+        tests/tst_web_remote.cpp
+        src/WebRemote/Key.cpp
+        src/WebRemote/Addresses.cpp
+        src/WebRemote/Handles.cpp
+        src/WebRemote/HttpServer.cpp
+        src/WebRemote/QrCode.cpp
+        src/WebRemote/RateLimit.cpp
+        src/WebRemote/WebRemoteController.cpp
+        src/WebRemote/qrcodegen/qrcodegen.cpp
+        src/Queue/QueueService.cpp
+)
+
+set_target_properties(
+        tst_web_remote
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_web_remote
+        PRIVATE
+        Qt6::Core
+        Qt6::Gui
+        Qt6::Network
+        Qt6::Test
+)
+
+qt_add_resources(
+        tst_web_remote
+        "web_remote_test_resources"
+        PREFIX
+        "/web-remote"
+        BASE
+        "${YAMUSIC_ROOT}/resources/web-remote"
+        FILES
+        "${YAMUSIC_ROOT}/resources/web-remote/index.html"
+        "${YAMUSIC_ROOT}/resources/web-remote/app.js"
+        "${YAMUSIC_ROOT}/resources/web-remote/style.css"
+)
+
+add_test(
+        NAME web_remote
+        COMMAND tst_web_remote
 )
 
 # Тесты, которые линкуют SecretStore.cpp, тоже нуждаются в системном хранилище.

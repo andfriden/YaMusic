@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <title>Пульт YaMusic</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div id="app" class="app" hidden>
+    <header class="topbar">
+      <div class="brand">YaMusic <span class="brand-sub">пульт</span></div>
+      <div id="connection" class="pill pill-off">Подключение…</div>
+    </header>
+
+    <main class="layout">
+      <section class="card now-playing" aria-label="Сейчас играет">
+        <div class="cover-wrap">
+          <img id="cover" class="cover" alt="" hidden>
+          <div id="cover-empty" class="cover-empty">YaMusic</div>
+        </div>
+
+        <div class="np-info">
+          <div id="track-title" class="track-title">Ничего не играет</div>
+          <div id="track-artists" class="track-artists"></div>
+          <div id="track-album" class="track-album"></div>
+
+          <div class="progress-row">
+            <span id="position" class="time">0:00</span>
+            <input id="seek" class="seek" type="range" min="0" max="1" value="0" step="1" aria-label="Позиция трека">
+            <span id="duration" class="time">0:00</span>
+          </div>
+
+          <div class="controls">
+            <button id="prev" class="btn" type="button">Назад</button>
+            <button id="play" class="btn primary play-btn" type="button">Играть</button>
+            <button id="next" class="btn" type="button">Вперёд</button>
+          </div>
+
+          <div class="subcontrols">
+            <button id="shuffle" class="btn small toggle" type="button">Перемешивание</button>
+            <button id="repeat" class="btn small toggle" type="button">Повтор: выкл</button>
+            <label class="volume">
+              <span>Громкость</span>
+              <input id="volume" type="range" min="0" max="100" value="100" step="1" aria-label="Громкость">
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <section class="card search-card" aria-label="Поиск">
+        <h2>Поиск</h2>
+        <form id="search-form" class="search-form" autocomplete="off">
+          <input id="search-input" type="search" placeholder="Трек, исполнитель, альбом" maxlength="200" aria-label="Поисковый запрос">
+          <button class="btn primary" type="submit">Найти</button>
+        </form>
+        <p id="search-status" class="hint" hidden></p>
+        <div id="search-results" class="search-results"></div>
+      </section>
+
+      <section class="card queue-card" aria-label="Очередь">
+        <div class="card-head">
+          <h2>Очередь</h2>
+          <span id="queue-total" class="hint"></span>
+          <span id="queue-mode" class="pill" hidden>без правок</span>
+        </div>
+        <p id="queue-status" class="hint" hidden></p>
+        <ol id="queue-list" class="queue-list"></ol>
+      </section>
+    </main>
+  </div>
+
+  <div id="fatal" class="fatal" hidden>
+    <h1>Ссылка не подходит</h1>
+    <p id="fatal-text">Откройте ссылку или QR-код из настроек YaMusic ещё раз.</p>
+  </div>
+
+  <div id="toast" class="toast" hidden role="status"></div>
+</body>
+</html>
