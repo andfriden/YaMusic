@@ -289,7 +289,19 @@ void Exchange::respond(const Response &response) {
       !write(response.body)) {
     return;
   }
-  socket_->disconnectFromHost(); // Сначала отправит весь буфер записи Qt.
+  if (response.status >= 400) {
+    // На ошибках клиент мог ещё слать заголовок или тело. Даём ответу
+    // уйти и вычитываем входящие данные, иначе Windows закрывает сокет
+    // с непрочитанным буфером через RST и ответ может не дойти.
+    socket_->flush();
+    QTimer::singleShot(50, this, [this]() {
+      if (!socket_) return;
+      socket_->readAll();
+      socket_->disconnectFromHost();
+    });
+  } else {
+    socket_->disconnectFromHost(); // Сначала отправит весь буфер записи Qt.
+  }
 }
 
 void Exchange::startEvents(const QList<QPair<QByteArray, QByteArray>> &headers) {
