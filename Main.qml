@@ -59,17 +59,21 @@ ApplicationWindow {
             ? trayController.available
             : (window.trayIcon !== null ? window.trayIcon.trayAvailable : false)
 
+    function raiseMainWindow() {
+        miniPlayer.hidePlayer()
+        playerWindow.hidePlayer()
+        window.show()
+        window.raise()
+        window.requestActivate()
+    }
+
     function toggleWindow() {
         if (window.visible && window.visibility !== Window.Minimized) {
             window.hide()
             return
         }
 
-        miniPlayer.hidePlayer()
-        playerWindow.hidePlayer()
-        window.show()
-        window.raise()
-        window.requestActivate()
+        raiseMainWindow()
     }
 
     onClosing: function(close) {

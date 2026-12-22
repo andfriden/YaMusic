@@ -7,6 +7,7 @@
 #include "src/Core/AppController.h"
 #include "src/Core/AuthController.h"
 #include "src/Core/NetworkProxyController.h"
+#include "src/Core/SingleInstanceGuard.h"
 #include "src/Tray/TrayController.h"
 
 #include "src/Crash/CrashHandler.h"
@@ -28,6 +29,9 @@ int main(int argc, char *argv[])
     QCoreApplication::setOrganizationDomain("yandex.ru");
     QCoreApplication::setApplicationName("YaMusic");
     QCoreApplication::setApplicationVersion(QStringLiteral(YAMUSIC_VERSION));
+
+    SingleInstanceGuard singleInstance(QStringLiteral("YaMusic"));
+    if (!singleInstance.isPrimary()) return 0;
 
     // Язык интерфейса выбирается в настройках и применяется при запуске:
     // строки QML и C++ переводятся каталогом из ресурсов.
@@ -105,6 +109,12 @@ int main(int argc, char *argv[])
         "YaMusic",
         "Main"
     );
+
+    if (QObject *root = engine.rootObjects().value(0)) {
+        QObject::connect(&singleInstance, &SingleInstanceGuard::raiseRequested, root, [root]() {
+            QMetaObject::invokeMethod(root, "raiseMainWindow");
+        });
+    }
 
     return QGuiApplication::exec();
 }

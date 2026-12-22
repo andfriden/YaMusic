@@ -277,6 +277,7 @@ set(
         src/Core/AuthController.cpp
         src/Core/ThemeController.cpp
         src/Core/DesktopColorScheme.cpp
+        src/Core/SingleInstanceGuard.cpp
         src/Core/PlaybackSettingsController.cpp
         src/Core/SleepTimerController.cpp
         src/Core/WaveSettingsController.cpp
@@ -1923,6 +1924,32 @@ endif()
 add_test(
         NAME theme
         COMMAND tst_theme
+)
+
+qt_add_executable(
+        tst_single_instance
+        tests/tst_single_instance.cpp
+        src/Core/SingleInstanceGuard.cpp
+)
+
+set_target_properties(
+        tst_single_instance
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_single_instance
+        PRIVATE
+        Qt6::Core
+        Qt6::Network
+        Qt6::Test
+)
+
+add_test(
+        NAME single_instance
+        COMMAND tst_single_instance
 )
 
 # Тесты, которые линкуют SecretStore.cpp, тоже нуждаются в системном хранилище.
