@@ -291,6 +291,12 @@ set(
         src/Tray/TrayController.cpp
         src/Tray/LinuxTray.cpp
 
+        # Integration (ОС: уведомления, Dock, автозапуск)
+        src/Integration/SystemIntegrationController.cpp
+        src/Integration/DockController.cpp
+        src/Notifications/NotificationBackend.cpp
+        src/Notifications/TrackNotificationService.cpp
+
         # Models
         src/Models/Account.cpp
         src/Models/PersonalPlaylist.cpp
@@ -316,6 +322,7 @@ set(
         src/Player/PlayerService.cpp
         src/Player/StreamProxy.cpp
         src/Player/TrackCache.cpp
+        src/Playback/CoverCache.cpp
         src/Playback/MediaControlsController.cpp
         src/Playback/StreamProxyPool.cpp
         src/Playback/PlaybackController.cpp
@@ -435,13 +442,31 @@ if(APPLE)
     list(
             APPEND YAMUSIC_SOURCES
             src/MediaControls/MediaControlsMacOS.mm
+            src/Integration/AutostartMac.mm
+            src/Integration/DockControllerMacOS.mm
+            src/Notifications/NotificationBackendMacOS.mm
     )
 
+    # MediaControlsMacOS.mm написан под ручное управление памятью и
+    # проверяет, что ARC выключен; новые файлы используют ARC.
     set_source_files_properties(
             src/MediaControls/MediaControlsMacOS.mm
             PROPERTIES
             LANGUAGE
             OBJCXX
+    )
+
+    set_source_files_properties(
+            src/Integration/AutostartMac.mm
+            src/Integration/DockControllerMacOS.mm
+            src/Notifications/NotificationBackendMacOS.mm
+            PROPERTIES
+            LANGUAGE
+            OBJCXX
+            COMPILE_OPTIONS
+            "-fobjc-arc"
+            SKIP_PRECOMPILE_HEADERS
+            ON
     )
 
 endif()
@@ -451,6 +476,8 @@ if(UNIX AND NOT APPLE)
     list(
             APPEND YAMUSIC_SOURCES
             src/MediaControls/MediaControlsMPRIS.cpp
+            src/Integration/Autostart.cpp
+            src/Notifications/NotificationBackendLinux.cpp
     )
 
 endif()
@@ -460,6 +487,8 @@ if(WIN32)
     list(
             APPEND YAMUSIC_SOURCES
             src/MediaControls/MediaControlsSMTC.cpp
+            src/Integration/AutostartWin.cpp
+            src/Notifications/NotificationBackendWindows.cpp
     )
 
     # C++/WinRT (winrt/*.h) is required for full SMTC and only
@@ -621,6 +650,7 @@ set(
         "${YAMUSIC_QML_ROOT}/Pages/HomePage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/SettingsPage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/SettingsRemoteSection.qml"
+        "${YAMUSIC_QML_ROOT}/Pages/SettingsSystemSection.qml"
         "${YAMUSIC_QML_ROOT}/Pages/SettingsUpdatesSection.qml"
         "${YAMUSIC_QML_ROOT}/Pages/SettingsProxySection.qml"
         "${YAMUSIC_QML_ROOT}/Pages/SettingsWaveSection.qml"
@@ -854,6 +884,8 @@ if(APPLE)
             PRIVATE
             "-framework MediaPlayer"
             "-framework Cocoa"
+            # Уведомления о смене трека: UNUserNotificationCenter.
+            "-framework UserNotifications"
             # Keychain: SecretStore хранит токен и пароль прокси.
             "-framework Security"
     )
@@ -891,6 +923,7 @@ if(WIN32)
             appYaMusic
             PRIVATE
             crypt32
+            shell32
     )
 
 endif()
@@ -1976,6 +2009,53 @@ target_link_libraries(
 add_test(
         NAME single_instance
         COMMAND tst_single_instance
+)
+
+qt_add_executable(
+        tst_os_integration
+        tests/tst_os_integration.cpp
+        src/Core/AppSettingsController.cpp
+)
+
+if(APPLE)
+    target_sources(
+            tst_os_integration
+            PRIVATE
+            src/Integration/AutostartMac.mm
+    )
+elseif(UNIX)
+    target_sources(
+            tst_os_integration
+            PRIVATE
+            src/Integration/Autostart.cpp
+    )
+endif()
+
+set_target_properties(
+        tst_os_integration
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_os_integration
+        PRIVATE
+        Qt6::Core
+        Qt6::Test
+)
+
+if(APPLE)
+    target_link_libraries(
+            tst_os_integration
+            PRIVATE
+            "-framework Foundation"
+    )
+endif()
+
+add_test(
+        NAME os_integration
+        COMMAND tst_os_integration
 )
 
 qt_add_executable(

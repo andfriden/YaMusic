@@ -12,6 +12,7 @@
 #include "../Queue/QueueService.h"
 #include "PlaybackReporter.h"
 
+class CoverCache;
 class MediaControlsController;
 class PlayerService;
 class StreamService;
@@ -61,6 +62,10 @@ public:
   qint64 duration() const;
   void seek(qint64 position);
   bool hasRestoredState() const;
+
+  // Кэш обложек текущего трека для системных медиа-контролов,
+  // уведомлений и Dock.
+  CoverCache *coverCache() const;
 
   // Кэш скачанных стримов и предзагрузка: настройками и интерфейсом
   // управляет PreloadController.
@@ -210,6 +215,7 @@ private:
   QString m_currentCodec;
   int m_currentBitrate = 0;
 
+  CoverCache *m_coverCache = nullptr;
   MediaControlsController *m_mediaControls = nullptr;
   StreamProxyPool *m_proxies = nullptr;
 

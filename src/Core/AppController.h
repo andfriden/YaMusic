@@ -35,6 +35,7 @@
 #include "ThemeController.h"
 #include "UpdateController.h"
 #include "WaveSettingsController.h"
+#include "../Integration/SystemIntegrationController.h"
 #include "../WebRemote/WebRemoteController.h"
 #include <QObject>
 #include <QString>
@@ -120,6 +121,8 @@ class AppController : public QObject {
   Q_PROPERTY(PodcastsController *podcastsController READ podcastsController CONSTANT)
   Q_PROPERTY(PlaylistImportController *importController READ importController CONSTANT)
   Q_PROPERTY(WebRemoteController *webRemoteController READ webRemoteController CONSTANT)
+  Q_PROPERTY(SystemIntegrationController *systemIntegrationController READ
+                 systemIntegrationController CONSTANT)
 
   Q_PROPERTY(QString currentPlaylistTitle READ currentPlaylistTitle NOTIFY currentPlaylistChanged)
   Q_PROPERTY(
@@ -364,6 +367,7 @@ public:
   PodcastsController *podcastsController() const;
   PlaylistImportController *importController() const;
   WebRemoteController *webRemoteController() const;
+  SystemIntegrationController *systemIntegrationController() const;
 
   bool isSearching() const;
   bool isPlaying() const;
@@ -540,6 +544,9 @@ signals:
 
   void streamQualityInfoChanged();
 
+  // Поднять главное окно: клик по уведомлению или иконке Dock.
+  void raiseWindowRequested();
+
 private:
   void connectAccount();
   void connectSearch();
@@ -610,6 +617,7 @@ private:
   PlaylistImportController *m_importController = nullptr;
   SearchService *m_webRemoteSearchService = nullptr;
   WebRemoteController *m_webRemoteController = nullptr;
+  SystemIntegrationController *m_systemIntegrationController = nullptr;
 
   YnisonClient *m_ynisonClient = nullptr;
   YnisonReporter *m_ynisonReporter = nullptr;

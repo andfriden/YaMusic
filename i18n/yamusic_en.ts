@@ -3690,4 +3690,64 @@
         <translation>Could not open the port: %1</translation>
     </message>
 </context>
+<context>
+    <name>SettingsSystemSection</name>
+    <message>
+        <source>Интеграция с системой</source>
+        <translation>System integration</translation>
+    </message>
+    <message>
+        <source>Уведомления о смене трека</source>
+        <translation>Track change notifications</translation>
+    </message>
+    <message>
+        <source>Уведомление с названием, исполнителем и обложкой при смене трека</source>
+        <translation>A notification with title, artist and cover when the track changes</translation>
+    </message>
+    <message>
+        <source>Обложка трека на иконке Dock</source>
+        <translation>Show the track cover on the Dock icon</translation>
+    </message>
+    <message>
+        <source>В меню Dock — воспроизведение, следующий и предыдущий трек; клик по иконке возвращает окно</source>
+        <translation>The Dock menu has play/pause, next and previous track; clicking the icon brings the window back</translation>
+    </message>
+    <message>
+        <source>Запускать при входе в систему</source>
+        <translation>Launch at login</translation>
+    </message>
+</context>
+<context>
+    <name>DockController</name>
+    <message>
+        <source>Пауза</source>
+        <translation>Pause</translation>
+    </message>
+    <message>
+        <source>Воспроизвести</source>
+        <translation>Play</translation>
+    </message>
+    <message>
+        <source>Следующий трек</source>
+        <translation>Next track</translation>
+    </message>
+    <message>
+        <source>Предыдущий трек</source>
+        <translation>Previous track</translation>
+    </message>
+</context>
+<context>
+    <name>NotificationBackendLinux</name>
+    <message>
+        <source>Показать плеер</source>
+        <translation>Show player</translation>
+    </message>
+</context>
+<context>
+    <name>SystemIntegrationController</name>
+    <message>
+        <source>Не удалось изменить автозапуск</source>
+        <translation>Could not change autostart</translation>
+    </message>
+</context>
 </TS>

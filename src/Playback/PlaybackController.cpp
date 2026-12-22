@@ -13,6 +13,7 @@
 #include "../Yandex/Catalog/CensorService.h"
 #include "../Yandex/Catalog/StreamService.h"
 #include "../Yandex/Catalog/TrackService.h"
+#include "CoverCache.h"
 #include "MediaControlsController.h"
 #include "StreamProxyPool.h"
 #include "Preloader.h"
@@ -53,7 +54,8 @@ PlaybackController::PlaybackController(
   Q_ASSERT(m_queueService != nullptr);
   Q_ASSERT(m_qualityController != nullptr);
 
-  m_mediaControls = new MediaControlsController(this, m_playerService, m_queueService);
+  m_coverCache = new CoverCache(this);
+  m_mediaControls = new MediaControlsController(this, m_playerService, m_queueService, m_coverCache);
   m_proxies = new StreamProxyPool(this);
 
   // Кэш и предзагрузка: треки после играющего качаются заранее, чтобы
@@ -226,6 +228,10 @@ PlaybackController::systemMediaControls() const {
 
 TrackCache *PlaybackController::trackCache() const {
   return m_trackCache.get();
+}
+
+CoverCache *PlaybackController::coverCache() const {
+  return m_coverCache;
 }
 
 Playback::Preloader *PlaybackController::preloader() const {

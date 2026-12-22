@@ -153,7 +153,7 @@ QML → Controllers → Services / Models → (Yandex Music API, Playback)
 
 C++ отвечает за бизнес-логику, API, авторизацию, модели, состояние приложения и воспроизведение; QML — за интерфейс, страницы и навигацию.
 
-Контроллеры: `AppController`, `AccentController`, `AlbumController`, `AppSettingsController`, `ArtistController`, `AudioQualityController`, `AuthController`, `ContentFilterController`, `GenreController`, `HomeFeedController`, `LibraryController`, `LyricsController`, `MediaControlsController`, `NetworkProxyController`, `PersonalController`, `PlaybackController`, `PlaybackSettingsController`, `PlaylistImportController`, `PodcastsController`, `PreloadController`, `SearchController`, `StationsController`, `StatsController`, `ThemeController`, `TrayController`, `UpdateController`, `WaveSettingsController`.
+Контроллеры: `AppController`, `AccentController`, `AlbumController`, `AppSettingsController`, `ArtistController`, `AudioQualityController`, `AuthController`, `ContentFilterController`, `GenreController`, `HomeFeedController`, `LibraryController`, `LyricsController`, `MediaControlsController`, `NetworkProxyController`, `PersonalController`, `PlaybackController`, `PlaybackSettingsController`, `PlaylistImportController`, `PodcastsController`, `PreloadController`, `SearchController`, `StationsController`, `StatsController`, `SystemIntegrationController`, `ThemeController`, `TrayController`, `UpdateController`, `WaveSettingsController`.
 
 Воспроизведение построено на Qt Multimedia: `PlaybackController` связывает состояние с приложением, `PlayerService` управляет `QMediaPlayer`, `QueueService` — очередью. Вне контроллеров: `PlayerAccentService` (акцент из обложки), `CrashReporter` (отчёты о падениях), `SecretStore` (Keychain на macOS и общее хранилище на остальных платформах), `RetryingReply` и `NetworkTimeouts` (таймауты и повторы запросов).
 
@@ -163,7 +163,7 @@ C++ отвечает за бизнес-логику, API, авторизацию
 
 ```text
 YaMusic/
-├── src/        # Core, Crash, Download, Import, MediaControls, Models, Network, Playback, Player, Queue, Security, Tray, Update, Yandex, Ynison
+├── src/        # Core, Crash, Download, Import, Integration, MediaControls, Models, Network, Notifications, Playback, Player, Queue, Security, Tray, Update, Yandex, Ynison
 ├── qml/        # Components, Context, Home, Layout, MyWave, Pages, Theme
 ├── data/       # genre_playlists.csv
 ├── i18n/       # yamusic_en.ts — каталог английских переводов

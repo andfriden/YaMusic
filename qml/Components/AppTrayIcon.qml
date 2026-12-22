@@ -26,6 +26,7 @@ Item {
     signal nextRequested()
     signal previousRequested()
     signal quitRequested()
+    signal notificationClicked()
 
     Platform.SystemTrayIcon {
         id: tray
@@ -86,5 +87,7 @@ Item {
             if (reason === Platform.SystemTrayIcon.Trigger)
                 root.toggleWindowRequested()
         }
+
+        onMessageClicked: root.notificationClicked()
     }
 }

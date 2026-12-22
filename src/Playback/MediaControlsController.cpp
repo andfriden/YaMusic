@@ -1,64 +1,16 @@
 #include "MediaControlsController.h"
 
 #include "../MediaControls/MediaControlsFactory.h"
+#include "../MediaControls/SystemMediaControls.h"
 #include "../Player/PlayerService.h"
 #include "../Queue/QueueService.h"
+#include "CoverCache.h"
 #include "PlaybackController.h"
 
-#include <QDir>
 #include <QFile>
-#include <QNetworkAccessManager>
-#include <QNetworkReply>
-#include <QNetworkRequest>
-#include <QStandardPaths>
 #include <QUrl>
 
 namespace {
-
-QString coverCacheDir() {
-  return QStandardPaths::writableLocation(QStandardPaths::CacheLocation) +
-         QStringLiteral("/covers");
-}
-
-QString coverFilePath(const QString &trackId) {
-  return coverCacheDir() + QStringLiteral("/") + trackId + QStringLiteral(".jpg");
-}
-
-QString normalizeCoverUri(const QString &uri) {
-  if (uri.isEmpty()) return {};
-
-  QString result = uri;
-
-  result.replace(QStringLiteral("%%"), QStringLiteral("1000x1000"));
-
-  if (!result.contains(QStringLiteral("://"))) {
-    result.prepend(QStringLiteral("https://"));
-  }
-
-  return result;
-}
-
-SystemMediaControls::Metadata makeMediaMetadata(const Track &track) {
-  SystemMediaControls::Metadata metadata;
-
-  metadata.title = track.title;
-  metadata.artist =
-      track.artists.isEmpty() ? QString() : track.artists.first().name;
-  metadata.album =
-      track.albums.isEmpty() ? QString() : track.albums.first().title;
-  metadata.durationMs = track.durationMs;
-  metadata.trackId = track.id;
-
-  const QString cached = coverFilePath(track.id);
-
-  if (QFile::exists(cached)) {
-    metadata.coverUrl = QUrl::fromLocalFile(cached).toString();
-  } else {
-    metadata.coverUrl = normalizeCoverUri(track.coverUri);
-  }
-
-  return metadata;
-}
 
 QString mprisLoopStatus(QueueService::RepeatMode mode) {
   switch (mode) {
@@ -77,13 +29,14 @@ QString mprisLoopStatus(QueueService::RepeatMode mode) {
 
 MediaControlsController::MediaControlsController(PlaybackController *playback,
                                                  PlayerService *player,
-                                                 QueueService *queue, QObject *parent)
+                                                 QueueService *queue, CoverCache *covers,
+                                                 QObject *parent)
     : QObject(parent),
       m_playback(playback),
       m_player(player),
       m_queue(queue),
-      m_controls(MediaControlsFactory::create(this)),
-      m_coverNetwork(new QNetworkAccessManager(this)) {
+      m_covers(covers),
+      m_controls(MediaControlsFactory::create(this)) {
   if (m_controls == nullptr) return;
 
   connect(m_controls.get(), &SystemMediaControls::playRequested, this,
@@ -114,13 +67,25 @@ MediaControlsController::MediaControlsController(PlaybackController *playback,
     if (!m_controls->isEnabled()) m_controls->setEnabled(true);
 
     const Track track = m_playback->currentTrack();
-    const auto metadata = makeMediaMetadata(track);
+    const auto metadata = metadataFor(track);
 
     m_controls->setMetadata(metadata);
     m_controls->setDuration(metadata.durationMs);
 
-    fetchCover(track);
+    if (m_covers != nullptr) m_covers->ensure(track);
   });
+
+  if (m_covers != nullptr) {
+    // Обложка докачалась: обновляем метаданные, если трек всё ещё играет.
+    connect(m_covers, &CoverCache::coverReady, this, [this](const QString &trackId) {
+      if (m_controls == nullptr) return;
+
+      const Track track = m_playback->currentTrack();
+      if (track.id != trackId) return;
+
+      m_controls->setMetadata(metadataFor(track));
+    });
+  }
 
   connect(m_playback, &PlaybackController::stateChanged, this, [this]() {
     switch (m_playback->state()) {
@@ -153,40 +118,24 @@ SystemMediaControls *MediaControlsController::controls() const {
   return m_controls.get();
 }
 
-void MediaControlsController::fetchCover(const Track &track) {
-  if (m_controls == nullptr || track.id.isEmpty() || track.coverUri.isEmpty()) {
-    return;
+SystemMediaControls::Metadata MediaControlsController::metadataFor(const Track &track) const {
+  SystemMediaControls::Metadata metadata;
+
+  metadata.title = track.title;
+  metadata.artist =
+      track.artists.isEmpty() ? QString() : track.artists.first().name;
+  metadata.album =
+      track.albums.isEmpty() ? QString() : track.albums.first().title;
+  metadata.durationMs = track.durationMs;
+  metadata.trackId = track.id;
+
+  const QString cached = m_covers != nullptr ? m_covers->pathFor(track.id) : QString();
+
+  if (!cached.isEmpty() && QFile::exists(cached)) {
+    metadata.coverUrl = QUrl::fromLocalFile(cached).toString();
+  } else {
+    metadata.coverUrl = CoverCache::normalizedUri(track.coverUri);
   }
 
-  if (QFile::exists(coverFilePath(track.id))) return;
-
-  QNetworkRequest request{QUrl(normalizeCoverUri(track.coverUri))};
-
-  request.setHeader(QNetworkRequest::UserAgentHeader,
-                    QStringLiteral("YaMusic/1.0 (Qt)"));
-  request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
-                       QNetworkRequest::NoLessSafeRedirectPolicy);
-
-  QNetworkReply *reply = m_coverNetwork->get(request);
-
-  connect(reply, &QNetworkReply::finished, this, [this, reply, track]() {
-    reply->deleteLater();
-
-    if (reply->error() != QNetworkReply::NoError) return;
-
-    const QByteArray data = reply->readAll();
-    if (data.isEmpty()) return;
-
-    QDir dir;
-
-    if (!dir.mkpath(coverCacheDir())) return;
-
-    QFile file(coverFilePath(track.id));
-    if (!file.open(QIODevice::WriteOnly)) return;
-
-    file.write(data);
-    file.close();
-
-    m_controls->setMetadata(makeMediaMetadata(track));
-  });
+  return metadata;
 }

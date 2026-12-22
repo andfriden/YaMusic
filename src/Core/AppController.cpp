@@ -150,6 +150,12 @@ AppController::AppController(YandexAuth *auth, AccountService *accountService, Q
   connect(m_settings, &AppSettingsController::showStatusMessagesChanged, this,
           &AppController::showStatusMessagesChanged);
 
+  // Интеграция с ОС: уведомления о смене трека, Dock и автозапуск.
+  m_systemIntegrationController =
+      new SystemIntegrationController(m_playbackController, m_settings, this);
+  connect(m_systemIntegrationController, &SystemIntegrationController::raiseWindowRequested, this,
+          &AppController::raiseWindowRequested);
+
   m_statsController = new StatsController(this);
   m_podcastsController = new PodcastsController(m_auth, this);
   connect(m_podcastsController, &PodcastsController::albumRequested, this,
@@ -728,6 +734,10 @@ PodcastsController *AppController::podcastsController() const {
 
 PlaylistImportController *AppController::importController() const {
   return m_importController;
+}
+
+SystemIntegrationController *AppController::systemIntegrationController() const {
+  return m_systemIntegrationController;
 }
 
 WebRemoteController *AppController::webRemoteController() const {

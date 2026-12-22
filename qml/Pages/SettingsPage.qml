@@ -129,6 +129,12 @@ Item {
             ? root.controller.webRemoteController
             : null
 
+    readonly property var systemIntegration:
+        root.controller !== null && root.controller !== undefined &&
+        root.controller.systemIntegrationController !== undefined
+            ? root.controller.systemIntegrationController
+            : null
+
     Flickable {
         id: pageFlickable
 
@@ -463,6 +469,12 @@ Item {
                 width: parent.width
                 height: 1
                 color: AppTheme.borderSubtle
+            }
+
+            SettingsSystemSection {
+                width: parent.width
+
+                systemIntegration: root.systemIntegration
             }
 
             Rectangle {

@@ -20,13 +20,23 @@ public:
   bool showStatusMessages() const;
   void setShowStatusMessages(bool enabled);
 
+  bool trackNotifications() const;
+  void setTrackNotifications(bool enabled);
+
+  bool dockShowsCover() const;
+  void setDockShowsCover(bool enabled);
+
 signals:
   void uiLanguageChanged();
   void closeToTrayChanged();
   void showStatusMessagesChanged();
+  void trackNotificationsChanged();
+  void dockShowsCoverChanged();
 
 private:
   QString m_uiLanguage = QStringLiteral("ru");
   bool m_closeToTray = true;
   bool m_showStatusMessages = false;
+  bool m_trackNotifications = true;
+  bool m_dockShowsCover = false;
 };
