@@ -57,6 +57,11 @@ public:
   QueueService *queueService() const;
   SystemMediaControls *systemMediaControls() const;
 
+  qint64 position() const;
+  qint64 duration() const;
+  void seek(qint64 position);
+  bool hasRestoredState() const;
+
   // Кэш скачанных стримов и предзагрузка: настройками и интерфейсом
   // управляет PreloadController.
   TrackCache *trackCache() const;
@@ -66,7 +71,7 @@ public:
   QString currentCodec() const;
   int currentBitrate() const;
 
-  void playTrack(const Track &track);
+  void playTrack(const Track &track, qint64 startPositionMs = -1);
 
   void playFromSource(
       const QList<Track> &tracks,
@@ -108,6 +113,7 @@ signals:
 
   void currentTrackChanged();
   void stateChanged();
+  void positionChanged();
 
   void playbackError(const QString &message);
 
@@ -117,6 +123,9 @@ signals:
 
 private:
   void setState(PlaybackState state);
+  void restoreLastSession();
+  void saveSessionState() const;
+  void scheduleSessionSave();
 
   void handlePlaybackFinished();
 
@@ -234,4 +243,9 @@ private:
   // Отправка статистики прослушивания.
   PlaybackReporter m_reporter;
   std::function<bool(int)> m_myWaveNavigator;
+
+  QTimer m_sessionSaveTimer;
+  qint64 m_restoredPositionMs = -1;
+  qint64 m_restoredDurationMs = 0;
+  qint64 m_pendingStartPositionMs = -1;
 };

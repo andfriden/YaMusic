@@ -95,11 +95,11 @@ AppController::AppController(YandexAuth *auth, AccountService *accountService, Q
   // Таймер сна сам паузу не ставит и о плеере ничего не знает: срок
   // «до конца трека» считаем здесь по текущей позиции, паузу тоже ставим здесь.
   m_sleepTimerController->setTrackRemainingProvider([this]() -> qint64 {
-    const qint64 duration = m_playerService->duration();
+    const qint64 duration = m_playbackController->duration();
 
     if (duration <= 0) return -1;
 
-    return qMax<qint64>(0, duration - m_playerService->position());
+    return qMax<qint64>(0, duration - m_playbackController->position());
   });
 
   connect(m_sleepTimerController, &SleepTimerController::sleepRequested, this,
@@ -189,6 +189,11 @@ AppController::AppController(YandexAuth *auth, AccountService *accountService, Q
 
   connect(m_queueService, &QueueService::currentChanged, this,
           &AppController::queueChanged);
+
+  if (m_playbackSettingsController->autoplayOnStartup() &&
+      m_playbackController->hasRestoredState()) {
+    m_playbackController->resume();
+  }
 
   // Бейджи и фильтры контента живут в отдельном контроллере; AppController
   // остаётся фасадом для QML.
@@ -920,11 +925,11 @@ DownloadService *AppController::downloadService() const {
 }
 
 qint64 AppController::position() const {
-  return m_playerService->position();
+  return m_playbackController->position();
 }
 
 qint64 AppController::duration() const {
-  return m_playerService->duration();
+  return m_playbackController->duration();
 }
 
 PlaybackController::PlaybackState AppController::playbackState() const {

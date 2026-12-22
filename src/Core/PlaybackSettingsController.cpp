@@ -10,6 +10,7 @@ namespace {
 constexpr auto kCrossfadeKey = "playback/crossfadeSeconds";
 constexpr auto kGaplessKey = "playback/gaplessEnabled";
 constexpr auto kAudioOutputDeviceKey = "playback/audioOutputDeviceId";
+constexpr auto kAutoplayKey = "playback/autoplayOnStartup";
 
 // QAudioDevice::id() — непрозрачный QByteArray, и на части бэкендов он не
 // UTF-8. В QSettings и в свойстве интерфейса id храним в base64, чтобы
@@ -36,6 +37,8 @@ PlaybackSettingsController::PlaybackSettingsController(PlayerService *playerServ
 
   m_gaplessEnabled = settings.value(kGaplessKey, true).toBool();
   m_playerService->setGaplessEnabled(m_gaplessEnabled);
+
+  m_autoplayOnStartup = settings.value(kAutoplayKey, false).toBool();
 
   // Список устройств берём после того, как плеер их пересмотрел: к этому
   // моменту кэш QMediaDevices обновлён по тому же событию.
@@ -100,6 +103,21 @@ void PlaybackSettingsController::setAudioOutputDeviceId(const QString &id) {
 
 QVariantList PlaybackSettingsController::audioOutputDevices() const {
   return m_audioOutputDevices;
+}
+
+bool PlaybackSettingsController::autoplayOnStartup() const {
+  return m_autoplayOnStartup;
+}
+
+void PlaybackSettingsController::setAutoplayOnStartup(bool enabled) {
+  if (m_autoplayOnStartup == enabled) return;
+
+  m_autoplayOnStartup = enabled;
+
+  QSettings settings;
+  settings.setValue(kAutoplayKey, enabled);
+
+  emit autoplayOnStartupChanged();
 }
 
 void PlaybackSettingsController::refreshAudioOutputDevices() {

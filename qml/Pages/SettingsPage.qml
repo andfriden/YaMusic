@@ -99,6 +99,9 @@ Item {
     readonly property bool gaplessEnabled:
         root.playbackSettings !== null ? root.playbackSettings.gaplessEnabled : true
 
+    readonly property bool autoplayOnStartup:
+        root.playbackSettings !== null && root.playbackSettings.autoplayOnStartup
+
     readonly property string uiLanguage:
         root.controller !== null && root.controller !== undefined &&
         root.controller.uiLanguage !== undefined
@@ -831,6 +834,74 @@ Item {
                     root.updateController.checkForUpdates()
                     updateDialog.open()
                 }
+            }
+
+            Row {
+                width: parent.width
+                height: 26
+                spacing: 8
+
+                Text {
+                    width: parent.width - 28
+                    height: parent.height
+
+                    text: qsTr("Продолжать воспроизведение при запуске")
+                    color: AppTheme.textPrimary
+                    font.pixelSize: 12
+
+                    verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
+                }
+
+                Item {
+                    width: 20
+                    height: 20
+
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 4
+
+                        color: root.autoplayOnStartup
+                            ? AppTheme.accent
+                            : AppTheme.panelSecondary
+
+                        border.width: 1
+                        border.color: AppTheme.border
+
+                        Text {
+                            anchors.centerIn: parent
+
+                            text: root.autoplayOnStartup ? "✓" : ""
+                            color: AppTheme.accentOn
+                            font.pixelSize: 11
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+
+                        onClicked: {
+                            if (root.playbackSettings) {
+                                root.playbackSettings.autoplayOnStartup =
+                                    !root.autoplayOnStartup
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text {
+                width: parent.width
+
+                text: qsTr("Последний трек, очередь и позиция восстанавливаются всегда; звук включается только с этой настройкой")
+                color: AppTheme.textMuted
+                font.pixelSize: 10
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
             }
 
             Text {

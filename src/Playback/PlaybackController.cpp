@@ -1,5 +1,7 @@
 #include "PlaybackController.h"
+#include "PlaybackState.h"
 #include <QCoreApplication>
+#include <QSettings>
 
 #include "../Core/AudioQualityController.h"
 #include "../MediaControls/MediaControlsFactory.h"
@@ -59,6 +61,8 @@ PlaybackController::PlaybackController(
   m_trackCache = std::make_unique<TrackCache>();
   m_preloader = new Playback::Preloader(m_trackCache.get(), m_streamService, this);
 
+  restoreLastSession();
+
   connect(m_queueService, &QueueService::queueChanged, this,
           [this]() { updatePreloadWindow(); });
 
@@ -84,6 +88,15 @@ PlaybackController::PlaybackController(
       &PlayerService::playbackStarted,
       this,
       [this]() {
+        if (m_pendingStartPositionMs >= 0) {
+          const qint64 startMs = m_pendingStartPositionMs;
+          m_pendingStartPositionMs = -1;
+          if (startMs > 0) m_playerService->seek(startMs);
+        }
+
+        m_restoredPositionMs = -1;
+        m_restoredDurationMs = 0;
+
         setState(Playing);
         releaseStaleProxies();
       });
@@ -172,6 +185,23 @@ PlaybackController::PlaybackController(
       &QueueService::shuffleChanged,
       this,
       &PlaybackController::shuffleChanged);
+
+  m_sessionSaveTimer.setSingleShot(true);
+  m_sessionSaveTimer.setInterval(5000);
+  connect(&m_sessionSaveTimer, &QTimer::timeout, this, [this]() { saveSessionState(); });
+
+  connect(m_playerService, &PlayerService::positionChanged, this, [this](qint64) {
+    if (m_restoredPositionMs < 0) scheduleSessionSave();
+  });
+  connect(m_playerService, &PlayerService::playbackPaused, this, [this]() { saveSessionState(); });
+  connect(m_playerService, &PlayerService::playbackStopped, this, [this]() { saveSessionState(); });
+  connect(m_queueService, &QueueService::queueChanged, this, [this]() { saveSessionState(); });
+  connect(m_queueService, &QueueService::currentChanged, this,
+          [this]() { saveSessionState(); });
+  connect(this, &PlaybackController::currentTrackChanged, this,
+          [this]() { saveSessionState(); });
+  connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, this,
+          [this]() { saveSessionState(); });
 }
 
 PlaybackController::~PlaybackController() = default;
@@ -210,7 +240,37 @@ int PlaybackController::currentBitrate() const {
   return m_currentBitrate;
 }
 
-void PlaybackController::playTrack(const Track &track) {
+qint64 PlaybackController::position() const {
+  if (m_restoredPositionMs >= 0) return m_restoredPositionMs;
+
+  return m_playerService->position();
+}
+
+qint64 PlaybackController::duration() const {
+  if (m_restoredDurationMs > 0) return m_restoredDurationMs;
+
+  return m_playerService->duration();
+}
+
+bool PlaybackController::hasRestoredState() const {
+  return m_restoredPositionMs >= 0;
+}
+
+void PlaybackController::seek(qint64 position) {
+  if (m_restoredPositionMs >= 0) {
+    const qint64 maxPosition =
+        m_restoredDurationMs > 0 ? m_restoredDurationMs : qMax<qint64>(0, position);
+
+    m_restoredPositionMs = qBound<qint64>(0, position, maxPosition);
+    scheduleSessionSave();
+    emit positionChanged();
+    return;
+  }
+
+  m_playerService->seek(position);
+}
+
+void PlaybackController::playTrack(const Track &track, qint64 startPositionMs) {
   if (track.id.isEmpty()) {
     setState(Error);
     emit playbackError(QCoreApplication::translate("YaMusic", "Некорректный трек"));
@@ -228,10 +288,21 @@ void PlaybackController::playTrack(const Track &track) {
   // остановки: пауза и повторное нажатие play не должны слать второй отчёт.
   const bool newListen =
       changingTrack || m_currentTrack.id.isEmpty() ||
-      m_state == Stopped || m_state == Idle || m_state == Error;
+      m_state == Stopped || m_state == Idle || m_state == Error ||
+      startPositionMs >= 0;
 
   if (newListen)
     beginListen();
+
+  if (startPositionMs >= 0) {
+    m_restoredPositionMs = qMax<qint64>(0, startPositionMs);
+    m_restoredDurationMs = track.durationMs > 0 ? track.durationMs : m_restoredDurationMs;
+  } else {
+    m_restoredPositionMs = -1;
+    m_restoredDurationMs = 0;
+  }
+
+  m_pendingStartPositionMs = startPositionMs;
 
   cancelPreparedNext();
 
@@ -357,6 +428,12 @@ void PlaybackController::pause() {
 }
 
 void PlaybackController::resume() {
+  if (m_restoredPositionMs >= 0 && !m_currentTrack.id.isEmpty()) {
+    const qint64 startPosition = m_restoredPositionMs;
+    playTrack(m_currentTrack, startPosition);
+    return;
+  }
+
   m_playerService->play();
 }
 
@@ -452,6 +529,70 @@ void PlaybackController::setState(
 
   m_state = state;
   emit stateChanged();
+}
+
+void PlaybackController::restoreLastSession() {
+  QSettings settings;
+  const QByteArray data = settings.value(QStringLiteral("playback/session")).toByteArray();
+
+  if (data.isEmpty()) return;
+
+  const ::PlaybackState::Snapshot snapshot = ::PlaybackState::deserialize(data);
+
+  if (!snapshot.isValid()) return;
+
+  if (!snapshot.tracks.isEmpty()) {
+    m_queueService->restoreTracks(snapshot.tracks, snapshot.currentIndex);
+  } else if (!snapshot.currentTrack.id.isEmpty()) {
+    m_queueService->restoreTracks({snapshot.currentTrack}, 0);
+  }
+
+  if (!snapshot.sourceTitle.isEmpty() || !snapshot.sourceType.isEmpty() ||
+      !snapshot.sourceId.isEmpty()) {
+    m_queueService->setSource(snapshot.sourceTitle, snapshot.sourceType, snapshot.sourceId);
+  }
+
+  const Track current =
+      snapshot.currentTrack.id.isEmpty() ? m_queueService->currentTrack() : snapshot.currentTrack;
+
+  if (current.id.isEmpty()) return;
+
+  m_currentTrack = current;
+  m_currentCodec.clear();
+  m_currentBitrate = 0;
+  m_restoredDurationMs = current.durationMs > 0 ? current.durationMs : 0;
+
+  const qint64 maxPosition = m_restoredDurationMs > 0 ? m_restoredDurationMs : snapshot.positionMs;
+  m_restoredPositionMs = qBound<qint64>(0, snapshot.positionMs, qMax<qint64>(0, maxPosition));
+  m_state = Paused;
+
+  emit currentTrackChanged();
+  emit stateChanged();
+  emit positionChanged();
+}
+
+void PlaybackController::saveSessionState() const {
+  const Track current =
+      !m_currentTrack.id.isEmpty() ? m_currentTrack : m_queueService->currentTrack();
+
+  QSettings settings;
+
+  if (current.id.isEmpty() && m_queueService->count() == 0) {
+    settings.remove(QStringLiteral("playback/session"));
+    return;
+  }
+
+  const QByteArray data = ::PlaybackState::serialize(
+      m_queueService->tracks(), m_queueService->currentIndex(), current, position(),
+      m_queueService->sourceTitle(), m_queueService->sourceType(), m_queueService->sourceId());
+
+  settings.setValue(QStringLiteral("playback/session"), data);
+}
+
+void PlaybackController::scheduleSessionSave() {
+  if (m_sessionSaveTimer.isActive()) return;
+
+  m_sessionSaveTimer.start();
 }
 
 void PlaybackController::handleStreamUrl(

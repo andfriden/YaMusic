@@ -4,15 +4,15 @@
 #include "AppController.h"
 
 void AppController::play() {
-  m_playerService->play();
+  m_playbackController->resume();
 }
 
 void AppController::pause() {
-  m_playerService->pause();
+  m_playbackController->pause();
 }
 
 void AppController::stop() {
-  m_playerService->stop();
+  m_playbackController->stop();
 }
 
 void AppController::next() {
@@ -73,5 +73,5 @@ void AppController::setShuffle(bool enabled) {
 }
 
 void AppController::seek(qint64 position) {
-  m_playerService->seek(position);
+  m_playbackController->seek(position);
 }

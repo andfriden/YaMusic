@@ -1407,6 +1407,16 @@
         <translation>Check for updates</translation>
     </message>
     <message>
+        <location filename="../qml/Pages/SettingsPage.qml" line="848"/>
+        <source>Продолжать воспроизведение при запуске</source>
+        <translation>Resume playback on startup</translation>
+    </message>
+    <message>
+        <location filename="../qml/Pages/SettingsPage.qml" line="900"/>
+        <source>Последний трек, очередь и позиция восстанавливаются всегда; звук включается только с этой настройкой</source>
+        <translation>The last track, queue and position are always restored; sound starts only when this setting is on</translation>
+    </message>
+    <message>
         <location filename="../qml/Pages/SettingsPage.qml" line="1099"/>
         <source>Перекрёстное затухание</source>
         <translation>Crossfade</translation>

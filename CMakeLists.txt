@@ -320,6 +320,7 @@ set(
         src/Playback/StreamProxyPool.cpp
         src/Playback/PlaybackController.cpp
         src/Playback/PlaybackReporter.cpp
+        src/Playback/PlaybackState.cpp
         src/Playback/Preloader.cpp
 
         # Queue
@@ -2002,6 +2003,31 @@ target_link_libraries(
 add_test(
         NAME quiet_mode
         COMMAND tst_quiet_mode
+)
+
+qt_add_executable(
+        tst_playback_state
+        tests/tst_playback_state.cpp
+        src/Playback/PlaybackState.cpp
+)
+
+set_target_properties(
+        tst_playback_state
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_playback_state
+        PRIVATE
+        Qt6::Core
+        Qt6::Test
+)
+
+add_test(
+        NAME playback_state
+        COMMAND tst_playback_state
 )
 
 # Тесты, которые линкуют SecretStore.cpp, тоже нуждаются в системном хранилище.

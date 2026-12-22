@@ -108,7 +108,7 @@ MediaControlsController::MediaControlsController(PlaybackController *playback,
           [this]() { m_playback->previous(); });
 
   connect(m_controls.get(), &SystemMediaControls::seekRequested, this,
-          [this](qint64 positionMs) { m_player->seek(positionMs); });
+          [this](qint64 positionMs) { m_playback->seek(positionMs); });
 
   connect(m_playback, &PlaybackController::currentTrackChanged, this, [this]() {
     if (!m_controls->isEnabled()) m_controls->setEnabled(true);

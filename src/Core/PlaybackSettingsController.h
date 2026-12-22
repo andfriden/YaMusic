@@ -30,6 +30,9 @@ class PlaybackSettingsController : public QObject {
   Q_PROPERTY(QVariantList audioOutputDevices READ audioOutputDevices NOTIFY
                  audioOutputDevicesChanged)
 
+  Q_PROPERTY(bool autoplayOnStartup READ autoplayOnStartup WRITE setAutoplayOnStartup NOTIFY
+                 autoplayOnStartupChanged)
+
 public:
   explicit PlaybackSettingsController(PlayerService *playerService, QObject *parent = nullptr);
 
@@ -45,11 +48,15 @@ public:
 
   QVariantList audioOutputDevices() const;
 
+  bool autoplayOnStartup() const;
+  void setAutoplayOnStartup(bool enabled);
+
 signals:
   void crossfadeSecondsChanged();
   void gaplessEnabledChanged();
   void audioOutputDeviceIdChanged();
   void audioOutputDevicesChanged();
+  void autoplayOnStartupChanged();
 
 private:
   void refreshAudioOutputDevices();
@@ -62,4 +69,5 @@ private:
   bool m_gaplessEnabled = true;
   QString m_audioOutputDeviceId;
   QVariantList m_audioOutputDevices;
+  bool m_autoplayOnStartup = false;
 };
