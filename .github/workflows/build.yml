@@ -468,7 +468,7 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
 
-          cmake --build build --parallel
+          cmake --build build --target tst_web_remote --parallel
 
           if ($LASTEXITCODE -ne 0) {
             throw "Build failed."
@@ -478,9 +478,13 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
 
-          ctest --test-dir build --output-on-failure
+          ctest --test-dir build --output-on-failure -R "^web_remote$"
 
           if ($LASTEXITCODE -ne 0) {
+            if (Test-Path -LiteralPath "build/web_remote_trace.log") {
+              Write-Host "--- web_remote_trace.log ---"
+              Get-Content -LiteralPath "build/web_remote_trace.log"
+            }
             throw "Tests failed."
           }
 

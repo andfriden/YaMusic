@@ -26,6 +26,18 @@ using WebRemote::Handles;
 
 namespace {
 
+void tracePoint(const char *text) {
+  if (FILE *file = std::fopen("web_remote_trace.log", "a")) {
+    std::fprintf(file, "%s\n", text);
+    std::fflush(file);
+    std::fclose(file);
+  }
+}
+
+} // namespace
+
+namespace {
+
 Track makeTrack(const QString &id, const QString &title) {
   Track track;
   track.id = id;
@@ -201,6 +213,7 @@ void WebRemoteTest::cleanup() {
 }
 
 void WebRemoteTest::keyAndHandles() {
+  tracePoint("keyAndHandles");
   const QString first = WebRemote::newKey();
   const QString second = WebRemote::newKey();
   QVERIFY(!first.isEmpty());
@@ -247,6 +260,7 @@ void WebRemoteTest::keyAndHandles() {
 }
 
 void WebRemoteTest::addresses() {
+  tracePoint("addresses");
   QVERIFY(WebRemote::isLocalPeer(QHostAddress::LocalHost, {}));
   QVERIFY(WebRemote::isLocalPeer(QHostAddress(QStringLiteral("192.168.1.5")), {}));
   QVERIFY(WebRemote::isLocalPeer(QHostAddress(QStringLiteral("10.0.0.7")), {}));
@@ -309,6 +323,7 @@ void WebRemoteTest::addresses() {
 }
 
 void WebRemoteTest::qrCode() {
+  tracePoint("qrCode");
   const QImage image =
       WebRemote::qrPicture(QStringLiteral("http://192.168.1.5:8787/#kfc4plzkicb2s3b"), 240);
   QVERIFY(!image.isNull());
@@ -335,6 +350,7 @@ void WebRemoteTest::qrCode() {
 }
 
 void WebRemoteTest::rateLimit() {
+  tracePoint("rateLimit");
   RateLimit limit(2, 1000);
   QVERIFY(limit.allow(1000));
   QVERIFY(limit.allow(1100));
@@ -347,6 +363,7 @@ void WebRemoteTest::rateLimit() {
 }
 
 void WebRemoteTest::settingsAndKeyRotation() {
+  tracePoint("settingsAndKeyRotation");
   QueueService queue;
   queue.addTracks(makeTracks({QStringLiteral("a")}));
 
@@ -364,7 +381,9 @@ void WebRemoteTest::settingsAndKeyRotation() {
     QSignalSpy runningSpy(&controller, &WebRemoteController::runningChanged);
     QSignalSpy linkSpy(&controller, &WebRemoteController::linkChanged);
 
+    tracePoint("settings: before enable");
     controller.setEnabled(true);
+    tracePoint("settings: after enable");
     QVERIFY(controller.enabled());
     QVERIFY(controller.running());
     QVERIFY(controller.port() > 0);
@@ -383,13 +402,17 @@ void WebRemoteTest::settingsAndKeyRotation() {
     QCOMPARE(settings.value(QStringLiteral("webRemote/enabled")).toBool(), true);
     QVERIFY(settings.value(QStringLiteral("webRemote/port")).toInt() > 0);
 
+    tracePoint("settings: before newCode");
     controller.newCode();
+    tracePoint("settings: after newCode");
     const QString rotatedKey = keyFromLink(controller.link());
     QVERIFY(!rotatedKey.isEmpty());
     QVERIFY(rotatedKey != firstKey);
     QVERIFY(controller.qrDataUrl().startsWith(QStringLiteral("data:image/png;base64,")));
 
+    tracePoint("settings: before disable");
     controller.setEnabled(false);
+    tracePoint("settings: after disable");
     QVERIFY(!controller.enabled());
     QVERIFY(!controller.running());
     QVERIFY(controller.link().isEmpty());
@@ -415,6 +438,7 @@ void WebRemoteTest::settingsAndKeyRotation() {
 }
 
 void WebRemoteTest::staticPageAndSecurityHeaders() {
+  tracePoint("staticPageAndSecurityHeaders");
   QueueService queue;
   WebRemoteController controller(&queue);
   controller.setEnabled(true);
@@ -422,7 +446,9 @@ void WebRemoteTest::staticPageAndSecurityHeaders() {
   const quint16 port = controller.port();
   const QString host = hostForPort(port);
 
+  tracePoint("static: before GET /");
   const HttpResponse page = sendRaw(port, makeRequest("GET", "/", host));
+  tracePoint("static: after GET /");
   QCOMPARE(page.status, 200);
   QVERIFY(page.header("content-type").startsWith("text/html"));
   QVERIFY(page.body.contains("Пульт YaMusic"));
@@ -483,6 +509,7 @@ void WebRemoteTest::staticPageAndSecurityHeaders() {
 }
 
 void WebRemoteTest::apiAuthQueueAndTrackHandles() {
+  tracePoint("apiAuthQueueAndTrackHandles");
   QueueService queue;
   queue.addTracks(makeTracks({QStringLiteral("raw-track-1"), QStringLiteral("raw-track-2"),
                               QStringLiteral("raw-track-3")}));
@@ -503,8 +530,10 @@ void WebRemoteTest::apiAuthQueueAndTrackHandles() {
     QVERIFY(!response.headers.contains("access-control-allow-origin"));
   }
 
+  tracePoint("apiQueue: before GET queue");
   const HttpResponse queueResponse =
       sendRaw(port, makeRequest("GET", "/api/queue", host, key));
+  tracePoint("apiQueue: after GET queue");
   QCOMPARE(queueResponse.status, 200);
   QCOMPARE(queueResponse.header("cache-control"), QByteArray("no-store"));
   const QJsonObject json = queueResponse.json();
@@ -566,6 +595,7 @@ void WebRemoteTest::apiAuthQueueAndTrackHandles() {
 }
 
 void WebRemoteTest::queueActionsAndRevision() {
+  tracePoint("queueActionsAndRevision");
   QueueService queue;
   queue.addTracks(makeTracks({QStringLiteral("x"), QStringLiteral("y"),
                               QStringLiteral("z"), QStringLiteral("w")}));
@@ -687,6 +717,7 @@ void WebRemoteTest::queueActionsAndRevision() {
 }
 
 void WebRemoteTest::nonEditableStationQueue() {
+  tracePoint("nonEditableStationQueue");
   QueueService queue;
   queue.addTracks(makeTracks({QStringLiteral("s1"), QStringLiteral("s2")}));
   queue.setSource(QStringLiteral("Радио"), QStringLiteral("station"), QStringLiteral("seed"));
@@ -729,6 +760,7 @@ void WebRemoteTest::nonEditableStationQueue() {
 }
 
 void WebRemoteTest::playerActions() {
+  tracePoint("playerActions");
   QueueService queue;
   queue.addTracks(makeTracks({QStringLiteral("p1")}));
 
@@ -803,6 +835,7 @@ void WebRemoteTest::playerActions() {
 }
 
 void WebRemoteTest::searchAndSearchRateLimit() {
+  tracePoint("searchAndSearchRateLimit");
   QueueService queue;
   WebRemoteController controller(&queue);
   WebRemoteController::Backend backend;
@@ -877,6 +910,7 @@ void WebRemoteTest::searchAndSearchRateLimit() {
 }
 
 void WebRemoteTest::eventsAndNewCode() {
+  tracePoint("eventsAndNewCode");
   QueueService queue;
   queue.addTracks(makeTracks({QStringLiteral("e1"), QStringLiteral("e2")}));
 
@@ -958,6 +992,7 @@ void WebRemoteTest::eventsAndNewCode() {
 }
 
 void WebRemoteTest::httpLimits() {
+  tracePoint("httpLimits");
   QueueService queue;
   WebRemoteController controller(&queue);
   controller.setEnabled(true);
@@ -983,12 +1018,17 @@ void WebRemoteTest::httpLimits() {
 int main(int argc, char **argv) {
   // Full buffering on redirected stdout hides the output if a Windows test
   // process crashes; unbuffered output keeps the failing test visible.
+  tracePoint("main: start");
   std::setvbuf(stdout, nullptr, _IONBF, 0);
   std::setvbuf(stderr, nullptr, _IONBF, 0);
 
   QGuiApplication app(argc, argv);
+  tracePoint("main: app created");
   WebRemoteTest test;
-  return QTest::qExec(&test, argc, argv);
+  tracePoint("main: test created");
+  const int result = QTest::qExec(&test, argc, argv);
+  tracePoint("main: qExec returned");
+  return result;
 }
 
 #include "tst_web_remote.moc"
