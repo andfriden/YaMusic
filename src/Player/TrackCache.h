@@ -26,6 +26,10 @@ public:
   void setLimitBytes(qint64 bytes);
   qint64 limitBytes() const;
 
+  void setReserveBytes(qint64 bytes);
+  qint64 reserveBytes() const;
+  bool hasRoomFor(qint64 bytes = 0) const;
+
   // Опознавание трека в кэше. Качество в него не входит: сервер выбирает
   // поток сам (всегда лучший доступный), и от настройки качества файл не
   // зависит. Если это когда-нибудь изменится, качество должно попасть сюда.
@@ -67,4 +71,5 @@ private:
 
   QString m_directory;
   qint64 m_limitBytes = 500LL * 1024 * 1024;
+  qint64 m_reserveBytes = 0;
 };

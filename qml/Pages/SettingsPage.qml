@@ -56,6 +56,26 @@ Item {
               root.preloadController.windowCount
             : ""
 
+    readonly property int cacheReserveMb:
+        root.preloadController !== null ? root.preloadController.reserveMb : 1024
+
+    function cacheReserveLabel() {
+        if (root.cacheReserveMb >= 1024 && root.cacheReserveMb % 1024 === 0) {
+            return qsTr("%1 ГБ").arg(root.cacheReserveMb / 1024)
+        }
+        return qsTr("%1 МБ").arg(root.cacheReserveMb)
+    }
+
+    function nextCacheReserveMb() {
+        const presets = [256, 512, 1024, 2048, 4096]
+        for (let i = 0; i < presets.length; ++i) {
+            if (presets[i] > root.cacheReserveMb) {
+                return presets[i]
+            }
+        }
+        return presets[0]
+    }
+
     readonly property var crashReporter:
         root.controller !== null && root.controller !== undefined &&
         root.controller.crashReporter !== undefined
@@ -1041,6 +1061,63 @@ Item {
                 wrapMode: Text.Wrap
                 elide: Text.ElideRight
                 maximumLineCount: 2
+            }
+
+            Row {
+                visible: root.preloadController !== null && root.preloadEnabled
+
+                width: parent.width
+                height: 26
+                spacing: 8
+
+                Text {
+                    width: parent.width - 140
+                    height: parent.height
+
+                    text: qsTr("Свободно на диске оставлять")
+                    color: AppTheme.textPrimary
+                    font.pixelSize: 12
+
+                    verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
+                }
+
+                Rectangle {
+                    width: 132
+                    height: 24
+                    radius: 6
+
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    color: reserveArea.containsMouse
+                        ? AppTheme.panelActive
+                        : AppTheme.panelSecondary
+
+                    border.width: 1
+                    border.color: AppTheme.borderSubtle
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: root.cacheReserveLabel()
+                        color: AppTheme.textPrimary
+                        font.pixelSize: 12
+                    }
+
+                    MouseArea {
+                        id: reserveArea
+
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+
+                        onClicked: {
+                            if (root.preloadController) {
+                                root.preloadController.reserveMb = root.nextCacheReserveMb()
+                            }
+                        }
+                    }
+                }
             }
 
             Rectangle {

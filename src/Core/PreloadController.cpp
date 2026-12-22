@@ -10,12 +10,15 @@ constexpr qint64 kBytesInMb = 1024LL * 1024LL;
 constexpr auto kEnabledKey = "playback/preload";
 constexpr auto kAheadKey = "playback/preloadAhead";
 constexpr auto kLimitKey = "playback/cacheLimitMb";
+constexpr auto kReserveKey = "playback/cacheReserveMb";
 
 // Границы, чтобы настройка не превратилась в «держать всю библиотеку»
 // или в ноль треков вперёд.
 constexpr int kMaxAheadCount = 10;
 constexpr int kMinLimitMb = 100;
 constexpr int kMaxLimitMb = 20000;
+constexpr int kMinReserveMb = 0;
+constexpr int kMaxReserveMb = 64 * 1024;
 
 } // namespace
 
@@ -29,6 +32,8 @@ PreloadController::PreloadController(TrackCache *cache, Playback::Preloader *pre
   m_enabled = settings.value(kEnabledKey, true).toBool();
   m_aheadCount = qBound(0, settings.value(kAheadKey, 3).toInt(), kMaxAheadCount);
   m_limitMb = qBound(kMinLimitMb, settings.value(kLimitKey, 500).toInt(), kMaxLimitMb);
+  m_reserveMb =
+      qBound(kMinReserveMb, settings.value(kReserveKey, 1024).toInt(), kMaxReserveMb);
 
   m_preloader->setEnabled(m_enabled);
   m_preloader->setAheadCount(m_aheadCount);
@@ -50,6 +55,10 @@ int PreloadController::aheadCount() const {
 
 int PreloadController::limitMb() const {
   return m_limitMb;
+}
+
+int PreloadController::reserveMb() const {
+  return m_reserveMb;
 }
 
 double PreloadController::usedMb() const {
@@ -108,6 +117,22 @@ void PreloadController::setLimitMb(int megabytes) {
   emit cacheChanged();
 }
 
+void PreloadController::setReserveMb(int megabytes) {
+  const int bounded = qBound(kMinReserveMb, megabytes, kMaxReserveMb);
+
+  if (m_reserveMb == bounded) return;
+
+  m_reserveMb = bounded;
+
+  QSettings settings;
+  settings.setValue(kReserveKey, bounded);
+
+  applyLimit();
+
+  emit reserveMbChanged();
+  emit cacheChanged();
+}
+
 void PreloadController::clearCache() {
   m_cache->clear();
   emit cacheChanged();
@@ -115,5 +140,6 @@ void PreloadController::clearCache() {
 
 void PreloadController::applyLimit() {
   m_cache->setLimitBytes(static_cast<qint64>(m_limitMb) * kBytesInMb);
+  m_cache->setReserveBytes(static_cast<qint64>(m_reserveMb) * kBytesInMb);
   m_cache->evictIfNeeded();
 }

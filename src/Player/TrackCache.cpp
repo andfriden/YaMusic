@@ -5,9 +5,23 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QStandardPaths>
+#include <QStorageInfo>
 #include <algorithm>
 
 namespace {
+
+qint64 availableBytesFor(const QString &path) {
+  QFileInfo info(path);
+
+  while (!info.exists()) {
+    const QString parent = info.absolutePath();
+    if (parent == info.absoluteFilePath()) return -1;
+    info.setFile(parent);
+  }
+
+  const QStorageInfo storage(info.absoluteFilePath());
+  return storage.isValid() && storage.isReady() ? storage.bytesAvailable() : -1;
+}
 
 // Расширение файла кэша по кодеку стрима: оно нужно только для порядка
 // на диске, содержимое определяется по байтам.
@@ -50,6 +64,22 @@ void TrackCache::setLimitBytes(qint64 bytes) {
 
 qint64 TrackCache::limitBytes() const {
   return m_limitBytes;
+}
+
+void TrackCache::setReserveBytes(qint64 bytes) {
+  m_reserveBytes = qMax<qint64>(0, bytes);
+}
+
+qint64 TrackCache::reserveBytes() const {
+  return m_reserveBytes;
+}
+
+bool TrackCache::hasRoomFor(qint64 bytes) const {
+  const qint64 free = availableBytesFor(m_directory);
+
+  if (free < 0) return true;
+
+  return free - qMax<qint64>(0, bytes) >= m_reserveBytes;
 }
 
 QString TrackCache::identityFor(const QString &trackId) {
@@ -193,20 +223,31 @@ void TrackCache::evictIfNeeded(const QString &keepIdentity) {
   for (const QFileInfo &info : cached)
     total += info.size();
 
-  if (total <= m_limitBytes) return;
+  qint64 freeBytes = -1;
+
+  if (m_reserveBytes > 0) {
+    freeBytes = availableBytesFor(m_directory);
+  }
+
+  auto needsEviction = [&]() {
+    return total > m_limitBytes || (freeBytes >= 0 && freeBytes < m_reserveBytes);
+  };
+
+  if (!needsEviction()) return;
 
   std::sort(cached.begin(), cached.end(), [](const QFileInfo &left, const QFileInfo &right) {
     return left.lastModified() < right.lastModified();
   });
 
   for (const QFileInfo &info : cached) {
-    if (total <= m_limitBytes) break;
+    if (!needsEviction()) break;
     if (!keepIdentity.isEmpty() && info.completeBaseName() == keepIdentity) continue;
 
     const qint64 size = info.size();
 
     if (QFile::remove(info.absoluteFilePath())) {
       total -= size;
+      if (freeBytes >= 0) freeBytes += size;
       QFile::remove(metaPathFor(m_directory, info.completeBaseName()));
     }
   }

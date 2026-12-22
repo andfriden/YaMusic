@@ -172,6 +172,9 @@ void Preloader::step() {
   if (m_reply != nullptr) return;
   if (!m_resolvingTrackId.isEmpty()) return;
 
+  m_cache->evictIfNeeded();
+  if (!m_cache->hasRoomFor()) return;
+
   for (const Track &track : wantedTracks()) {
     if (m_failedTrackIds.contains(track.id)) continue;
     if (m_cache->contains(TrackCache::identityFor(track.id))) continue;

@@ -1477,6 +1477,21 @@
         <translation>Download tracks in advance</translation>
     </message>
     <message>
+        <location filename="../qml/Pages/SettingsPage.qml" line="1148"/>
+        <source>Свободно на диске оставлять</source>
+        <translation>Keep free on disk</translation>
+    </message>
+    <message>
+        <location filename="../qml/Pages/SettingsPage.qml" line="64"/>
+        <source>%1 ГБ</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <location filename="../qml/Pages/SettingsPage.qml" line="66"/>
+        <source>%1 МБ</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
         <location filename="../qml/Pages/SettingsPage.qml" line="1564"/>
         <source>Очистить кэш</source>
         <translation>Clear cache</translation>

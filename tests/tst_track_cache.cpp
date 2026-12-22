@@ -4,6 +4,7 @@
 #include <QFile>
 #include <QTemporaryDir>
 #include <QTest>
+#include <limits>
 
 // Кэш стримов: имена файлов, вытеснение по давности и служебные файлы
 // рядом с аудио.
@@ -15,6 +16,9 @@ private slots:
   void ignoresTemporaryFiles();
   void evictsOldestFirst();
   void keepsPlayingTrack();
+  void evictsWhenDiskSpaceBelowReserve();
+  void keepsPlayingTrackWhenDiskSpaceBelowReserve();
+  void hasRoomRespectsReserve();
   void removeDeletesFileAndMeta();
 
 private:
@@ -160,6 +164,68 @@ void TrackCacheTest::keepsPlayingTrack() {
   // Самый старый файл играет прямо сейчас — его вытеснять нельзя.
   QVERIFY(cache.contains(QStringLiteral("401")));
   QVERIFY(!cache.contains(QStringLiteral("402")));
+}
+
+void TrackCacheTest::evictsWhenDiskSpaceBelowReserve() {
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+
+  TrackCache cache;
+  cache.setDirectory(dir.path() + QStringLiteral("/streams"));
+  cache.setLimitBytes(1LL * 1024 * 1024 * 1024);
+  cache.setReserveBytes(std::numeric_limits<qint64>::max());
+
+  const QString oldest = makeFile(cache, QStringLiteral("601"), QStringLiteral("mp3"),
+                                  QByteArray(1024, 'j'));
+  const QString newest = makeFile(cache, QStringLiteral("602"), QStringLiteral("mp3"),
+                                  QByteArray(1024, 'k'));
+
+  QVERIFY(!oldest.isEmpty() && !newest.isEmpty());
+  QCOMPARE(cache.totalBytes(), 2048LL);
+
+  cache.evictIfNeeded();
+
+  QCOMPARE(cache.totalBytes(), 0LL);
+}
+
+void TrackCacheTest::keepsPlayingTrackWhenDiskSpaceBelowReserve() {
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+
+  TrackCache cache;
+  cache.setDirectory(dir.path() + QStringLiteral("/streams"));
+  cache.setLimitBytes(1LL * 1024 * 1024 * 1024);
+  cache.setReserveBytes(std::numeric_limits<qint64>::max());
+
+  const QString playing = makeFile(cache, QStringLiteral("701"), QStringLiteral("mp3"),
+                                   QByteArray(1024, 'l'));
+  const QString other = makeFile(cache, QStringLiteral("702"), QStringLiteral("mp3"),
+                                 QByteArray(1024, 'm'));
+
+  QVERIFY(!playing.isEmpty() && !other.isEmpty());
+
+  cache.evictIfNeeded(QStringLiteral("701"));
+
+  QVERIFY(cache.contains(QStringLiteral("701")));
+  QVERIFY(!cache.contains(QStringLiteral("702")));
+  QCOMPARE(cache.totalBytes(), 1024LL);
+}
+
+void TrackCacheTest::hasRoomRespectsReserve() {
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+
+  TrackCache cache;
+  cache.setDirectory(dir.path() + QStringLiteral("/streams"));
+
+  QVERIFY(!makeFile(cache, QStringLiteral("801"), QStringLiteral("mp3"),
+                    QByteArray(1024, 'n')).isEmpty());
+
+  cache.setReserveBytes(0);
+  QVERIFY(cache.hasRoomFor());
+
+  cache.setReserveBytes(std::numeric_limits<qint64>::max());
+  QVERIFY(!cache.hasRoomFor());
 }
 
 void TrackCacheTest::removeDeletesFileAndMeta() {
