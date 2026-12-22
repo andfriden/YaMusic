@@ -485,6 +485,10 @@ jobs:
               Write-Host "--- web_remote_trace.log ---"
               Get-Content -LiteralPath "build/web_remote_trace.log"
             }
+            if (Test-Path -LiteralPath "build/web_remote_qtest.log") {
+              Write-Host "--- web_remote_qtest.log ---"
+              Get-Content -LiteralPath "build/web_remote_qtest.log"
+            }
             throw "Tests failed."
           }
 

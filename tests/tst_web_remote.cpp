@@ -21,6 +21,7 @@
 #include <QtTest>
 
 #include <cstdio>
+#include <vector>
 
 using WebRemote::Handles;
 
@@ -1026,8 +1027,24 @@ int main(int argc, char **argv) {
   tracePoint("main: app created");
   WebRemoteTest test;
   tracePoint("main: test created");
-  const int result = QTest::qExec(&test, argc, argv);
+
+  // Windows test runners lose QtTest's stdout when the process closes its
+  // pipe; keep a text log in the build directory so failures stay visible.
+  QList<QByteArray> arguments;
+  for (int i = 0; i < argc; ++i) arguments.append(QByteArray(argv[i]));
+  arguments.append("-o");
+  arguments.append("web_remote_qtest.log,txt");
+  std::vector<char *> pointers;
+  pointers.reserve(size_t(arguments.size()));
+  for (QByteArray &argument : arguments) pointers.push_back(argument.data());
+
+  const int result = QTest::qExec(&test, int(pointers.size()), pointers.data());
   tracePoint("main: qExec returned");
+  if (FILE *file = std::fopen("web_remote_trace.log", "a")) {
+    std::fprintf(file, "main: qExec result=%d\n", result);
+    std::fflush(file);
+    std::fclose(file);
+  }
   return result;
 }
 
