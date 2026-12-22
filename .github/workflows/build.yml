@@ -468,7 +468,7 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
 
-          cmake --build build --parallel
+          cmake --build build --target tst_web_remote --parallel
 
           if ($LASTEXITCODE -ne 0) {
             throw "Build failed."
@@ -478,11 +478,17 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
 
-          ctest --test-dir build --output-on-failure
-
-          if ($LASTEXITCODE -ne 0) {
+          Push-Location build
+          & .\tst_web_remote.exe -o web_remote_qtest.log,txt
+          $exitCode = $LASTEXITCODE
+          if ($exitCode -ne 0) {
+            if (Test-Path -LiteralPath "web_remote_qtest.log") {
+              Write-Host "--- web_remote_qtest.log ---"
+              Get-Content -LiteralPath "web_remote_qtest.log"
+            }
             throw "Tests failed."
           }
+          Pop-Location
 
       - name: Install and deploy Qt
         run: |

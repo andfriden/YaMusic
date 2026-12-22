@@ -227,9 +227,12 @@ void Exchange::onClientData() {
     const qsizetype end = head_.indexOf("\r\n\r\n", qMax<qsizetype>(0, previousSize - 3));
     if (end < 0) {
       if (head_.size() == HttpServer::kMaxHeadBytes) {
-        respond({431, {}});
-      } else if (socket_) {
+        // Клиент ещё шлёт заголовок: вычитываем его до ответа, иначе
+        // Windows закрывает сокет с непрочитанными данными через RST и
+        // ответ 431 может не дойти.
         socket_->readAll();
+        respond({431, {}});
+        if (socket_) socket_->readAll();
       }
       return;
     }
