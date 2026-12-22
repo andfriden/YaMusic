@@ -1252,14 +1252,34 @@
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../qml/Pages/SettingsPage.qml" line="158"/>
+        <location filename="../qml/Pages/SettingsPage.qml" line="129"/>
         <source>Настройки</source>
         <translation>Settings</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/SettingsPage.qml" line="176"/>
-        <source>Тёмная тема</source>
-        <translation>Dark theme</translation>
+        <location filename="../qml/Pages/SettingsPage.qml" line="143"/>
+        <source>Оформление</source>
+        <translation>Appearance</translation>
+    </message>
+    <message>
+        <location filename="../qml/Pages/SettingsPage.qml" line="158"/>
+        <source>Светлая</source>
+        <translation>Light</translation>
+    </message>
+    <message>
+        <location filename="../qml/Pages/SettingsPage.qml" line="159"/>
+        <source>Тёмная</source>
+        <translation>Dark</translation>
+    </message>
+    <message>
+        <location filename="../qml/Pages/SettingsPage.qml" line="160"/>
+        <source>Системная</source>
+        <translation>System</translation>
+    </message>
+    <message>
+        <location filename="../qml/Pages/SettingsPage.qml" line="216"/>
+        <source>Следует оформлению системы</source>
+        <translation>Follows the system appearance</translation>
     </message>
     <message>
         <location filename="../qml/Pages/SettingsPage.qml" line="235"/>

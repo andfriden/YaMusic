@@ -85,6 +85,15 @@ Item {
             ? root.controller.uiLanguage
             : "ru"
 
+    readonly property var themeController:
+        root.controller !== null && root.controller !== undefined &&
+        root.controller.themeController !== undefined
+            ? root.controller.themeController
+            : null
+
+    readonly property string themeMode:
+        root.themeController !== null ? root.themeController.themeMode : "system"
+
     readonly property var networkProxy:
         root.controller !== null && root.controller !== undefined &&
         root.controller.networkProxyController !== undefined
@@ -129,54 +138,85 @@ Item {
                 color: AppTheme.borderSubtle
             }
 
-            Row {
+            Text {
                 width: parent.width
-                height: 30
+                text: qsTr("Оформление")
+                color: AppTheme.textSecondary
+                font.pixelSize: 11
+                font.bold: true
+                anchors.topMargin: 6
+            }
+
+            Row {
+                property var themeController: root.themeController
+
+                width: parent.width
                 spacing: 8
 
-                Text {
-                    text: qsTr("Тёмная тема")
-                    color: AppTheme.textPrimary
-                    font.pixelSize: 13
+                Repeater {
+                    model: [
+                        { key: "light", title: qsTr("Светлая") },
+                        { key: "dark", title: qsTr("Тёмная") },
+                        { key: "system", title: qsTr("Системная") }
+                    ]
 
-                    anchors.verticalCenter: parent.verticalCenter
-                }
+                    delegate: Rectangle {
+                        id: themeButton
 
-                Item {
-                    width: 20
-                    height: 20
+                        required property var modelData
 
-                    anchors.verticalCenter: parent.verticalCenter
+                        readonly property var host: parent
 
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: 4
+                        width: themeLabel.implicitWidth + 24
+                        height: 26
+                        radius: 6
 
-                        color: AppTheme.dark ? AppTheme.accent : AppTheme.panelSecondary
+                        readonly property bool selected:
+                            themeButton.host.themeController !== null &&
+                            themeButton.host.themeController.themeMode === themeButton.modelData.key
+
+                        color: selected
+                               ? AppTheme.accent
+                               : (themeMouse.containsMouse ? AppTheme.panelHover : AppTheme.panelSecondary)
 
                         border.width: 1
-                        border.color: AppTheme.border
+                        border.color: AppTheme.borderSubtle
 
                         Text {
+                            id: themeLabel
+
                             anchors.centerIn: parent
 
-                            text: AppTheme.dark ? "✓" : ""
-                            color: AppTheme.accentOn
+                            text: themeButton.modelData.title
+                            color: parent.selected ? AppTheme.accentOn : AppTheme.textPrimary
                             font.pixelSize: 12
                         }
 
                         MouseArea {
+                            id: themeMouse
+
                             anchors.fill: parent
+                            hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
 
                             onClicked: {
-                                if (root.controller) {
-                                    root.controller.themeController.setDarkTheme(!AppTheme.dark)
+                                if (themeButton.host.themeController) {
+                                    themeButton.host.themeController.setThemeMode(
+                                        themeButton.modelData.key)
                                 }
                             }
                         }
                     }
                 }
+            }
+
+            Text {
+                width: parent.width
+                visible: root.themeMode === "system"
+                text: qsTr("Следует оформлению системы")
+                color: AppTheme.textMuted
+                font.pixelSize: 10
+                wrapMode: Text.Wrap
             }
 
             Rectangle {
