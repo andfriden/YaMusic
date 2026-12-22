@@ -35,6 +35,7 @@
 #include "ThemeController.h"
 #include "UpdateController.h"
 #include "WaveSettingsController.h"
+#include "../WebRemote/WebRemoteController.h"
 #include <QObject>
 #include <QString>
 #include <QVariantList>
@@ -118,6 +119,7 @@ class AppController : public QObject {
   Q_PROPERTY(StatsController *statsController READ statsController CONSTANT)
   Q_PROPERTY(PodcastsController *podcastsController READ podcastsController CONSTANT)
   Q_PROPERTY(PlaylistImportController *importController READ importController CONSTANT)
+  Q_PROPERTY(WebRemoteController *webRemoteController READ webRemoteController CONSTANT)
 
   Q_PROPERTY(QString currentPlaylistTitle READ currentPlaylistTitle NOTIFY currentPlaylistChanged)
   Q_PROPERTY(
@@ -361,6 +363,7 @@ public:
   StatsController *statsController() const;
   PodcastsController *podcastsController() const;
   PlaylistImportController *importController() const;
+  WebRemoteController *webRemoteController() const;
 
   bool isSearching() const;
   bool isPlaying() const;
@@ -605,6 +608,8 @@ private:
   StatsController *m_statsController = nullptr;
   PodcastsController *m_podcastsController = nullptr;
   PlaylistImportController *m_importController = nullptr;
+  SearchService *m_webRemoteSearchService = nullptr;
+  WebRemoteController *m_webRemoteController = nullptr;
 
   YnisonClient *m_ynisonClient = nullptr;
   YnisonReporter *m_ynisonReporter = nullptr;

@@ -123,6 +123,12 @@ Item {
             ? root.controller.networkProxyController
             : null
 
+    readonly property var webRemote:
+        root.controller !== null && root.controller !== undefined &&
+        root.controller.webRemoteController !== undefined
+            ? root.controller.webRemoteController
+            : null
+
     Flickable {
         id: pageFlickable
 
@@ -469,6 +475,24 @@ Item {
                 width: parent.width
 
                 proxy: root.networkProxy
+            }
+
+            Rectangle {
+                width: parent.width
+                height: 1
+                color: AppTheme.borderSubtle
+            }
+
+            SettingsRemoteSection {
+                width: parent.width
+
+                remote: root.webRemote
+            }
+
+            Rectangle {
+                width: parent.width
+                height: 1
+                color: AppTheme.borderSubtle
             }
 
             SettingsQualitySection {
