@@ -977,6 +977,6 @@ void WebRemoteTest::httpLimits() {
   QCOMPARE(headTooLarge.status, 431);
 }
 
-QTEST_GUILESS_MAIN(WebRemoteTest)
+QTEST_MAIN(WebRemoteTest)
 
 #include "tst_web_remote.moc"
