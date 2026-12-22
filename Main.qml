@@ -62,9 +62,20 @@ ApplicationWindow {
     function raiseMainWindow() {
         miniPlayer.hidePlayer()
         playerWindow.hidePlayer()
-        window.show()
+
+        if (window.visibility === Window.Minimized) {
+            window.showNormal()
+        } else {
+            window.show()
+        }
+
         window.raise()
         window.requestActivate()
+
+        Qt.callLater(function() {
+            window.raise()
+            window.requestActivate()
+        })
     }
 
     function toggleWindow() {
