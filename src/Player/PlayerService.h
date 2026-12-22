@@ -9,6 +9,7 @@
 #include <QString>
 #include <QTimer>
 #include <QUrl>
+#include <QVariantAnimation>
 
 // Воспроизведение трека.
 //
@@ -28,7 +29,9 @@ public:
   qint64 position() const;
   qint64 duration() const;
   float volume() const;
+  float quietVolume() const;
   bool isMuted() const;
+  bool isQuiet() const;
 
   // Описание активного устройства вывода: уходит в отчёт о прослушивании.
   QString audioOutputName() const;
@@ -75,6 +78,8 @@ public slots:
   void setVolume(float volume);
   void setMuted(bool muted);
   void toggleMute();
+  void setQuiet(bool quiet);
+  void toggleQuiet();
 
 signals:
   void playingChanged();
@@ -88,6 +93,7 @@ signals:
   void errorOccurred(const QString &message);
   void volumeChanged();
   void mutedChanged();
+  void quietChanged();
 
   // Переход закончился: уходящий голос остановлен.
   void crossfadeFinished();
@@ -99,6 +105,8 @@ signals:
 private:
   void saveVolume();
   void applyVolume();
+  void fadeToVolume(float target);
+  float activeVolume() const;
   void applyAudioOutput();
   bool prepareNextSource(const QString &url, QIODevice *device);
   void discardPrepared();
@@ -144,7 +152,11 @@ private:
   QByteArray m_preferredAudioOutputId;
 
   float m_volume = 1.0f;
+  float m_quietVolume = 0.30f;
+  float m_outputVolume = 1.0f;
   bool m_muted = false;
+  bool m_quiet = false;
+  QVariantAnimation m_volumeFade;
 
   QString m_currentUrl;
   qint64 m_trackDurationMs = -1;

@@ -908,6 +908,21 @@
         <translation>Unmute</translation>
     </message>
     <message>
+        <location filename="../qml/Components/NowPlayingUtilities.qml" line="348"/>
+        <source>Тихо</source>
+        <translation>Quiet</translation>
+    </message>
+    <message>
+        <location filename="../qml/Components/NowPlayingUtilities.qml" line="372"/>
+        <source>Включить обычную громкость</source>
+        <translation>Restore normal volume</translation>
+    </message>
+    <message>
+        <location filename="../qml/Components/NowPlayingUtilities.qml" line="373"/>
+        <source>Тихий режим</source>
+        <translation>Quiet mode</translation>
+    </message>
+    <message>
         <location filename="../qml/Components/NowPlayingUtilities.qml" line="434"/>
         <source>Мини-плеер</source>
         <translation>Mini player</translation>

@@ -948,6 +948,30 @@ void AppController::setVolume(float volume) {
   m_playerService->setVolume(volume);
 }
 
+bool AppController::muted() const {
+  return m_playerService->isMuted();
+}
+
+void AppController::setMuted(bool muted) {
+  m_playerService->setMuted(muted);
+}
+
+void AppController::toggleMute() {
+  m_playerService->toggleMute();
+}
+
+bool AppController::quietMode() const {
+  return m_playerService->isQuiet();
+}
+
+void AppController::setQuietMode(bool quiet) {
+  m_playerService->setQuiet(quiet);
+}
+
+void AppController::toggleQuietMode() {
+  m_playerService->setQuiet(!m_playerService->isQuiet());
+}
+
 void AppController::loadGenres() {
   m_genreController->loadGenres();
 }

@@ -4,8 +4,10 @@
 
 #include <QAudioDevice>
 #include <QCoreApplication>
+#include <QEasingCurve>
 #include <QMediaDevices>
 #include <QSettings>
+#include <QVariantAnimation>
 #include <cmath>
 
 namespace {
@@ -24,6 +26,8 @@ constexpr int kVolumeSaveDelayMs = 300;
 constexpr int kAudioOutputSwitchDelayMs = 200;
 
 constexpr auto kVolumeKey = "playback/volume";
+constexpr auto kQuietVolumeKey = "playback/quietVolume";
+constexpr auto kQuietKey = "playback/quiet";
 
 } // namespace
 
@@ -39,6 +43,26 @@ PlayerService::PlayerService(QObject *parent)
     m_volume = qBound(0.0f, storedVolume, 1.0f);
   }
 
+  bool validQuietVolume = false;
+  const float storedQuietVolume =
+      settings.value(QString::fromLatin1(kQuietVolumeKey), m_quietVolume)
+          .toFloat(&validQuietVolume);
+
+  if (validQuietVolume && std::isfinite(storedQuietVolume)) {
+    m_quietVolume = qBound(0.0f, storedQuietVolume, 1.0f);
+  }
+
+  m_quiet = settings.value(QString::fromLatin1(kQuietKey), false).toBool();
+  m_outputVolume = activeVolume();
+
+  m_volumeFade.setDuration(1000);
+  m_volumeFade.setEasingCurve(QEasingCurve::OutCubic);
+  connect(&m_volumeFade, &QVariantAnimation::valueChanged, this,
+          [this](const QVariant &value) {
+            m_outputVolume = value.toFloat();
+            applyVolume();
+          });
+
   m_volumeSaveTimer.setSingleShot(true);
   m_volumeSaveTimer.setInterval(kVolumeSaveDelayMs);
   connect(&m_volumeSaveTimer, &QTimer::timeout, this, &PlayerService::saveVolume);
@@ -48,7 +72,7 @@ PlayerService::PlayerService(QObject *parent)
     if (m_volumeSaveTimer.isActive()) saveVolume();
   });
 
-  m_audioOutput.setVolume(m_volume);
+  m_audioOutput.setVolume(m_outputVolume);
   m_audioOutput.setMuted(false);
   m_player.setAudioOutput(&m_audioOutput);
 
@@ -173,11 +197,23 @@ qint64 PlayerService::duration() const {
 }
 
 float PlayerService::volume() const {
-  return m_volume;
+  return activeVolume();
+}
+
+float PlayerService::quietVolume() const {
+  return m_quietVolume;
+}
+
+float PlayerService::activeVolume() const {
+  return m_quiet ? m_quietVolume : m_volume;
 }
 
 bool PlayerService::isMuted() const {
   return m_muted;
+}
+
+bool PlayerService::isQuiet() const {
+  return m_quiet;
 }
 
 QString PlayerService::audioOutputName() const {
@@ -504,10 +540,13 @@ void PlayerService::setVolume(float volume) {
   if (!std::isfinite(volume)) return;
 
   const float bounded = qBound(0.0f, volume, 1.0f);
+  float &active = m_quiet ? m_quietVolume : m_volume;
 
-  if (m_volume == bounded) return;
+  if (active == bounded) return;
 
-  m_volume = bounded;
+  active = bounded;
+  m_volumeFade.stop();
+  m_outputVolume = active;
   applyVolume();
   emit volumeChanged();
   m_volumeSaveTimer.start();
@@ -522,6 +561,8 @@ void PlayerService::saveVolume() {
 
   QSettings settings;
   settings.setValue(QString::fromLatin1(kVolumeKey), m_volume);
+  settings.setValue(QString::fromLatin1(kQuietVolumeKey), m_quietVolume);
+  settings.setValue(QString::fromLatin1(kQuietKey), m_quiet);
   settings.sync();
 }
 
@@ -535,6 +576,40 @@ void PlayerService::setMuted(bool muted) {
 
 void PlayerService::toggleMute() {
   setMuted(!m_muted);
+}
+
+void PlayerService::setQuiet(bool quiet) {
+  if (m_quiet == quiet) return;
+
+  m_quiet = quiet;
+
+  QSettings settings;
+  settings.setValue(QString::fromLatin1(kQuietKey), m_quiet);
+  settings.sync();
+
+  fadeToVolume(activeVolume());
+  emit quietChanged();
+  emit volumeChanged();
+}
+
+void PlayerService::toggleQuiet() {
+  setQuiet(!m_quiet);
+}
+
+void PlayerService::fadeToVolume(float target) {
+  const float from = m_outputVolume;
+
+  m_volumeFade.stop();
+
+  if (qFuzzyCompare(from + 1.0f, target + 1.0f)) {
+    m_outputVolume = target;
+    applyVolume();
+    return;
+  }
+
+  m_volumeFade.setStartValue(from);
+  m_volumeFade.setEndValue(target);
+  m_volumeFade.start();
 }
 
 void PlayerService::setPreferredAudioOutput(const QByteArray &id) {
@@ -599,8 +674,8 @@ void PlayerService::applyVolume() {
     firstFactor = m_secondVoiceActive ? 0.0 : 1.0;
   }
 
-  m_audioOutput.setVolume(static_cast<float>(m_volume * firstFactor));
-  m_secondOutput.setVolume(static_cast<float>(m_volume * secondFactor));
+  m_audioOutput.setVolume(static_cast<float>(m_outputVolume * firstFactor));
+  m_secondOutput.setVolume(static_cast<float>(m_outputVolume * secondFactor));
   m_audioOutput.setMuted(m_muted);
   m_secondOutput.setMuted(m_muted);
 }

@@ -328,6 +328,54 @@ RowLayout {
     }
 
     Item {
+        width: 40
+        height: 38
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 10
+
+            color: quietMouseArea.containsMouse
+                ? AppTheme.panelHover
+                : (utilities.controller && utilities.controller.quietMode
+                    ? AppTheme.panelActive
+                    : "transparent")
+        }
+
+        Label {
+            anchors.centerIn: parent
+
+            text: qsTr("Тихо")
+            color: utilities.controller && utilities.controller.quietMode
+                ? utilities.accent
+                : AppTheme.textSecondary
+            font.pixelSize: 11
+            font.bold: utilities.controller && utilities.controller.quietMode
+        }
+
+        MouseArea {
+            id: quietMouseArea
+
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+
+            onClicked: {
+                if (utilities.controller) {
+                    utilities.controller.toggleQuietMode()
+                }
+            }
+        }
+
+        PlayerTip {
+            text: utilities.controller && utilities.controller.quietMode
+                ? qsTr("Включить обычную громкость")
+                : qsTr("Тихий режим")
+            target: quietMouseArea
+        }
+    }
+
+    Item {
         width: 38
         height: 38
 
@@ -341,7 +389,11 @@ RowLayout {
         Label {
             anchors.centerIn: parent
 
-            text: utilities.controller && utilities.controller.volume > 0 ? "◖" : "×"
+            text: utilities.controller &&
+                  !utilities.controller.muted &&
+                  utilities.controller.volume > 0
+                ? "◖"
+                : "×"
             color: AppTheme.textSecondary
             font.pixelSize: 19
         }
@@ -358,18 +410,24 @@ RowLayout {
                     return
                 }
 
-                if (utilities.controller.volume > 0) {
-                    utilities.controller.setVolume(0)
+                if (utilities.controller.muted || utilities.controller.volume <= 0) {
+                    if (utilities.controller.muted) {
+                        utilities.controller.setMuted(false)
+                    }
+                    if (utilities.controller.volume <= 0) {
+                        utilities.controller.setVolume(1)
+                    }
                 } else {
-                    utilities.controller.setVolume(1)
+                    utilities.controller.setMuted(true)
                 }
             }
         }
 
         PlayerTip {
-            text: utilities.controller && utilities.controller.volume > 0
-                ? qsTr("Выключить звук")
-                : qsTr("Включить звук")
+            text: utilities.controller &&
+                  (utilities.controller.muted || utilities.controller.volume <= 0)
+                ? qsTr("Включить звук")
+                : qsTr("Выключить звук")
             target: volumeMouseArea
         }
     }
@@ -377,8 +435,8 @@ RowLayout {
     Slider {
         id: volumeSlider
 
-        Layout.preferredWidth: 105
-        Layout.maximumWidth: 105
+        Layout.preferredWidth: 95
+        Layout.maximumWidth: 95
         // В стиле Fusion высота слайдера иначе нулевая: у переопределённых
         // background и handle нет implicit-размеров, и бегунок не ловит щелчки.
         Layout.preferredHeight: 38
@@ -388,14 +446,25 @@ RowLayout {
 
         value: utilities.controller ? utilities.controller.volume : 0
 
+        Behavior on value {
+            enabled: !volumeSlider.pressed
+            NumberAnimation {
+                duration: 1000
+                easing.type: Easing.OutCubic
+            }
+        }
+
         onMoved: {
             if (utilities.controller) {
+                if (utilities.controller.muted) {
+                    utilities.controller.setMuted(false)
+                }
                 utilities.controller.setVolume(value)
             }
         }
 
         background: Rectangle {
-            implicitWidth: 105
+            implicitWidth: 95
             implicitHeight: 4
 
             x: volumeSlider.leftPadding

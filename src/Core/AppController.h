@@ -209,6 +209,8 @@ class AppController : public QObject {
   Q_PROPERTY(int repeatMode READ repeatMode NOTIFY repeatModeChanged)
   Q_PROPERTY(bool shuffleEnabled READ shuffleEnabled NOTIFY shuffleChanged)
   Q_PROPERTY(float volume READ volume WRITE setVolume NOTIFY volumeChanged)
+  Q_PROPERTY(bool muted READ muted WRITE setMuted NOTIFY mutedChanged)
+  Q_PROPERTY(bool quietMode READ quietMode WRITE setQuietMode NOTIFY quietModeChanged)
 
   // Скачивание текущего трека (с тегами и артворком).
   Q_PROPERTY(
@@ -295,6 +297,10 @@ public:
   Q_INVOKABLE void setShuffle(bool enabled);
   Q_INVOKABLE void seek(qint64 position);
   Q_INVOKABLE void setVolume(float volume);
+  Q_INVOKABLE void setMuted(bool muted);
+  Q_INVOKABLE void toggleMute();
+  Q_INVOKABLE void setQuietMode(bool quiet);
+  Q_INVOKABLE void toggleQuietMode();
 
   Q_INVOKABLE void copyTrack(const QString &title, const QString &artist);
 
@@ -459,6 +465,8 @@ public:
   int repeatMode() const;
   bool shuffleEnabled() const;
   float volume() const;
+  bool muted() const;
+  bool quietMode() const;
 
 signals:
   void statusChanged(const QString &message);
@@ -521,6 +529,8 @@ signals:
   void repeatModeChanged();
   void shuffleChanged();
   void volumeChanged();
+  void mutedChanged();
+  void quietModeChanged();
 
   void playbackSourceChanged();
   void queueChanged();

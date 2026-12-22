@@ -1977,6 +1977,33 @@ add_test(
         COMMAND tst_track_filter
 )
 
+qt_add_executable(
+        tst_quiet_mode
+        tests/tst_quiet_mode.cpp
+        src/Player/PlayerService.cpp
+)
+
+set_target_properties(
+        tst_quiet_mode
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_quiet_mode
+        PRIVATE
+        Qt6::Core
+        Qt6::Gui
+        Qt6::Multimedia
+        Qt6::Test
+)
+
+add_test(
+        NAME quiet_mode
+        COMMAND tst_quiet_mode
+)
+
 # Тесты, которые линкуют SecretStore.cpp, тоже нуждаются в системном хранилище.
 if(APPLE)
     target_link_libraries(

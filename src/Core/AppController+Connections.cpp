@@ -419,6 +419,12 @@ void AppController::connectPlayer() {
   connect(m_playerService, &PlayerService::volumeChanged, this,
           &AppController::volumeChanged);
 
+  connect(m_playerService, &PlayerService::mutedChanged, this,
+          &AppController::mutedChanged);
+
+  connect(m_playerService, &PlayerService::quietChanged, this,
+          &AppController::quietModeChanged);
+
   connect(m_playerService, &PlayerService::playbackPaused, this,
           [this]() {
             emit statusChanged(QCoreApplication::translate("YaMusic", "Пауза"));
