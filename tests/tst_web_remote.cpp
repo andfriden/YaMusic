@@ -8,6 +8,7 @@
 #include "../src/WebRemote/WebRemoteController.h"
 #include "../src/Yandex/Catalog/SearchResult.h"
 
+#include <QGuiApplication>
 #include <QElapsedTimer>
 #include <QHostAddress>
 #include <QJsonArray>
@@ -18,6 +19,8 @@
 #include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QtTest>
+
+#include <cstdio>
 
 using WebRemote::Handles;
 
@@ -977,6 +980,15 @@ void WebRemoteTest::httpLimits() {
   QCOMPARE(headTooLarge.status, 431);
 }
 
-QTEST_MAIN(WebRemoteTest)
+int main(int argc, char **argv) {
+  // Full buffering on redirected stdout hides the output if a Windows test
+  // process crashes; unbuffered output keeps the failing test visible.
+  std::setvbuf(stdout, nullptr, _IONBF, 0);
+  std::setvbuf(stderr, nullptr, _IONBF, 0);
+
+  QGuiApplication app(argc, argv);
+  WebRemoteTest test;
+  return QTest::qExec(&test, argc, argv);
+}
 
 #include "tst_web_remote.moc"
