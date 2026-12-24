@@ -72,9 +72,9 @@ void QueueService::addTrack(const Track &track) {
   m_originalTracks.append(track);
   m_tracks.append(track);
 
-  if (m_shuffleEnabled)
-    rebuildShuffledQueue();
-
+  // Новый трек дописывается в конец и при включённом перемешивании:
+  // пересобирать всю очередь нельзя, иначе сбивается текущий индекс
+  // и порядок уже показанных треков.
   if (m_currentIndex < 0) {
     m_currentIndex = 0;
     emit currentChanged();
