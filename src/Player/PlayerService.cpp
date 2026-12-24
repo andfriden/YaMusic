@@ -361,6 +361,7 @@ void PlayerService::play() {
 void PlayerService::playUrl(const QString &url) {
   if (url.isEmpty()) return;
 
+  applyPendingAudioOutput();
   discardPrepared();
   cancelFade();
   playOnActiveVoice(url, nullptr);
@@ -369,6 +370,7 @@ void PlayerService::playUrl(const QString &url) {
 void PlayerService::playDevice(QIODevice *device) {
   if (!device) return;
 
+  applyPendingAudioOutput();
   discardPrepared();
   cancelFade();
   playOnActiveVoice({}, device);
@@ -377,6 +379,7 @@ void PlayerService::playDevice(QIODevice *device) {
 void PlayerService::playUrlFading(const QString &url) {
   if (url.isEmpty()) return;
 
+  applyPendingAudioOutput();
   discardPrepared();
 
   // Без настроенного кроссфадинга или когда ничего не играет перехода нет:
@@ -415,6 +418,7 @@ void PlayerService::playUrlFading(const QString &url) {
 void PlayerService::playDeviceFading(QIODevice *device) {
   if (!device) return;
 
+  applyPendingAudioOutput();
   discardPrepared();
 
   if (m_crossfadeMs <= 0 || !isPlaying()) {
@@ -619,6 +623,17 @@ void PlayerService::setPreferredAudioOutput(const QByteArray &id) {
 
   // Это действие пользователя, а не пачка событий устройств: применяем
   // сразу, чтобы следующий источник открылся уже на новом устройстве.
+  m_audioOutputTimer.stop();
+  applyAudioOutput();
+}
+
+// Пачка событий устройств могла ещё не отработать к моменту старта трека:
+// применяем выбор сразу, чтобы новый источник открылся на актуальном
+// устройстве, а не унаследовал старое.
+void PlayerService::applyPendingAudioOutput() {
+  if (!m_audioOutputTimer.isActive()) return;
+
+  m_audioOutputTimer.stop();
   applyAudioOutput();
 }
 
