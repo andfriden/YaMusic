@@ -108,6 +108,7 @@ private:
   void fadeToVolume(float target);
   float activeVolume() const;
   void applyAudioOutput();
+  void applyPendingAudioOutput();
   bool prepareNextSource(const QString &url, QIODevice *device);
   void discardPrepared();
   void startFade();
