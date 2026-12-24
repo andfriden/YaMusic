@@ -316,6 +316,11 @@ void AppController::connectPlayback() {
   connect(m_playbackController, &PlaybackController::playbackError, this,
           &AppController::statusChanged);
 
+  // Команда «далее» с системного пульта идёт тем же путём, что и кнопка
+  // в интерфейсе, — через AppController::next().
+  connect(m_playbackController, &PlaybackController::nextRequested, this,
+          &AppController::next);
+
   connect(m_playbackController, &PlaybackController::playlistExhausted, this,
           [this](const QString &sourceType, const QString &) {
             /*
