@@ -216,7 +216,8 @@ Item {
                         spacing: 10
 
                         Label {
-                            width: parent.width - albumLikeButton.width - parent.spacing
+                            width: parent.width - albumLikeButton.width -
+                                albumDownloadButton.width - parent.spacing * 2
 
                             text: root.albumTitle.length > 0 ? root.albumTitle : qsTr("Альбом")
 

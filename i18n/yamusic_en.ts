@@ -5,7 +5,7 @@
     <name>AlbumPage</name>
     <message>
         <location filename="../qml/Pages/AlbumPage.qml" line="125"/>
-        <location filename="../qml/Pages/AlbumPage.qml" line="221"/>
+        <location filename="../qml/Pages/AlbumPage.qml" line="222"/>
         <source>Альбом</source>
         <translation>Album</translation>
     </message>
@@ -15,67 +15,67 @@
         <translation>ALBUM</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/AlbumPage.qml" line="291"/>
+        <location filename="../qml/Pages/AlbumPage.qml" line="292"/>
         <source>↓ Скачать</source>
         <translation>↓ Download</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/AlbumPage.qml" line="317"/>
+        <location filename="../qml/Pages/AlbumPage.qml" line="318"/>
         <source> трек</source>
         <translation> track</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/AlbumPage.qml" line="317"/>
+        <location filename="../qml/Pages/AlbumPage.qml" line="318"/>
         <source> трека</source>
         <translation> tracks</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/AlbumPage.qml" line="318"/>
+        <location filename="../qml/Pages/AlbumPage.qml" line="319"/>
         <source>Нет треков</source>
         <translation>No tracks</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/AlbumPage.qml" line="334"/>
+        <location filename="../qml/Pages/AlbumPage.qml" line="335"/>
         <source>Сингл</source>
         <translation>Single</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/AlbumPage.qml" line="335"/>
+        <location filename="../qml/Pages/AlbumPage.qml" line="336"/>
         <source>Сборник</source>
         <translation>Compilation</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/AlbumPage.qml" line="397"/>
+        <location filename="../qml/Pages/AlbumPage.qml" line="398"/>
         <source>Слушать в Яндекс Книгах</source>
         <translation>Listen in Yandex Books</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/AlbumPage.qml" line="426"/>
+        <location filename="../qml/Pages/AlbumPage.qml" line="427"/>
         <source>Прослушивание доступно только в Яндекс Книгах</source>
         <translation>Playback is available only in Yandex Books</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/AlbumPage.qml" line="535"/>
+        <location filename="../qml/Pages/AlbumPage.qml" line="536"/>
         <source>Треки</source>
         <translation>Tracks</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/AlbumPage.qml" line="660"/>
+        <location filename="../qml/Pages/AlbumPage.qml" line="661"/>
         <source>Треки не найдены</source>
         <translation>No tracks found</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/AlbumPage.qml" line="451"/>
+        <location filename="../qml/Pages/AlbumPage.qml" line="452"/>
         <source>Фильтр: название, артист или альбом</source>
         <translation>Filter: title, artist or album</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/AlbumPage.qml" line="492"/>
+        <location filename="../qml/Pages/AlbumPage.qml" line="493"/>
         <source>Сбросить</source>
         <translation>Reset</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/AlbumPage.qml" line="659"/>
+        <location filename="../qml/Pages/AlbumPage.qml" line="660"/>
         <source>Ничего не найдено</source>
         <translation>Nothing found</translation>
     </message>
