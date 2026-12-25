@@ -12,7 +12,9 @@
 #include "../Queue/QueueService.h"
 #include "PlaybackReporter.h"
 
+class ConnectivityMonitor;
 class CoverCache;
+class DownloadService;
 class MediaControlsController;
 class PlayerService;
 class StreamService;
@@ -106,6 +108,14 @@ public:
   // UID-провайдер для отправки статистики прослушивания.
   void setUidProvider(const std::function<QString()> &provider);
 
+  // Скачанные треки (для игры с диска и офлайна) и состояние сети.
+  void setDownloadService(DownloadService *downloadService);
+  void setConnectivityMonitor(ConnectivityMonitor *connectivity);
+
+  // Куда отдавать готовый отчёт о прослушивании (обычно — outbox).
+  // Пустая функция — отправка напрямую через TrackService.
+  void setPlayReportSink(const std::function<void(const PlayReport &)> &sink);
+
   // Навигация на границе очереди «Моей волны» (в том числе из MPRIS и
   // медиаклавиш): direction 1 — вперёд, -1 — назад. Возвращает true,
   // если владелец истории волны выполнил переход.
@@ -140,6 +150,10 @@ private:
   // Воспроизведение локального файла с диска: без сети, кэша, цензуры
   // и отчётов в API Яндекса.
   void playLocalFile(const Track &track);
+
+  // Путь скачанного через DownloadService трека или пустая строка.
+  QString downloadedPathFor(const Track &track) const;
+  bool isOffline() const;
 
   // Пора ли переходить в следующий трек перекрёстным затуханием, и сам
   // переход: заводим следующий трек до того, как текущий доиграет. Трек из
@@ -213,6 +227,9 @@ private:
   QueueService *m_queueService = nullptr;
   AudioQualityController *m_qualityController = nullptr;
   CensorService *m_censorService = nullptr;
+  DownloadService *m_downloadService = nullptr;
+  ConnectivityMonitor *m_connectivity = nullptr;
+  std::function<void(const PlayReport &)> m_playReportSink;
 
   Track m_currentTrack;
   PlaybackState m_state = Idle;

@@ -47,20 +47,27 @@ signals:
   void downloadUrlReceived(const QString &trackId, const QString &url,
                            const QString &codec);
 
+  // Не удалось получить ссылку для скачивания конкретного трека
+  // (в отличие от общего errorOccurred, который может относиться к стриму).
+  void downloadUrlFailed(const QString &trackId, const QString &message);
+
   void errorOccurred(const QString &message);
 
 private:
   TrackStreamInfo selectBestStream(const QList<TrackStreamInfo> &streams) const;
 
-  void resolveStream(const QString &trackId, const TrackStreamInfo &stream,
-                     const std::function<void(const QString &url)> &onResolved = {});
+  void resolveStream(
+      const QString &trackId, const TrackStreamInfo &stream,
+      const std::function<void(const QString &url)> &onResolved = {},
+      const std::function<void(const QString &message)> &onError = {});
 
   // Общая логика запроса /download-info: выбирает лучший стрим по кодеку
   // и битрейту и резолвит подписанный URL.
   void requestDownloadInfo(
       const QString &trackId, const QString &preferredCodec,
       const std::function<void(const QString &url, const QString &codec, int bitrateKbps)>
-          &onResolved);
+          &onResolved,
+      const std::function<void(const QString &message)> &onError = {});
 
   // Lossless через /get-file-info (FLAC), с откатом на download-info.
   void requestLossless(const QString &trackId);

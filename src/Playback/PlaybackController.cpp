@@ -4,7 +4,9 @@
 #include <QSettings>
 
 #include "../Core/AudioQualityController.h"
+#include "../Download/DownloadService.h"
 #include "../MediaControls/MediaControlsFactory.h"
+#include "../Offline/ConnectivityMonitor.h"
 #include "../Player/CrossfadePolicy.h"
 #include "../Player/GaplessPolicy.h"
 #include "../Player/PlayerService.h"
@@ -351,6 +353,33 @@ void PlaybackController::playTrack(const Track &track, qint64 startPositionMs) {
 
   const QString quality = currentQuality();
 
+  // Офлайн: не ждём сетевых запросов на старте трека. Играем скачанное
+  // через очередь загрузок или готовый кэш, иначе сразу понятная ошибка.
+  if (isOffline()) {
+    const QString offlineDownloaded = downloadedPathFor(track);
+
+    if (!offlineDownloaded.isEmpty()) {
+      playCachedFile(track, offlineDownloaded);
+      updatePreloadWindow();
+      return;
+    }
+
+    const QString offlineCached =
+        m_preloader != nullptr ? m_preloader->cachedPath(track) : QString();
+
+    if (!offlineCached.isEmpty()) {
+      playCachedFile(track, offlineCached);
+      updatePreloadWindow();
+      return;
+    }
+
+    setState(Error);
+    emit playbackError(QCoreApplication::translate(
+        "YaMusic", "Нет подключения к сети — трек не скачан"));
+    updatePreloadWindow();
+    return;
+  }
+
   // Подмена цензурной версии: если включён censorBypass и для трека есть
   // нецензурная замена (и пользователь не выбрал «оригинал») — играем её
   // напрямую, не запрашивая стрим Яндекса.
@@ -365,6 +394,17 @@ void PlaybackController::playTrack(const Track &track, qint64 startPositionMs) {
       updatePreloadWindow();
       return;
     }
+  }
+
+  // Скачанный через очередь загрузок трек играет с диска: старт без
+  // ожидания сети. Проверяем после подмены версии, иначе играла бы
+  // цензурная копия.
+  const QString downloadedPath = downloadedPathFor(track);
+
+  if (!downloadedPath.isEmpty()) {
+    playCachedFile(track, downloadedPath);
+    updatePreloadWindow();
+    return;
   }
 
   // Трек, который успел скачаться заранее, играет с диска: старт без
@@ -742,6 +782,12 @@ void PlaybackController::playLocalFile(const Track &track) {
 void PlaybackController::updatePreloadWindow() {
   if (m_preloader == nullptr) return;
 
+  // В офлайне не пытаемся качать следующие треки: сеть недоступна.
+  if (isOffline()) {
+    m_preloader->setUpcoming({});
+    return;
+  }
+
   const QList<Track> queueTracks = m_queueService->tracks();
   const int currentIndex = m_queueService->currentIndex();
   QList<Track> upcoming;
@@ -752,6 +798,10 @@ void PlaybackController::updatePreloadWindow() {
     if (track.id.isEmpty()) continue;
     // Локальные треки уже на диске — предзагрузка им не нужна.
     if (track.isLocal()) continue;
+    // Скачанные через очередь загрузок уже на диске.
+    if (m_downloadService != nullptr && m_downloadService->isTrackDownloaded(track.id)) {
+      continue;
+    }
     // Треки без прав сервер не отдаст — качать их нечего.
     if (!track.available) continue;
     // Заменённая версия играет с чужого адреса, из кэша не заиграет.
@@ -802,12 +852,16 @@ void PlaybackController::checkCrossfade() {
 
   if (nextTrack.id.isEmpty()) return;
 
-  // Трек, скачанный заранее, играет с диска: ждать нечего, переход
-  // начинается ровно в свой срок. Локальный файл уже лежит на диске.
-  QString nextPath = m_preloader != nullptr ? m_preloader->cachedPath(nextTrack) : QString();
+  // Скачанный или локальный файл уже на диске; иначе берём готовый кэш.
+  QString nextPath;
 
   if (nextTrack.isLocal()) {
     nextPath = QFileInfo::exists(nextTrack.localPath) ? nextTrack.localPath : QString();
+  } else {
+    nextPath = downloadedPathFor(nextTrack);
+    if (nextPath.isEmpty() && m_preloader != nullptr) {
+      nextPath = m_preloader->cachedPath(nextTrack);
+    }
   }
 
   if (!nextPath.isEmpty()) {
@@ -819,6 +873,9 @@ void PlaybackController::checkCrossfade() {
 
   // Локальный файл без файла на диске потоком из сети не заменить.
   if (nextTrack.isLocal()) return;
+
+  // В офлайне поток не поднять — следующий трек заиграет обычным путём.
+  if (isOffline()) return;
 
   // Трек без прав сервер не отдаст — качать его нечего.
   if (!nextTrack.available) return;
@@ -864,13 +921,18 @@ void PlaybackController::checkGaplessNext() {
 
   if (m_preparedTrackId == nextTrack.id && m_playerService->hasPreparedNext()) return;
 
-  // Готовить имеет смысл только трек, который уже лежит в кэше: стрим
-  // поднимается своим путём и заранее неизвестен. Локальный файл
-  // готовится по своему пути на диске.
-  QString nextPath = m_preloader != nullptr ? m_preloader->cachedPath(nextTrack) : QString();
+  // Готовить имеет смысл только трек, который уже лежит на диске: стрим
+  // поднимается своим путём и заранее неизвестен. Скачанный и локальный
+  // файл готовятся по своему пути на диске.
+  QString nextPath;
 
   if (nextTrack.isLocal()) {
     nextPath = QFileInfo::exists(nextTrack.localPath) ? nextTrack.localPath : QString();
+  } else {
+    nextPath = downloadedPathFor(nextTrack);
+    if (nextPath.isEmpty() && m_preloader != nullptr) {
+      nextPath = m_preloader->cachedPath(nextTrack);
+    }
   }
 
   if (nextPath.isEmpty()) {
@@ -1113,6 +1175,28 @@ void PlaybackController::setUidProvider(
   m_reporter.setUidProvider(provider);
 }
 
+void PlaybackController::setDownloadService(DownloadService *downloadService) {
+  m_downloadService = downloadService;
+}
+
+void PlaybackController::setConnectivityMonitor(ConnectivityMonitor *connectivity) {
+  m_connectivity = connectivity;
+}
+
+void PlaybackController::setPlayReportSink(
+    const std::function<void(const PlayReport &)> &sink) {
+  m_playReportSink = sink;
+}
+
+QString PlaybackController::downloadedPathFor(const Track &track) const {
+  if (m_downloadService == nullptr) return {};
+  return m_downloadService->downloadedPath(track.id);
+}
+
+bool PlaybackController::isOffline() const {
+  return m_connectivity != nullptr && !m_connectivity->isOnline();
+}
+
 void PlaybackController::setMyWaveNavigator(
     const std::function<bool(int)> &navigator) {
   m_myWaveNavigator = navigator;
@@ -1121,7 +1205,7 @@ void PlaybackController::setMyWaveNavigator(
 void PlaybackController::maybeReportPlayback(const QString &reason) {
   // Локальные треки в API Яндекса не отправляются.
   if (m_currentTrack.isLocal()) return;
-  if (m_trackService == nullptr) return;
+  if (m_trackService == nullptr && !m_playReportSink) return;
 
   const std::optional<PlayReport> report = m_reporter.build(
       m_currentTrack, reason, m_queueService->sourceType(), m_queueService->sourceId(),
@@ -1129,6 +1213,11 @@ void PlaybackController::maybeReportPlayback(const QString &reason) {
       m_playerService->audioOutputName());
 
   if (!report.has_value()) return;
+
+  if (m_playReportSink) {
+    m_playReportSink(*report);
+    return;
+  }
 
   m_trackService->reportPlayback(*report);
 }

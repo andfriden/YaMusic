@@ -318,8 +318,13 @@ set(
         src/Import/TrackSimilarity.cpp
 
         # Download
+        src/Download/DownloadPaths.cpp
         src/Download/DownloadService.cpp
         src/Download/TagWriter.cpp
+
+        # Offline (сеть и очередь отложенных операций)
+        src/Offline/ConnectivityMonitor.cpp
+        src/Offline/OutboxService.cpp
 
         # Local (локальная музыка)
         src/Local/LocalScanner.cpp
@@ -671,6 +676,8 @@ set(
         "${YAMUSIC_QML_ROOT}/Pages/SettingsWaveSection.qml"
         "${YAMUSIC_QML_ROOT}/Pages/SettingsQualitySection.qml"
         "${YAMUSIC_QML_ROOT}/Pages/SettingsAudioOutputSection.qml"
+        "${YAMUSIC_QML_ROOT}/Pages/SettingsDownloadsSection.qml"
+        "${YAMUSIC_QML_ROOT}/Pages/DownloadsPage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/SearchPage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/MyWavePage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/LibraryPage.qml"
@@ -2320,6 +2327,34 @@ target_link_libraries(
 add_test(
         NAME local_music
         COMMAND tst_local_music
+)
+
+qt_add_executable(
+        tst_offline
+        tests/tst_offline.cpp
+        src/Download/DownloadPaths.cpp
+        src/Offline/ConnectivityMonitor.cpp
+        src/Offline/OutboxService.cpp
+)
+
+set_target_properties(
+        tst_offline
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_offline
+        PRIVATE
+        Qt6::Core
+        Qt6::Network
+        Qt6::Test
+)
+
+add_test(
+        NAME offline
+        COMMAND tst_offline
 )
 
 # Тесты, которые линкуют SecretStore.cpp, тоже нуждаются в системном хранилище.

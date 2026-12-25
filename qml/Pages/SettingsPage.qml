@@ -540,6 +540,21 @@ Item {
                 playbackSettings: root.playbackSettings
             }
 
+            Rectangle {
+                width: parent.width
+                height: 1
+                color: AppTheme.borderSubtle
+            }
+
+            SettingsDownloadsSection {
+                width: parent.width
+
+                downloadService: root.controller !== null && root.controller !== undefined &&
+                                 root.controller.downloadService !== undefined
+                                     ? root.controller.downloadService
+                                     : null
+            }
+
             Row {
                 width: parent.width
                 height: 26

@@ -54,7 +54,8 @@
 * Блок «Колесо» на главной: подборки по вашим трекам и альбомам
 * Главная по скелету лендинга: вкладки «Для вас» и «Тренды», порядок блоков как в официальном клиенте, «Смотреть всё» на страницу карточек
 * Дорожки без прав на прослушивание помечаются в списке и уводят во внешний сервис вместо ошибки
-* Скачивание трека в «Загрузки» с метаданными и вложенной обложкой
+* Очередь загрузок: треки, альбомы и плейлисты скачиваются по одному с прогрессом, отменой, повтором и понятными ошибками; теги и вложенная обложка пишутся в файл; раскладка по папкам (все в одну, исполнитель/альбом, по альбомам, по плейлистам) настраивается; страница «Загрузки» в сайдбаре
+* Офлайн-режим: определение отсутствия сети и индикатор в верхней панели, воспроизведение скачанных треков и кэша без сети; локальная очередь операций (outbox) для лайков, дизлайков, отчётов о прослушивании и правок плейлистов — переживает перезапуск, отправляет по порядку после возврата сети и не повторяет конфликты автоматически
 * Локальная музыка: выбор папок, фоновое сканирование через TagLib с кэшем индекса и отменой, страница с поиском, сортировкой и фильтром; локальные треки играют через общую очередь и плеер и не отправляются в API Яндекса
 * Контекстное меню трека по правой кнопке мыши (в списках и плеере): «Моя волна по треку», лайк и дизлайк, добавление в плейлист, скачивание, переход к исполнителю и альбому, копирование «Исполнитель — Название»
 * Отчёты о падениях: перехват сигналов и `terminate`, файл отчёта на диске и отправка в трекер из окна
@@ -156,7 +157,7 @@ C++ отвечает за бизнес-логику, API, авторизацию
 
 Контроллеры: `AppController`, `AccentController`, `AlbumController`, `AppSettingsController`, `ArtistController`, `AudioQualityController`, `AuthController`, `ContentFilterController`, `GenreController`, `HomeFeedController`, `LibraryController`, `LocalMusicController`, `LyricsController`, `MediaControlsController`, `NetworkProxyController`, `PersonalController`, `PlaybackController`, `PlaybackSettingsController`, `PlaylistImportController`, `PodcastsController`, `PreloadController`, `SearchController`, `StationsController`, `StatsController`, `SystemIntegrationController`, `HotkeysController`, `ThemeController`, `TrayController`, `UpdateController`, `WaveSettingsController`.
 
-Воспроизведение построено на Qt Multimedia: `PlaybackController` связывает состояние с приложением, `PlayerService` управляет `QMediaPlayer`, `QueueService` — очередью. Вне контроллеров: `PlayerAccentService` (акцент из обложки), `CrashReporter` (отчёты о падениях), `SecretStore` (Keychain на macOS и общее хранилище на остальных платформах), `RetryingReply` и `NetworkTimeouts` (таймауты и повторы запросов).
+Воспроизведение построено на Qt Multimedia: `PlaybackController` связывает состояние с приложением, `PlayerService` управляет `QMediaPlayer`, `QueueService` — очередью. Вне контроллеров: `PlayerAccentService` (акцент из обложки), `CrashReporter` (отчёты о падениях), `SecretStore` (Keychain на macOS и общее хранилище на остальных платформах), `RetryingReply` и `NetworkTimeouts` (таймауты и повторы запросов), `ConnectivityMonitor` (состояние сети) и `OutboxService` (очередь отложенных операций).
 
 ---
 
@@ -164,7 +165,7 @@ C++ отвечает за бизнес-логику, API, авторизацию
 
 ```text
 YaMusic/
-├── src/        # Core, Crash, Download, Import, Integration, Local, MediaControls, Models, Network, Notifications, Playback, Player, Queue, Security, Tray, Update, Yandex, Ynison
+├── src/        # Core, Crash, Download, Import, Integration, Local, MediaControls, Models, Network, Notifications, Offline, Playback, Player, Queue, Security, Tray, Update, Yandex, Ynison
 ├── qml/        # Components, Context, Home, Layout, MyWave, Pages, Theme
 ├── data/       # genre_playlists.csv
 ├── i18n/       # yamusic_en.ts — каталог английских переводов

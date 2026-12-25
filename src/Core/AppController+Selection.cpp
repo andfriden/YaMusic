@@ -176,36 +176,146 @@ void AppController::selectGenreStationTrack(int index) {
 }
 
 void AppController::createPlaylist(const QString &title) {
-  m_libraryController->createPlaylist(title);
+  if (m_accountUid.isEmpty()) {
+    emit statusChanged(QCoreApplication::translate("YaMusic", "Не удалось создать плейлист"));
+    return;
+  }
+
+  const QString playlistTitle = title.trimmed();
+  if (playlistTitle.isEmpty()) {
+    emit statusChanged(
+        QCoreApplication::translate("YaMusic", "Название плейлиста не указано"));
+    return;
+  }
+
+  QJsonObject payload;
+  payload.insert(QStringLiteral("uid"), m_accountUid);
+  payload.insert(QStringLiteral("title"), playlistTitle);
+  enqueueOutboxOperation(QStringLiteral("playlist_create"), payload);
 }
 
 void AppController::deleteCurrentPlaylist() {
-  m_libraryController->deleteCurrentPlaylist();
+  if (m_accountUid.isEmpty()) {
+    emit statusChanged(QCoreApplication::translate("YaMusic", "Не удалось удалить плейлист"));
+    return;
+  }
+
+  const int kind = m_libraryController->currentPlaylistKind();
+  if (kind <= 0) {
+    emit statusChanged(QCoreApplication::translate("YaMusic", "Плейлист не загружен"));
+    return;
+  }
+
+  QJsonObject payload;
+  payload.insert(QStringLiteral("uid"), m_accountUid);
+  payload.insert(QStringLiteral("kind"), kind);
+  enqueueOutboxOperation(QStringLiteral("playlist_delete"), payload);
 }
 
 void AppController::renameCurrentPlaylist(const QString &newTitle) {
-  m_libraryController->renameCurrentPlaylist(newTitle);
+  if (m_accountUid.isEmpty()) {
+    emit statusChanged(QCoreApplication::translate("YaMusic", "Не удалось переименовать плейлист"));
+    return;
+  }
+
+  const int kind = m_libraryController->currentPlaylistKind();
+  if (kind <= 0) {
+    emit statusChanged(QCoreApplication::translate("YaMusic", "Плейлист не загружен"));
+    return;
+  }
+
+  const QString title = newTitle.trimmed();
+  if (title.isEmpty()) {
+    emit statusChanged(QCoreApplication::translate("YaMusic", "Новое название не указано"));
+    return;
+  }
+
+  QJsonObject payload;
+  payload.insert(QStringLiteral("uid"), m_accountUid);
+  payload.insert(QStringLiteral("kind"), kind);
+  payload.insert(QStringLiteral("title"), title);
+  enqueueOutboxOperation(QStringLiteral("playlist_rename"), payload);
 }
 
 void AppController::deletePlaylist(const QString &uid, int kind) {
-  m_libraryController->deletePlaylist(uid, kind);
+  const QString userId = uid.trimmed();
+  if (userId.isEmpty() || kind <= 0) {
+    emit statusChanged(QCoreApplication::translate("YaMusic", "Некорректный плейлист"));
+    return;
+  }
+
+  QJsonObject payload;
+  payload.insert(QStringLiteral("uid"), userId);
+  payload.insert(QStringLiteral("kind"), kind);
+  enqueueOutboxOperation(QStringLiteral("playlist_delete"), payload);
 }
 
 void AppController::renamePlaylist(const QString &uid, int kind, const QString &newTitle) {
-  m_libraryController->renamePlaylist(uid, kind, newTitle);
+  const QString userId = uid.trimmed();
+  if (userId.isEmpty() || kind <= 0) {
+    emit statusChanged(QCoreApplication::translate("YaMusic", "Некорректный плейлист"));
+    return;
+  }
+
+  const QString title = newTitle.trimmed();
+  if (title.isEmpty()) {
+    emit statusChanged(QCoreApplication::translate("YaMusic", "Новое название не указано"));
+    return;
+  }
+
+  QJsonObject payload;
+  payload.insert(QStringLiteral("uid"), userId);
+  payload.insert(QStringLiteral("kind"), kind);
+  payload.insert(QStringLiteral("title"), title);
+  enqueueOutboxOperation(QStringLiteral("playlist_rename"), payload);
 }
 
 void AppController::removeTrackFromPlaylist(int index) {
-  m_libraryController->removeTrackFromPlaylist(index);
+  if (m_accountUid.isEmpty()) {
+    emit statusChanged(QCoreApplication::translate("YaMusic", "Не удалось удалить трек"));
+    return;
+  }
+
+  const int kind = m_libraryController->currentPlaylistKind();
+  if (kind <= 0) return;
+
+  PlaylistModel *model = m_libraryController->playlistModel();
+  if (model == nullptr) return;
+
+  const int sourceIndex = model->sourceIndex(index);
+  if (sourceIndex < 0) return;
+
+  QJsonObject payload;
+  payload.insert(QStringLiteral("uid"), m_accountUid);
+  payload.insert(QStringLiteral("kind"), kind);
+  payload.insert(QStringLiteral("trackIndex"), sourceIndex);
+  payload.insert(QStringLiteral("revision"), model->revision());
+  enqueueOutboxOperation(QStringLiteral("playlist_remove_track"), payload);
 }
 
 void AppController::addTrackToPlaylist(int kind, const QString &trackId, const QString &albumId,
                                        int revision) {
-  if (isLocalTrackId(trackId.trimmed())) {
+  const QString id = trackId.trimmed();
+
+  if (isLocalTrackId(id)) {
     emit statusChanged(QCoreApplication::translate(
         "YaMusic", "Локальные треки не добавляются в плейлисты Яндекс Музыки"));
     return;
   }
 
-  m_libraryController->addTrackToPlaylist(kind, trackId, albumId, revision);
+  if (m_accountUid.isEmpty()) {
+    emit statusChanged(QCoreApplication::translate("YaMusic", "Не удалось добавить трек"));
+    return;
+  }
+
+  const QString album = albumId.trimmed();
+  if (kind <= 0 || id.isEmpty() || album.isEmpty()) return;
+
+  QJsonObject payload;
+  payload.insert(QStringLiteral("uid"), m_accountUid);
+  payload.insert(QStringLiteral("kind"), kind);
+  payload.insert(QStringLiteral("trackId"), id);
+  payload.insert(QStringLiteral("albumId"), album);
+  payload.insert(QStringLiteral("revision"), revision > 0 ? revision : 1);
+  enqueueOutboxOperation(QStringLiteral("playlist_add_track"), payload);
 }

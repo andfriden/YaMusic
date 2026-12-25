@@ -261,6 +261,54 @@ Item {
                                 }
                             }
                         }
+
+                        // Скачать весь альбом в очередь загрузок.
+                        Rectangle {
+                            id: albumDownloadButton
+
+                            width: albumDownloadLabel.implicitWidth + 24
+                            height: 32
+
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            radius: 8
+                            color: albumDownloadMouse.containsMouse
+                                ? AppTheme.panelHover
+                                : AppTheme.panel
+
+                            border.width: 1
+                            border.color: AppTheme.borderSubtle
+
+                            visible: root.albumController !== null &&
+                                root.albumController.albumId !== "" &&
+                                root.trackCount > 0
+
+                            Label {
+                                id: albumDownloadLabel
+
+                                anchors.centerIn: parent
+
+                                text: qsTr("↓ Скачать")
+                                color: albumDownloadMouse.containsMouse
+                                    ? AppTheme.textPrimary
+                                    : AppTheme.textSecondary
+                                font.pixelSize: 12
+                            }
+
+                            MouseArea {
+                                id: albumDownloadMouse
+
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+
+                                onClicked: {
+                                    if (root.controller) {
+                                        root.controller.downloadCurrentAlbum()
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     Label {

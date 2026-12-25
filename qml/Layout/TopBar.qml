@@ -79,6 +79,22 @@ Item {
     readonly property int crossfadeSeconds:
         root.playbackSettings !== null ? root.playbackSettings.crossfadeSeconds : 0
 
+    // Состояние сети: в офлайне сверху видно, что доступно только скачанное.
+    readonly property var connectivity:
+        root.controller !== null && root.controller !== undefined &&
+        root.controller.connectivity !== undefined
+            ? root.controller.connectivity
+            : null
+
+    readonly property bool offline:
+        root.connectivity !== null && root.connectivity.online === false
+
+    readonly property int pendingOutboxCount:
+        root.controller !== null && root.controller !== undefined &&
+        root.controller.outbox !== undefined
+            ? Number(root.controller.outbox.pendingCount)
+            : 0
+
     implicitHeight: root.barHeight
 
     Rectangle {
@@ -125,6 +141,34 @@ Item {
                 cursorShape: Qt.PointingHandCursor
 
                 onClicked: root.backRequested()
+            }
+        }
+
+        Item { Layout.fillWidth: true }
+
+        Rectangle {
+            visible: root.offline
+
+            Layout.preferredHeight: 26
+            Layout.preferredWidth: offlineLabel.implicitWidth + 20
+
+            radius: 13
+            color: AppTheme.panel
+
+            border.width: 1
+            border.color: AppTheme.warning
+
+            Label {
+                id: offlineLabel
+
+                anchors.centerIn: parent
+
+                text: root.pendingOutboxCount > 0
+                    ? qsTr("Нет сети · действий в очереди: %1").arg(root.pendingOutboxCount)
+                    : qsTr("Нет сети — доступны только скачанные треки")
+
+                color: AppTheme.warning
+                font.pixelSize: 11
             }
         }
     }

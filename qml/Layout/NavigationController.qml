@@ -273,6 +273,8 @@ Item {
                 return "../Pages/SportPage.qml"
             case "stats":
                 return "../Pages/StatisticsPage.qml"
+            case "downloads":
+                return "../Pages/DownloadsPage.qml"
             case "settings":
                 return "../Pages/SettingsPage.qml"
             default:
@@ -311,6 +313,7 @@ Item {
             case "sport":
             case "liked":
             case "stats":
+            case "downloads":
             case "settings":
             default:
                 return "home"

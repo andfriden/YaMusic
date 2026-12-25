@@ -89,8 +89,9 @@ Item {
                     spacing: 10
 
                     Label {
-                        width: parent.width - renameButton.width - deleteButton.width -
-                            parent.spacing * 2
+                        width: parent.width - playlistDownloadButton.width -
+                            renameButton.width - deleteButton.width -
+                            parent.spacing * 3
 
                         text: root.controller !== null && root.controller !== undefined &&
                             root.controller.currentPlaylistTitle.length > 0
@@ -103,6 +104,52 @@ Item {
 
                         elide: Text.ElideRight
                         anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    // Скачать весь плейлист в очередь загрузок.
+                    Rectangle {
+                        id: playlistDownloadButton
+
+                        width: playlistDownloadLabel.implicitWidth + 24
+                        height: 32
+
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        radius: 8
+                        color: playlistDownloadMouse.containsMouse
+                            ? AppTheme.panelHover
+                            : AppTheme.panel
+
+                        border.width: 1
+                        border.color: AppTheme.borderSubtle
+
+                        visible: root.controller && root.controller.currentPlaylistKind > 0
+
+                        Label {
+                            id: playlistDownloadLabel
+
+                            anchors.centerIn: parent
+
+                            text: qsTr("↓ Скачать")
+                            color: playlistDownloadMouse.containsMouse
+                                ? AppTheme.textPrimary
+                                : AppTheme.textSecondary
+                            font.pixelSize: 12
+                        }
+
+                        MouseArea {
+                            id: playlistDownloadMouse
+
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: {
+                                if (root.controller) {
+                                    root.controller.downloadCurrentPlaylist()
+                                }
+                            }
+                        }
                     }
 
                     // Переименовать

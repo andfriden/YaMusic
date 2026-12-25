@@ -36,6 +36,8 @@ public:
 
   Track trackAt(int index) const;
   QList<Track> tracks() const;
+  // Все треки до фильтрации (для скачивания альбома/плейлиста).
+  QList<Track> sourceTracks() const;
   int count() const;
 
   // Индекс трека в исходном списке (до фильтрации); -1, если трек скрыт.

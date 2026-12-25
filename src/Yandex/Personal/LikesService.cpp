@@ -417,26 +417,33 @@ bool LikesService::isDisliked(const QString &trackId) const {
 }
 
 void LikesService::changeLike(const QString &uid, const QString &trackId, bool liked) {
+  const QString operation = QStringLiteral("like_track");
+  const QString id = trackId.trimmed();
+
+  auto failEarly = [this, &operation, &id](const QString &message) {
+    emit errorOccurred(message);
+    emit mutationFinished(operation, id, false, message, 0);
+  };
+
   if (!ensureAuthenticated()) {
-    emit errorOccurred(QCoreApplication::translate("YaMusic", "Токен Яндекс Музыки не установлен"));
+    failEarly(QCoreApplication::translate("YaMusic", "Токен Яндекс Музыки не установлен"));
     return;
   }
 
   const QString userId = uid.trimmed();
-  const QString id = trackId.trimmed();
 
   if (userId.isEmpty()) {
-    emit errorOccurred(QCoreApplication::translate("YaMusic", "UID пользователя не указан"));
+    failEarly(QCoreApplication::translate("YaMusic", "UID пользователя не указан"));
     return;
   }
 
   if (id.isEmpty()) {
-    emit errorOccurred(QCoreApplication::translate("YaMusic", "ID трека не указан"));
+    failEarly(QCoreApplication::translate("YaMusic", "ID трека не указан"));
     return;
   }
 
   if (!m_yandexClient->hasToken()) {
-    emit errorOccurred(QCoreApplication::translate("YaMusic", "Токен Яндекс Музыки не установлен"));
+    failEarly(QCoreApplication::translate("YaMusic", "Токен Яндекс Музыки не установлен"));
     return;
   }
 
@@ -445,15 +452,21 @@ void LikesService::changeLike(const QString &uid, const QString &trackId, bool l
   QUrlQuery body;
   body.addQueryItem(QStringLiteral("track-ids"), id);
   QNetworkReply *reply = m_yandexClient->postForm(path, body);
-  if (reply == nullptr) return;
+  if (reply == nullptr) {
+    failEarly(QCoreApplication::translate("YaMusic", "Не удалось отправить запрос"));
+    return;
+  }
 
-  connect(reply, &QNetworkReply::finished, this, [this, reply, id, liked]() {
+  connect(reply, &QNetworkReply::finished, this, [this, reply, id, liked, operation]() {
     const QByteArray data = reply->readAll();
+    const int status =
+        reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
 
     if (reply->error() != QNetworkReply::NoError) {
       const QString error = Network::describeReplyError(reply);
       reply->deleteLater();
       emit errorOccurred(error);
+      emit mutationFinished(operation, id, false, error, status);
       return;
     }
 
@@ -467,32 +480,40 @@ void LikesService::changeLike(const QString &uid, const QString &trackId, bool l
     const bool hadDislike = m_dislikedTrackIds.remove(id);
     reply->deleteLater();
     emit likeChanged(id, liked);
+    emit mutationFinished(operation, id, true, QString(), status);
 
     if (hadDislike) emit dislikeChanged(id, false);
   });
 }
 
 void LikesService::changeDislike(const QString &uid, const QString &trackId, bool disliked) {
+  const QString operation = QStringLiteral("dislike_track");
+  const QString id = trackId.trimmed();
+
+  auto failEarly = [this, &operation, &id](const QString &message) {
+    emit errorOccurred(message);
+    emit mutationFinished(operation, id, false, message, 0);
+  };
+
   if (!ensureAuthenticated()) {
-    emit errorOccurred(QCoreApplication::translate("YaMusic", "Токен Яндекс Музыки не установлен"));
+    failEarly(QCoreApplication::translate("YaMusic", "Токен Яндекс Музыки не установлен"));
     return;
   }
 
   const QString userId = uid.trimmed();
-  const QString id = trackId.trimmed();
 
   if (userId.isEmpty()) {
-    emit errorOccurred(QCoreApplication::translate("YaMusic", "UID пользователя не указан"));
+    failEarly(QCoreApplication::translate("YaMusic", "UID пользователя не указан"));
     return;
   }
 
   if (id.isEmpty()) {
-    emit errorOccurred(QCoreApplication::translate("YaMusic", "ID трека не указан"));
+    failEarly(QCoreApplication::translate("YaMusic", "ID трека не указан"));
     return;
   }
 
   if (!m_yandexClient->hasToken()) {
-    emit errorOccurred(QCoreApplication::translate("YaMusic", "Токен Яндекс Музыки не установлен"));
+    failEarly(QCoreApplication::translate("YaMusic", "Токен Яндекс Музыки не установлен"));
     return;
   }
 
@@ -502,119 +523,276 @@ void LikesService::changeDislike(const QString &uid, const QString &trackId, boo
   QUrlQuery body;
   body.addQueryItem(QStringLiteral("track-ids"), id);
   QNetworkReply *reply = m_yandexClient->postForm(path, body);
-  if (reply == nullptr) return;
+  if (reply == nullptr) {
+    failEarly(QCoreApplication::translate("YaMusic", "Не удалось отправить запрос"));
+    return;
+  }
 
-  connect(reply, &QNetworkReply::finished, this, [this, reply, id, disliked]() {
-    if (reply->error() != QNetworkReply::NoError) {
-      const QString error = Network::describeReplyError(reply);
-      reply->deleteLater();
-      emit errorOccurred(error);
-      return;
-    }
+  connect(reply, &QNetworkReply::finished, this,
+          [this, reply, id, disliked, operation]() {
+            const int status =
+                reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
 
-    if (disliked)
-      m_dislikedTrackIds.insert(id);
-    else
-      m_dislikedTrackIds.remove(id);
+            if (reply->error() != QNetworkReply::NoError) {
+              const QString error = Network::describeReplyError(reply);
+              reply->deleteLater();
+              emit errorOccurred(error);
+              emit mutationFinished(operation, id, false, error, status);
+              return;
+            }
 
-    const bool hadLike = m_likedTrackIds.remove(id);
-    reply->deleteLater();
-    emit dislikeChanged(id, disliked);
+            if (disliked)
+              m_dislikedTrackIds.insert(id);
+            else
+              m_dislikedTrackIds.remove(id);
 
-    if (hadLike) emit likeChanged(id, false);
-  });
+            const bool hadLike = m_likedTrackIds.remove(id);
+            reply->deleteLater();
+            emit dislikeChanged(id, disliked);
+            emit mutationFinished(operation, id, true, QString(), status);
+
+            if (hadLike) emit likeChanged(id, false);
+          });
 }
 
 void LikesService::addAlbumLike(const QString &uid, const QString &albumId) {
   const QString userId = uid.trimmed();
   const QString id = albumId.trimmed();
-  if (userId.isEmpty() || id.isEmpty()) return;
-  if (!m_yandexClient->hasToken()) return;
+  const QString operation = QStringLiteral("like_album");
+
+  auto failEarly = [this, &operation, &id](const QString &message) {
+    emit errorOccurred(message);
+    emit mutationFinished(operation, id, false, message, 0);
+  };
+
+  if (userId.isEmpty() || id.isEmpty()) {
+    failEarly(QCoreApplication::translate("YaMusic", "Некорректный альбом"));
+    return;
+  }
+  if (!m_yandexClient->hasToken()) {
+    failEarly(QCoreApplication::translate("YaMusic", "Токен Яндекс Музыки не установлен"));
+    return;
+  }
   const QString path = QStringLiteral("/users/%1/likes/albums/add-multiple").arg(userId);
   QUrlQuery body;
   body.addQueryItem(QStringLiteral("album-ids"), id);
   QNetworkReply *reply = m_yandexClient->postForm(path, body);
-  if (reply == nullptr) return;
+  if (reply == nullptr) {
+    failEarly(QCoreApplication::translate("YaMusic", "Не удалось отправить запрос"));
+    return;
+  }
 
-  connect(reply, &QNetworkReply::finished, this, [this, reply, id]() {
+  connect(reply, &QNetworkReply::finished, this, [this, reply, id, operation]() {
+    const int status =
+        reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+
     if (reply->error() != QNetworkReply::NoError) {
+      const QString error = Network::describeReplyError(reply);
       reply->deleteLater();
+      emit errorOccurred(error);
+      emit mutationFinished(operation, id, false, error, status);
       return;
     }
 
     m_likedAlbumIds.insert(id);
     reply->deleteLater();
     emit albumLikeChanged(id, true);
+    emit mutationFinished(operation, id, true, QString(), status);
   });
 }
 
 void LikesService::removeAlbumLike(const QString &uid, const QString &albumId) {
   const QString userId = uid.trimmed();
   const QString id = albumId.trimmed();
-  if (userId.isEmpty() || id.isEmpty()) return;
-  if (!m_yandexClient->hasToken()) return;
+  const QString operation = QStringLiteral("like_album");
+
+  auto failEarly = [this, &operation, &id](const QString &message) {
+    emit errorOccurred(message);
+    emit mutationFinished(operation, id, false, message, 0);
+  };
+
+  if (userId.isEmpty() || id.isEmpty()) {
+    failEarly(QCoreApplication::translate("YaMusic", "Некорректный альбом"));
+    return;
+  }
+  if (!m_yandexClient->hasToken()) {
+    failEarly(QCoreApplication::translate("YaMusic", "Токен Яндекс Музыки не установлен"));
+    return;
+  }
   const QString path = QStringLiteral("/users/%1/likes/albums/remove").arg(userId);
   QUrlQuery body;
   body.addQueryItem(QStringLiteral("album-ids"), id);
   QNetworkReply *reply = m_yandexClient->postForm(path, body);
-  if (reply == nullptr) return;
+  if (reply == nullptr) {
+    failEarly(QCoreApplication::translate("YaMusic", "Не удалось отправить запрос"));
+    return;
+  }
 
-  connect(reply, &QNetworkReply::finished, this, [this, reply, id]() {
+  connect(reply, &QNetworkReply::finished, this, [this, reply, id, operation]() {
+    const int status =
+        reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+
     if (reply->error() != QNetworkReply::NoError) {
+      const QString error = Network::describeReplyError(reply);
       reply->deleteLater();
+      emit errorOccurred(error);
+      emit mutationFinished(operation, id, false, error, status);
       return;
     }
 
     m_likedAlbumIds.remove(id);
     reply->deleteLater();
     emit albumLikeChanged(id, false);
+    emit mutationFinished(operation, id, true, QString(), status);
   });
 }
 
 void LikesService::addArtistLike(const QString &uid, const QString &artistId) {
   const QString userId = uid.trimmed();
   const QString id = artistId.trimmed();
-  if (userId.isEmpty() || id.isEmpty()) return;
-  if (!m_yandexClient->hasToken()) return;
+  const QString operation = QStringLiteral("like_artist");
+
+  auto failEarly = [this, &operation, &id](const QString &message) {
+    emit errorOccurred(message);
+    emit mutationFinished(operation, id, false, message, 0);
+  };
+
+  if (userId.isEmpty() || id.isEmpty()) {
+    failEarly(QCoreApplication::translate("YaMusic", "Некорректный исполнитель"));
+    return;
+  }
+  if (!m_yandexClient->hasToken()) {
+    failEarly(QCoreApplication::translate("YaMusic", "Токен Яндекс Музыки не установлен"));
+    return;
+  }
   const QString path = QStringLiteral("/users/%1/likes/artists/add-multiple").arg(userId);
   QUrlQuery body;
   body.addQueryItem(QStringLiteral("artist-ids"), id);
   QNetworkReply *reply = m_yandexClient->postForm(path, body);
-  if (reply == nullptr) return;
+  if (reply == nullptr) {
+    failEarly(QCoreApplication::translate("YaMusic", "Не удалось отправить запрос"));
+    return;
+  }
 
-  connect(reply, &QNetworkReply::finished, this, [this, reply, id]() {
+  connect(reply, &QNetworkReply::finished, this, [this, reply, id, operation]() {
+    const int status =
+        reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+
     if (reply->error() != QNetworkReply::NoError) {
+      const QString error = Network::describeReplyError(reply);
       reply->deleteLater();
+      emit errorOccurred(error);
+      emit mutationFinished(operation, id, false, error, status);
       return;
     }
 
     m_likedArtistIds.insert(id);
     reply->deleteLater();
     emit artistLikeChanged(id, true);
+    emit mutationFinished(operation, id, true, QString(), status);
   });
 }
 
 void LikesService::removeArtistLike(const QString &uid, const QString &artistId) {
   const QString userId = uid.trimmed();
   const QString id = artistId.trimmed();
-  if (userId.isEmpty() || id.isEmpty()) return;
-  if (!m_yandexClient->hasToken()) return;
+  const QString operation = QStringLiteral("like_artist");
+
+  auto failEarly = [this, &operation, &id](const QString &message) {
+    emit errorOccurred(message);
+    emit mutationFinished(operation, id, false, message, 0);
+  };
+
+  if (userId.isEmpty() || id.isEmpty()) {
+    failEarly(QCoreApplication::translate("YaMusic", "Некорректный исполнитель"));
+    return;
+  }
+  if (!m_yandexClient->hasToken()) {
+    failEarly(QCoreApplication::translate("YaMusic", "Токен Яндекс Музыки не установлен"));
+    return;
+  }
   const QString path = QStringLiteral("/users/%1/likes/artists/remove").arg(userId);
   QUrlQuery body;
   body.addQueryItem(QStringLiteral("artist-ids"), id);
   QNetworkReply *reply = m_yandexClient->postForm(path, body);
-  if (reply == nullptr) return;
+  if (reply == nullptr) {
+    failEarly(QCoreApplication::translate("YaMusic", "Не удалось отправить запрос"));
+    return;
+  }
 
-  connect(reply, &QNetworkReply::finished, this, [this, reply, id]() {
+  connect(reply, &QNetworkReply::finished, this, [this, reply, id, operation]() {
+    const int status =
+        reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+
     if (reply->error() != QNetworkReply::NoError) {
+      const QString error = Network::describeReplyError(reply);
       reply->deleteLater();
+      emit errorOccurred(error);
+      emit mutationFinished(operation, id, false, error, status);
       return;
     }
 
     m_likedArtistIds.remove(id);
     reply->deleteLater();
     emit artistLikeChanged(id, false);
+    emit mutationFinished(operation, id, true, QString(), status);
   });
+}
+
+void LikesService::applyTrackLikedLocally(const QString &trackId, bool liked) {
+  const QString id = trackId.trimmed();
+  if (id.isEmpty()) return;
+
+  if (liked) {
+    m_likedTrackIds.insert(id);
+  } else {
+    m_likedTrackIds.remove(id);
+  }
+
+  const bool hadDislike = liked && m_dislikedTrackIds.remove(id);
+  emit likeChanged(id, liked);
+  if (hadDislike) emit dislikeChanged(id, false);
+}
+
+void LikesService::applyTrackDislikedLocally(const QString &trackId, bool disliked) {
+  const QString id = trackId.trimmed();
+  if (id.isEmpty()) return;
+
+  if (disliked) {
+    m_dislikedTrackIds.insert(id);
+  } else {
+    m_dislikedTrackIds.remove(id);
+  }
+
+  const bool hadLike = disliked && m_likedTrackIds.remove(id);
+  emit dislikeChanged(id, disliked);
+  if (hadLike) emit likeChanged(id, false);
+}
+
+void LikesService::applyAlbumLikedLocally(const QString &albumId, bool liked) {
+  const QString id = albumId.trimmed();
+  if (id.isEmpty()) return;
+
+  if (liked) {
+    m_likedAlbumIds.insert(id);
+  } else {
+    m_likedAlbumIds.remove(id);
+  }
+
+  emit albumLikeChanged(id, liked);
+}
+
+void LikesService::applyArtistLikedLocally(const QString &artistId, bool liked) {
+  const QString id = artistId.trimmed();
+  if (id.isEmpty()) return;
+
+  if (liked) {
+    m_likedArtistIds.insert(id);
+  } else {
+    m_likedArtistIds.remove(id);
+  }
+
+  emit artistLikeChanged(id, liked);
 }
 
 bool LikesService::isAlbumLiked(const QString &albumId) const {

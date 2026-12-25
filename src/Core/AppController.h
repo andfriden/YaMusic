@@ -3,6 +3,9 @@
 #include "../Models/Track.h"
 #include "../Playback/PlaybackController.h"
 #include "../Download/DownloadService.h"
+#include "../Offline/ConnectivityMonitor.h"
+#include "../Offline/OutboxService.h"
+#include <QJsonObject>
 #include "../Yandex/Catalog/SearchAlbumsModel.h"
 #include "../Yandex/Catalog/SearchArtistsModel.h"
 #include "../Yandex/Catalog/SearchPlaylistsModel.h"
@@ -225,6 +228,8 @@ class AppController : public QObject {
   // Скачивание текущего трека (с тегами и артворком).
   Q_PROPERTY(
       DownloadService *downloadService READ downloadService CONSTANT)
+  Q_PROPERTY(ConnectivityMonitor *connectivity READ connectivity CONSTANT)
+  Q_PROPERTY(OutboxService *outbox READ outbox CONSTANT)
 
   Q_PROPERTY(QString playbackSourceTitle READ playbackSourceTitle NOTIFY playbackSourceChanged)
   Q_PROPERTY(QString playbackSourceType READ playbackSourceType NOTIFY playbackSourceChanged)
@@ -325,6 +330,13 @@ public:
                                  const QString &coverUri, int durationMs);
 
   DownloadService *downloadService() const;
+  ConnectivityMonitor *connectivity() const;
+  OutboxService *outbox() const;
+
+  // Скачивание альбома и плейлиста в очередь загрузок.
+  Q_INVOKABLE void downloadCurrentAlbum();
+  Q_INVOKABLE void downloadCurrentPlaylist();
+  Q_INVOKABLE void downloadAlbum(const QString &albumId);
 
   QString playbackSourceTitle() const;
   QString playbackSourceType() const;
@@ -575,6 +587,13 @@ private:
   // Автодизлайк/пропуск для текущего трека (если включены).
   void handleAiTrackPolicy();
 
+  // Очередь отложенных операций: enqueue, выполнение через сервисы и
+  // классификация результата (повтор/конфликт).
+  QString enqueueOutboxOperation(const QString &type, const QJsonObject &payload);
+  void executeOutboxOperation(const OutboxOperation &operation, OutboxCallback callback);
+  void finishOutboxOperation(OutboxResult result, const QString &error);
+  OutboxResult outboxResultFor(bool ok, int httpStatus, const QString &error) const;
+
   YandexAuth *m_auth;
   AccountService *m_accountService;
   SearchService *m_searchService;
@@ -621,7 +640,14 @@ private:
   PlaybackSettingsController *m_playbackSettingsController = nullptr;
   SleepTimerController *m_sleepTimerController = nullptr;
   WaveSettingsController *m_waveSettingsController = nullptr;
+  ConnectivityMonitor *m_connectivity = nullptr;
   DownloadService *m_downloadService = nullptr;
+  OutboxService *m_outbox = nullptr;
+  AlbumService *m_downloadAlbumService = nullptr;
+  QString m_downloadAlbumPendingId;
+  OutboxCallback m_outboxCallback;
+  QString m_outboxPendingOperation;
+  QString m_outboxPendingTarget;
   StatsController *m_statsController = nullptr;
   PodcastsController *m_podcastsController = nullptr;
   PlaylistImportController *m_importController = nullptr;

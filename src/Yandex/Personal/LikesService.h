@@ -33,7 +33,20 @@ public:
   bool isArtistLiked(const QString &artistId) const;
   bool isDisliked(const QString &trackId) const;
 
+  // Локальное оптимистичное состояние: outbox уже сохранил операцию,
+  // интерфейс показывает результат сразу, не дожидаясь ответа сервера.
+  void applyTrackLikedLocally(const QString &trackId, bool liked);
+  void applyTrackDislikedLocally(const QString &trackId, bool disliked);
+  void applyAlbumLikedLocally(const QString &albumId, bool liked);
+  void applyArtistLikedLocally(const QString &artistId, bool liked);
+
 signals:
+  // Результат изменяющей операции для outbox: operation — like_track,
+  // dislike_track, like_album, like_artist; httpStatus — HTTP-код ответа
+  // (0, если запрос не дошёл) для правила конфликта.
+  void mutationFinished(const QString &operation, const QString &targetId, bool ok,
+                        const QString &error, int httpStatus);
+
   void tracksReceived(const QList<Track> &tracks);
   void albumsReceived(const QList<Album> &albums);
   void artistsReceived(const QList<Artist> &artists);

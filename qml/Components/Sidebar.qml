@@ -67,6 +67,7 @@ Item {
                 { title: qsTr("Локальная музыка"), section: "local", glyph: "folder" },
                 { title: qsTr("Спорт"), section: "sport", glyph: "sport" },
                 { title: qsTr("Мне нравится"), section: "liked", glyph: "heartFilled" },
+                { title: qsTr("Загрузки"), section: "downloads", glyph: "download" },
                 { title: qsTr("Статистика"), section: "stats", glyph: "stats" },
                 { title: qsTr("Настройки"), section: "settings", glyph: "settings" }
             ]
