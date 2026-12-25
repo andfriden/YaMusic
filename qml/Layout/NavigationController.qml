@@ -259,6 +259,8 @@ Item {
                 return "../Pages/LibraryPage.qml"
             case "playlists":
                 return "../Pages/PlaylistsPage.qml"
+            case "local":
+                return "../Pages/LocalMusicPage.qml"
             case "releases":
                 return "../Pages/ReleasesPage.qml"
             case "genres":
@@ -303,6 +305,7 @@ Item {
             case "home":
             case "search":
             case "playlists":
+            case "local":
             case "releases":
             case "genres":
             case "sport":

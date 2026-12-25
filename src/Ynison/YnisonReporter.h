@@ -47,6 +47,11 @@ private:
   void publishQueueState();
   void publishStatus(bool paused);
 
+  // В очереди есть локальные треки: их нельзя отправлять в API Яндекса,
+  // поэтому такая очередь в Ynison целиком не публикуется.
+  bool hasLocalTracks() const;
+  bool currentTrackIsLocal() const;
+
   QJsonObject buildPlayerState() const;
   QJsonObject buildQueue() const;
   QJsonObject buildPlayable(const Track &track) const;

@@ -49,6 +49,8 @@ QImage CoverCache::image(const QString &trackId) const {
 
 void CoverCache::ensure(const Track &track) {
   if (track.id.isEmpty() || track.coverUri.isEmpty()) return;
+  // Локальная обложка уже лежит на диске: в сеть за ней не ходим.
+  if (track.coverUri.startsWith(QStringLiteral("file://"))) return;
 
   const QString path = pathFor(track.id);
   if (QFile::exists(path)) return;

@@ -187,6 +187,19 @@ AppController::AppController(YandexAuth *auth, AccountService *accountService, Q
     }
   });
 
+  // Локальная музыка: выбранные папки, фоновый скан и индекс. Локальные
+  // треки играют через общую очередь и плеер, но не уходят в API Яндекса.
+  m_localMusicController = new LocalMusicController(this);
+  connect(m_localMusicController, &LocalMusicController::playRequested, this,
+          [this](const QList<Track> &tracks, int index) {
+            m_personalController->deactivateMyWave();
+            m_playbackController->playFromSource(
+                tracks, index, QCoreApplication::translate("YaMusic", "Локальная музыка"),
+                QStringLiteral("local"));
+          });
+  connect(m_localMusicController, &LocalMusicController::statusChanged, this,
+          &AppController::statusChanged);
+
   m_statsController = new StatsController(this);
   m_podcastsController = new PodcastsController(m_auth, this);
   connect(m_podcastsController, &PodcastsController::albumRequested, this,
@@ -353,12 +366,18 @@ AppController::AppController(YandexAuth *auth, AccountService *accountService, Q
 }
 
 void AppController::toggleLike(const QString &trackId, bool liked) {
+  const QString id = trackId.trimmed();
+
+  if (isLocalTrackId(id)) {
+    emit statusChanged(QCoreApplication::translate(
+        "YaMusic", "Локальные треки не синхронизируются с Яндекс Музыкой"));
+    return;
+  }
+
   if (m_accountUid.isEmpty()) {
     emit statusChanged(QCoreApplication::translate("YaMusic", "Пользователь не авторизован"));
     return;
   }
-
-  const QString id = trackId.trimmed();
 
   if (id.isEmpty()) {
     emit statusChanged(QCoreApplication::translate("YaMusic", "ID трека не указан"));
@@ -380,12 +399,18 @@ void AppController::toggleLike(const QString &trackId, bool liked) {
 }
 
 void AppController::toggleDislike(const QString &trackId, bool disliked) {
+  const QString id = trackId.trimmed();
+
+  if (isLocalTrackId(id)) {
+    emit statusChanged(QCoreApplication::translate(
+        "YaMusic", "Локальные треки не синхронизируются с Яндекс Музыкой"));
+    return;
+  }
+
   if (m_accountUid.isEmpty()) {
     emit statusChanged(QCoreApplication::translate("YaMusic", "Пользователь не авторизован"));
     return;
   }
-
-  const QString id = trackId.trimmed();
 
   if (id.isEmpty()) {
     emit statusChanged(QCoreApplication::translate("YaMusic", "ID трека не указан"));
@@ -775,6 +800,18 @@ HotkeysController *AppController::hotkeysController() const {
   return m_hotkeysController;
 }
 
+LocalMusicController *AppController::localMusicController() const {
+  return m_localMusicController;
+}
+
+bool AppController::currentTrackIsLocal() const {
+  return m_playbackController->currentTrack().isLocal();
+}
+
+bool AppController::isLocalTrack(const QString &trackId) const {
+  return isLocalTrackId(trackId.trimmed());
+}
+
 WebRemoteController *AppController::webRemoteController() const {
   return m_webRemoteController;
 }
@@ -998,6 +1035,12 @@ void AppController::downloadCurrentTrack() {
   const Track track =
       m_playbackController->currentTrack();
 
+  if (track.isLocal()) {
+    emit statusChanged(
+        QCoreApplication::translate("YaMusic", "Локальный трек уже находится на диске"));
+    return;
+  }
+
   if (track.id.isEmpty()) {
     emit statusChanged(QCoreApplication::translate("YaMusic", "Нет трека для скачивания"));
     return;
@@ -1010,6 +1053,12 @@ void AppController::downloadTrack(const QString &trackId, const QString &title,
                                   const QString &artist, const QString &album,
                                   const QString &coverUri, int durationMs) {
   const QString id = trackId.trimmed();
+
+  if (isLocalTrackId(id)) {
+    emit statusChanged(
+        QCoreApplication::translate("YaMusic", "Локальный трек уже находится на диске"));
+    return;
+  }
 
   if (id.isEmpty()) {
     emit statusChanged(QCoreApplication::translate("YaMusic", "Нет трека для скачивания"));

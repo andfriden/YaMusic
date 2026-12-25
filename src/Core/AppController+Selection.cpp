@@ -201,5 +201,11 @@ void AppController::removeTrackFromPlaylist(int index) {
 
 void AppController::addTrackToPlaylist(int kind, const QString &trackId, const QString &albumId,
                                        int revision) {
+  if (isLocalTrackId(trackId.trimmed())) {
+    emit statusChanged(QCoreApplication::translate(
+        "YaMusic", "Локальные треки не добавляются в плейлисты Яндекс Музыки"));
+    return;
+  }
+
   m_libraryController->addTrackToPlaylist(kind, trackId, albumId, revision);
 }

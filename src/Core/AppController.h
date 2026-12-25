@@ -37,6 +37,7 @@
 #include "WaveSettingsController.h"
 #include "../Integration/HotkeysController.h"
 #include "../Integration/SystemIntegrationController.h"
+#include "../Local/LocalMusicController.h"
 #include "../WebRemote/WebRemoteController.h"
 #include <QObject>
 #include <QString>
@@ -125,6 +126,7 @@ class AppController : public QObject {
   Q_PROPERTY(SystemIntegrationController *systemIntegrationController READ
                  systemIntegrationController CONSTANT)
   Q_PROPERTY(HotkeysController *hotkeysController READ hotkeysController CONSTANT)
+  Q_PROPERTY(LocalMusicController *localMusicController READ localMusicController CONSTANT)
 
   Q_PROPERTY(QString currentPlaylistTitle READ currentPlaylistTitle NOTIFY currentPlaylistChanged)
   Q_PROPERTY(
@@ -161,6 +163,7 @@ class AppController : public QObject {
   Q_PROPERTY(QString currentTrackAlbumId READ currentTrackAlbumId NOTIFY currentTrackChanged)
   Q_PROPERTY(QString currentTrackCoverUri READ currentTrackCoverUri NOTIFY currentTrackChanged)
   Q_PROPERTY(bool currentTrackLiked READ currentTrackLiked NOTIFY currentTrackChanged)
+  Q_PROPERTY(bool currentTrackIsLocal READ currentTrackIsLocal NOTIFY currentTrackChanged)
 
   // Счётчик изменений списка дизлайков: состояние дизлайка трека не лежит
   // в моделях (у него нет отдельного раздела), поэтому QML спрашивает его
@@ -371,6 +374,8 @@ public:
   WebRemoteController *webRemoteController() const;
   SystemIntegrationController *systemIntegrationController() const;
   HotkeysController *hotkeysController() const;
+  LocalMusicController *localMusicController() const;
+  bool currentTrackIsLocal() const;
 
   bool isSearching() const;
   bool isPlaying() const;
@@ -396,6 +401,8 @@ public:
   Q_INVOKABLE bool isAiArtist(const QString &artistId) const;
   Q_INVOKABLE bool currentTrackIsAi() const;
   Q_INVOKABLE bool isTrackUncensored(const QString &trackId) const;
+  // Локальный трек (из выбранных папок) не синхронизируется с API Яндекса.
+  Q_INVOKABLE bool isLocalTrack(const QString &trackId) const;
 
   bool hideAiTracks() const;
   void setHideAiTracks(bool enabled);
@@ -622,6 +629,7 @@ private:
   WebRemoteController *m_webRemoteController = nullptr;
   SystemIntegrationController *m_systemIntegrationController = nullptr;
   HotkeysController *m_hotkeysController = nullptr;
+  LocalMusicController *m_localMusicController = nullptr;
 
   YnisonClient *m_ynisonClient = nullptr;
   YnisonReporter *m_ynisonReporter = nullptr;

@@ -14,7 +14,7 @@ Item {
 
     // Имя глифа: play, pause, next, prev, shuffle, repeat, repeatOne,
     // chevronLeft, chevronRight, chevronDown, heart, heartFilled, heartOff,
-    // lyrics, queue, expand, mini, close, note, sport, timer.
+    // lyrics, queue, expand, mini, close, note, folder, sport, timer.
     property string glyph: ""
     property color color: AppTheme.textPrimary
     property real size: 20
@@ -51,6 +51,7 @@ Item {
         mini: ["M4.6 5.6h14.8v12.8H4.6z M12.4 12.4h6v5h-6z"],
         close: ["M6.4 6.4 17.6 17.6 M17.6 6.4 6.4 17.6"],
         note: ["M9.5 17.5V6.4L18 4.5v11.1 M7 20a2.5 2.5 0 1 0 2.5-2.5 M15.5 18.1a2.5 2.5 0 1 0 2.5-2.5"],
+        folder: ["M3.5 7.5a1.5 1.5 0 0 1 1.5-1.5h4.7l2 2h7.3a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5z"],
 artist: ["M12 14.2a3.1 3.1 0 0 0 3.1-3.1V6.6a3.1 3.1 0 0 0-6.2 0v4.5a3.1 3.1 0 0 0 3.1 3.1z", "M6.8 11.4a5.2 5.2 0 0 0 10.4 0", "M12 17.4v3"],
         wave: ["M3.5 13.5c3-5 6 5 9 0s6-5 9 0", "M3.5 18.5c3-5 6 5 9 0s6-5 9 0"],
         chart: ["M5 19V10 M12 19V5 M19 19v-7"],

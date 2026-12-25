@@ -321,6 +321,11 @@ set(
         src/Download/DownloadService.cpp
         src/Download/TagWriter.cpp
 
+        # Local (локальная музыка)
+        src/Local/LocalScanner.cpp
+        src/Local/LocalTracksModel.cpp
+        src/Local/LocalMusicController.cpp
+
         # Crash (отчёты о падениях)
         src/Crash/CrashHandler.cpp
 
@@ -669,6 +674,7 @@ set(
         "${YAMUSIC_QML_ROOT}/Pages/SearchPage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/MyWavePage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/LibraryPage.qml"
+        "${YAMUSIC_QML_ROOT}/Pages/LocalMusicPage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/AlbumPage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/ArtistPage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/PlaylistPage.qml"
@@ -2282,6 +2288,38 @@ qt_add_resources(
 add_test(
         NAME web_remote
         COMMAND tst_web_remote
+)
+
+qt_add_executable(
+        tst_local_music
+        tests/tst_local_music.cpp
+        src/Local/LocalScanner.cpp
+        src/Local/LocalTracksModel.cpp
+        src/Local/LocalMusicController.cpp
+        src/Yandex/Catalog/TrackListModelBase.cpp
+        src/Playback/PlaybackState.cpp
+        src/Playback/PlaybackReporter.cpp
+)
+
+set_target_properties(
+        tst_local_music
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_local_music
+        PRIVATE
+        Qt6::Core
+        Qt6::Gui
+        Qt6::Test
+        TagLib::TagLib
+)
+
+add_test(
+        NAME local_music
+        COMMAND tst_local_music
 )
 
 # Тесты, которые линкуют SecretStore.cpp, тоже нуждаются в системном хранилище.

@@ -332,7 +332,8 @@ Rectangle {
                 Layout.preferredWidth: 36
                 Layout.preferredHeight: 36
 
-                visible: root.hasTrack
+                visible: root.hasTrack &&
+                    !(root.hasController && root.controller.currentTrackIsLocal)
 
                 Rectangle {
                     anchors.fill: parent
@@ -405,7 +406,8 @@ Rectangle {
                 Layout.preferredWidth: 36
                 Layout.preferredHeight: 36
 
-                visible: root.hasTrack
+                visible: root.hasTrack &&
+                    !(root.hasController && root.controller.currentTrackIsLocal)
 
                 Rectangle {
                     anchors.fill: parent

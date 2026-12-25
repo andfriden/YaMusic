@@ -35,6 +35,9 @@ Menu {
 
     readonly property bool hasTrack: root.trackId.length > 0
 
+    // Локальный трек: действия, которые уходят в API Яндекса, недоступны.
+    readonly property bool localTrack: root.trackId.indexOf("local-") === 0
+
     padding: 6
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
 
@@ -81,6 +84,7 @@ Menu {
     TrackMenuItem {
         text: qsTr("Моя волна по треку")
 
+        visible: !root.localTrack
         enabled: root.hasTrack && root.hasController &&
             root.controller.stationsController !== undefined
 
@@ -96,6 +100,7 @@ Menu {
             ? qsTr("Убрать из «Мне нравится»")
             : qsTr("Нравится")
 
+        visible: !root.localTrack
         enabled: root.hasTrack && root.hasController
 
         onTriggered: {
@@ -110,6 +115,7 @@ Menu {
             ? qsTr("Убрать дизлайк")
             : qsTr("Не нравится")
 
+        visible: !root.localTrack
         enabled: root.hasTrack && root.hasController
 
         onTriggered: {
@@ -124,7 +130,7 @@ Menu {
     TrackMenuItem {
         text: qsTr("Добавить в плейлист")
 
-        visible: root.showAdd
+        visible: root.showAdd && !root.localTrack
         enabled: root.hasTrack && root.hasController
 
         onTriggered: root.addToPlaylistRequested()
@@ -133,6 +139,7 @@ Menu {
     TrackMenuItem {
         text: qsTr("Скачать")
 
+        visible: !root.localTrack
         enabled: root.hasTrack && root.hasController
 
         onTriggered: {
@@ -154,6 +161,7 @@ Menu {
     TrackMenuItem {
         text: qsTr("О треке")
 
+        visible: !root.localTrack
         enabled: root.hasTrack && root.about !== null
 
         onTriggered: {

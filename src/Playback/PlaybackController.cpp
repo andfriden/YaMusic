@@ -20,6 +20,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -283,6 +284,7 @@ void PlaybackController::playTrack(const Track &track, qint64 startPositionMs) {
     return;
   }
 
+  const bool localTrack = track.isLocal();
   const bool changingTrack =
       !m_currentTrack.id.isEmpty() &&
       m_currentTrack.id != track.id;
@@ -297,7 +299,7 @@ void PlaybackController::playTrack(const Track &track, qint64 startPositionMs) {
       m_state == Stopped || m_state == Idle || m_state == Error ||
       startPositionMs >= 0;
 
-  if (newListen)
+  if (newListen && !localTrack)
     beginListen();
 
   if (startPositionMs >= 0) {
@@ -333,6 +335,13 @@ void PlaybackController::playTrack(const Track &track, qint64 startPositionMs) {
   emit currentTrackChanged();
 
   setState(Loading);
+
+  // Локальный трек играет прямо с диска: ни сети, ни кэша, ни отчётов.
+  if (localTrack) {
+    playLocalFile(track);
+    updatePreloadWindow();
+    return;
+  }
 
   if (m_streamService == nullptr) {
     setState(Error);
@@ -712,6 +721,24 @@ void PlaybackController::playCachedFile(const Track &track, const QString &path)
   m_playerService->playUrl(QUrl::fromLocalFile(path).toString());
 }
 
+void PlaybackController::playLocalFile(const Track &track) {
+  const QString path = track.localPath.trimmed();
+
+  if (path.isEmpty() || !QFileInfo(path).isFile()) {
+    setState(Error);
+    emit playbackError(
+        QCoreApplication::translate("YaMusic", "Локальный файл не найден: %1").arg(path));
+    return;
+  }
+
+  m_currentCodec.clear();
+  m_currentBitrate = 0;
+  emit streamQualityInfoChanged();
+
+  m_playerService->setTrackDuration(track.durationMs);
+  m_playerService->playUrl(QUrl::fromLocalFile(path).toString());
+}
+
 void PlaybackController::updatePreloadWindow() {
   if (m_preloader == nullptr) return;
 
@@ -723,6 +750,8 @@ void PlaybackController::updatePreloadWindow() {
     const Track &track = queueTracks.at(i);
 
     if (track.id.isEmpty()) continue;
+    // Локальные треки уже на диске — предзагрузка им не нужна.
+    if (track.isLocal()) continue;
     // Треки без прав сервер не отдаст — качать их нечего.
     if (!track.available) continue;
     // Заменённая версия играет с чужого адреса, из кэша не заиграет.
@@ -737,6 +766,8 @@ void PlaybackController::updatePreloadWindow() {
 bool PlaybackController::wouldReplaceForCensor(const Track &track) const {
   if (m_censorService == nullptr || m_qualityController == nullptr) return false;
   if (track.id.isEmpty()) return false;
+  // У локального файла нет серверной замены версии.
+  if (track.isLocal()) return false;
   if (!m_qualityController->censorBypass()) return false;
   if (m_qualityController->prefersOriginal(track.id)) return false;
 
@@ -772,8 +803,12 @@ void PlaybackController::checkCrossfade() {
   if (nextTrack.id.isEmpty()) return;
 
   // Трек, скачанный заранее, играет с диска: ждать нечего, переход
-  // начинается ровно в свой срок.
-  const QString nextPath = m_preloader != nullptr ? m_preloader->cachedPath(nextTrack) : QString();
+  // начинается ровно в свой срок. Локальный файл уже лежит на диске.
+  QString nextPath = m_preloader != nullptr ? m_preloader->cachedPath(nextTrack) : QString();
+
+  if (nextTrack.isLocal()) {
+    nextPath = QFileInfo::exists(nextTrack.localPath) ? nextTrack.localPath : QString();
+  }
 
   if (!nextPath.isEmpty()) {
     if (!Playback::isCrossfadeStartDue(position, duration, fadeMs)) return;
@@ -781,6 +816,9 @@ void PlaybackController::checkCrossfade() {
     beginCrossfade(nextTrack, nextPath);
     return;
   }
+
+  // Локальный файл без файла на диске потоком из сети не заменить.
+  if (nextTrack.isLocal()) return;
 
   // Трек без прав сервер не отдаст — качать его нечего.
   if (!nextTrack.available) return;
@@ -827,8 +865,13 @@ void PlaybackController::checkGaplessNext() {
   if (m_preparedTrackId == nextTrack.id && m_playerService->hasPreparedNext()) return;
 
   // Готовить имеет смысл только трек, который уже лежит в кэше: стрим
-  // поднимается своим путём и заранее неизвестен.
-  const QString nextPath = m_preloader != nullptr ? m_preloader->cachedPath(nextTrack) : QString();
+  // поднимается своим путём и заранее неизвестен. Локальный файл
+  // готовится по своему пути на диске.
+  QString nextPath = m_preloader != nullptr ? m_preloader->cachedPath(nextTrack) : QString();
+
+  if (nextTrack.isLocal()) {
+    nextPath = QFileInfo::exists(nextTrack.localPath) ? nextTrack.localPath : QString();
+  }
 
   if (nextPath.isEmpty()) {
     cancelPreparedNext();
@@ -912,8 +955,6 @@ void PlaybackController::resetCrossfadeStream() {
 }
 
 void PlaybackController::switchToTrack(const Track &nextTrack) {
-  const QString identity = TrackCache::identityFor(nextTrack.id);
-
   // Уходящий трек доиграл свою часть — отчитываемся за него и только после
   // этого переключаемся, иначе отчёт ушёл бы на следующий трек.
   maybeReportPlayback();
@@ -925,8 +966,12 @@ void PlaybackController::switchToTrack(const Track &nextTrack) {
   m_currentCodec.clear();
   m_currentBitrate = 0;
 
-  m_trackCache->touch(identity);
-  m_trackCache->loadMeta(identity, &m_currentCodec, &m_currentBitrate);
+  if (!nextTrack.isLocal()) {
+    const QString identity = TrackCache::identityFor(nextTrack.id);
+    m_trackCache->touch(identity);
+    m_trackCache->loadMeta(identity, &m_currentCodec, &m_currentBitrate);
+  }
+
   m_playerService->setTrackDuration(nextTrack.durationMs);
 
   emit currentTrackChanged();
@@ -1074,6 +1119,8 @@ void PlaybackController::setMyWaveNavigator(
 }
 
 void PlaybackController::maybeReportPlayback(const QString &reason) {
+  // Локальные треки в API Яндекса не отправляются.
+  if (m_currentTrack.isLocal()) return;
   if (m_trackService == nullptr) return;
 
   const std::optional<PlayReport> report = m_reporter.build(

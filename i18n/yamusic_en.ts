@@ -1629,6 +1629,102 @@
         <source>Настройки</source>
         <translation>Settings</translation>
     </message>
+    <message>
+        <location filename="../qml/Components/Sidebar.qml" line="64"/>
+        <source>Локальная музыка</source>
+        <translation>Local music</translation>
+    </message>
+</context>
+<context>
+    <name>LocalMusicPage</name>
+    <message>
+        <source>Выберите папку с музыкой</source>
+        <translation>Choose a music folder</translation>
+    </message>
+    <message>
+        <source>Добавить папку</source>
+        <translation>Add folder</translation>
+    </message>
+    <message>
+        <source>Пересканировать</source>
+        <translation>Rescan</translation>
+    </message>
+    <message>
+        <source>Отменить</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Папки с музыкой</source>
+        <translation>Music folders</translation>
+    </message>
+    <message>
+        <source>Папки ещё не выбраны. Добавьте папку с аудиофайлами — приложение просканирует её в фоне.</source>
+        <translation>No folders selected yet. Add a folder with audio files — the app will scan it in the background.</translation>
+    </message>
+    <message>
+        <source>недоступна</source>
+        <translation>unavailable</translation>
+    </message>
+    <message>
+        <source>Убрать</source>
+        <translation>Remove</translation>
+    </message>
+    <message>
+        <source>Треков: %1</source>
+        <translation>Tracks: %1</translation>
+    </message>
+    <message>
+        <source>Показано: %1 из %2</source>
+        <translation>Showing: %1 of %2</translation>
+    </message>
+    <message>
+        <source>Треков пока нет</source>
+        <translation>No tracks yet</translation>
+    </message>
+    <message>
+        <source>Слушать все</source>
+        <translation>Play all</translation>
+    </message>
+    <message>
+        <source>Сканирование… %1 из %2</source>
+        <translation>Scanning… %1 of %2</translation>
+    </message>
+    <message>
+        <source>Сканирование…</source>
+        <translation>Scanning…</translation>
+    </message>
+    <message>
+        <source>Поиск: название, исполнитель, альбом</source>
+        <translation>Search: title, artist, album</translation>
+    </message>
+    <message>
+        <source>Сортировка:</source>
+        <translation>Sort:</translation>
+    </message>
+    <message>
+        <source>Название</source>
+        <translation>Title</translation>
+    </message>
+    <message>
+        <source>Исполнитель</source>
+        <translation>Artist</translation>
+    </message>
+    <message>
+        <source>Альбом</source>
+        <translation>Album</translation>
+    </message>
+    <message>
+        <source>Длительность</source>
+        <translation>Duration</translation>
+    </message>
+    <message>
+        <source>В выбранных папках не найдено аудиофайлов</source>
+        <translation>No audio files found in the selected folders</translation>
+    </message>
+    <message>
+        <source>Ничего не найдено по запросу</source>
+        <translation>Nothing found for this query</translation>
+    </message>
 </context>
 <context>
     <name>SportPage</name>
@@ -3842,6 +3938,42 @@
     <message>
         <source>Глобальные горячие клавиши недоступны в текущей среде</source>
         <translation>Global hotkeys are not available in this environment</translation>
+    </message>
+    <message>
+        <source>Локальная музыка</source>
+        <translation>Local music</translation>
+    </message>
+    <message>
+        <source>Папка не найдена: %1</source>
+        <translation>Folder not found: %1</translation>
+    </message>
+    <message>
+        <source>Сканирование локальной музыки отменено</source>
+        <translation>Local music scan cancelled</translation>
+    </message>
+    <message>
+        <source>Локальная музыка: треков — %1, пропущено файлов — %2</source>
+        <translation>Local music: %1 tracks, %2 files skipped</translation>
+    </message>
+    <message>
+        <source>Локальная музыка: треков — %1</source>
+        <translation>Local music: %1 tracks</translation>
+    </message>
+    <message>
+        <source>Локальный файл не найден: %1</source>
+        <translation>Local file not found: %1</translation>
+    </message>
+    <message>
+        <source>Локальные треки не синхронизируются с Яндекс Музыкой</source>
+        <translation>Local tracks are not synced with Yandex Music</translation>
+    </message>
+    <message>
+        <source>Локальный трек уже находится на диске</source>
+        <translation>The local track is already on disk</translation>
+    </message>
+    <message>
+        <source>Локальные треки не добавляются в плейлисты Яндекс Музыки</source>
+        <translation>Local tracks cannot be added to Yandex Music playlists</translation>
     </message>
 </context>
 <context>

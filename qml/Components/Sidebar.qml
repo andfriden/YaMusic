@@ -64,6 +64,7 @@ Item {
                 { title: qsTr("Станции"), section: "stations", glyph: "station" },
                 { title: qsTr("Подкасты"), section: "podcasts", glyph: "podcast" },
                 { title: qsTr("Плейлисты"), section: "playlists", glyph: "playlist" },
+                { title: qsTr("Локальная музыка"), section: "local", glyph: "folder" },
                 { title: qsTr("Спорт"), section: "sport", glyph: "sport" },
                 { title: qsTr("Мне нравится"), section: "liked", glyph: "heartFilled" },
                 { title: qsTr("Статистика"), section: "stats", glyph: "stats" },
