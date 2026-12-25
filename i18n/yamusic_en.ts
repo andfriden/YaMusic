@@ -373,148 +373,148 @@
 <context>
     <name>DownloadsPage</name>
     <message>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="57"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="58"/>
         <source>В очереди</source>
         <translation>Queued</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="60"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="61"/>
         <source>Получение ссылки…</source>
         <translation>Getting link…</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="63"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="64"/>
         <source>Скачивание… %1%</source>
         <translation>Downloading… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="66"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="67"/>
         <source>Обработка…</source>
         <translation>Processing…</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="69"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="70"/>
         <source>Готово</source>
         <translation>Done</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="72"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="73"/>
         <source>Ошибка</source>
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="75"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="76"/>
         <source>Отменено</source>
         <translation>Cancelled</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="82"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="83"/>
         <source>Лайк трека</source>
         <translation>Like track</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="83"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="84"/>
         <source>Дизлайк трека</source>
         <translation>Dislike track</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="84"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="85"/>
         <source>Лайк альбома</source>
         <translation>Like album</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="85"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="86"/>
         <source>Лайк исполнителя</source>
         <translation>Like artist</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="86"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="87"/>
         <source>Отчёт о прослушивании</source>
         <translation>Play report</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="87"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="88"/>
         <source>Создание плейлиста</source>
         <translation>Create playlist</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="88"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="89"/>
         <source>Переименование плейлиста</source>
         <translation>Rename playlist</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="89"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="90"/>
         <source>Удаление плейлиста</source>
         <translation>Delete playlist</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="90"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="91"/>
         <source>Добавление трека в плейлист</source>
         <translation>Add track to playlist</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="91"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="92"/>
         <source>Удаление трека из плейлиста</source>
         <translation>Remove track from playlist</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="174"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="175"/>
         <source>Загрузки</source>
         <translation>Downloads</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="182"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="183"/>
         <source>Очистить завершённые</source>
         <translation>Clear finished</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="194"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="195"/>
         <source>Очередь загрузок пуста. Скачивайте треки, альбомы и плейлисты из меню и со страниц.</source>
         <translation>Download queue is empty. Download tracks, albums and playlists from the menu and pages.</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="294"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="295"/>
         <source>Отменить</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="306"/>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="386"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="307"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="387"/>
         <source>Повторить</source>
         <translation>Retry</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="317"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="318"/>
         <source>Убрать</source>
         <translation>Remove</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="343"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="344"/>
         <source>Очередь отправки</source>
         <translation>Outbox</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="352"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="353"/>
         <source>Нет сети — операции ждут подключения</source>
         <translation>No network — operations wait for connection</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="362"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="363"/>
         <source>Все действия отправлены.</source>
         <translation>All actions sent.</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="376"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="377"/>
         <source>Ожидают: %1, с ошибкой: %2</source>
         <translation>Pending: %1, failed: %2</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="394"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="395"/>
         <source>Очистить</source>
         <translation>Clear</translation>
     </message>
     <message>
-        <location filename="../qml/Pages/DownloadsPage.qml" line="452"/>
+        <location filename="../qml/Pages/DownloadsPage.qml" line="453"/>
         <source>Попыток: %1</source>
         <translation>Attempts: %1</translation>
     </message>
