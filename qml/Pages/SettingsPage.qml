@@ -135,6 +135,12 @@ Item {
             ? root.controller.systemIntegrationController
             : null
 
+    readonly property var hotkeys:
+        root.controller !== null && root.controller !== undefined &&
+        root.controller.hotkeysController !== undefined
+            ? root.controller.hotkeysController
+            : null
+
     Flickable {
         id: pageFlickable
 
@@ -475,6 +481,18 @@ Item {
                 width: parent.width
 
                 systemIntegration: root.systemIntegration
+            }
+
+            Rectangle {
+                width: parent.width
+                height: 1
+                color: AppTheme.borderSubtle
+            }
+
+            SettingsHotkeysSection {
+                width: parent.width
+
+                hotkeys: root.hotkeys
             }
 
             Rectangle {

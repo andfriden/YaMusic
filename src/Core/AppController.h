@@ -35,6 +35,7 @@
 #include "ThemeController.h"
 #include "UpdateController.h"
 #include "WaveSettingsController.h"
+#include "../Integration/HotkeysController.h"
 #include "../Integration/SystemIntegrationController.h"
 #include "../WebRemote/WebRemoteController.h"
 #include <QObject>
@@ -123,6 +124,7 @@ class AppController : public QObject {
   Q_PROPERTY(WebRemoteController *webRemoteController READ webRemoteController CONSTANT)
   Q_PROPERTY(SystemIntegrationController *systemIntegrationController READ
                  systemIntegrationController CONSTANT)
+  Q_PROPERTY(HotkeysController *hotkeysController READ hotkeysController CONSTANT)
 
   Q_PROPERTY(QString currentPlaylistTitle READ currentPlaylistTitle NOTIFY currentPlaylistChanged)
   Q_PROPERTY(
@@ -368,6 +370,7 @@ public:
   PlaylistImportController *importController() const;
   WebRemoteController *webRemoteController() const;
   SystemIntegrationController *systemIntegrationController() const;
+  HotkeysController *hotkeysController() const;
 
   bool isSearching() const;
   bool isPlaying() const;
@@ -618,6 +621,7 @@ private:
   SearchService *m_webRemoteSearchService = nullptr;
   WebRemoteController *m_webRemoteController = nullptr;
   SystemIntegrationController *m_systemIntegrationController = nullptr;
+  HotkeysController *m_hotkeysController = nullptr;
 
   YnisonClient *m_ynisonClient = nullptr;
   YnisonReporter *m_ynisonReporter = nullptr;

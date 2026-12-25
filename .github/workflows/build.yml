@@ -58,6 +58,7 @@ jobs:
             ninja-build \
             libtag1-dev \
             libsecret-1-dev \
+            libx11-dev \
             file
       - name: Install Qt
         uses: jurplel/install-qt-action@v4

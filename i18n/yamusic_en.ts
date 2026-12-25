@@ -3750,4 +3750,113 @@
         <translation>Could not change autostart</translation>
     </message>
 </context>
+<context>
+    <name>SettingsHotkeysSection</name>
+    <message>
+        <source>Горячие клавиши</source>
+        <translation>Hotkeys</translation>
+    </message>
+    <message>
+        <source>Работают, даже когда окно плеера свёрнуто или не в фокусе. Нажмите на сочетание и введите новое; Backspace отключает действие, Esc отменяет запись.</source>
+        <translation>Work even when the player window is minimized or unfocused. Click a shortcut and press the new keys; Backspace clears the action, Esc cancels recording.</translation>
+    </message>
+    <message>
+        <source>Нажмите сочетание…</source>
+        <translation>Press shortcut…</translation>
+    </message>
+    <message>
+        <source>Не назначено</source>
+        <translation>Not assigned</translation>
+    </message>
+    <message>
+        <source>Сбросить по умолчанию</source>
+        <translation>Reset to defaults</translation>
+    </message>
+    <message>
+        <source>Удерживайте Ctrl, Alt, Shift или Meta вместе с другой клавишей</source>
+        <translation>Hold Ctrl, Alt, Shift or Meta together with another key</translation>
+    </message>
+</context>
+<context>
+    <name>HotkeysController</name>
+    <message>
+        <source>Воспроизведение / пауза</source>
+        <translation>Play / pause</translation>
+    </message>
+    <message>
+        <source>Следующий трек</source>
+        <translation>Next track</translation>
+    </message>
+    <message>
+        <source>Предыдущий трек</source>
+        <translation>Previous track</translation>
+    </message>
+    <message>
+        <source>Громче</source>
+        <translation>Volume up</translation>
+    </message>
+    <message>
+        <source>Тише</source>
+        <translation>Volume down</translation>
+    </message>
+    <message>
+        <source>Показать окно</source>
+        <translation>Show window</translation>
+    </message>
+    <message>
+        <source>Нравится текущему треку</source>
+        <translation>Like current track</translation>
+    </message>
+    <message>
+        <source>Не нравится текущему треку</source>
+        <translation>Dislike current track</translation>
+    </message>
+    <message>
+        <source>Скачать текущий трек</source>
+        <translation>Download current track</translation>
+    </message>
+    <message>
+        <source>Некорректное сочетание клавиш</source>
+        <translation>Invalid key combination</translation>
+    </message>
+    <message>
+        <source>Добавьте модификатор: Ctrl, Alt, Shift или Meta</source>
+        <translation>Add a modifier: Ctrl, Alt, Shift or Meta</translation>
+    </message>
+    <message>
+        <source>Сочетание уже занято другой программой или системной комбинацией</source>
+        <translation>The shortcut is already used by another app or a system shortcut</translation>
+    </message>
+    <message>
+        <source>Это сочетание нельзя назначить глобальной клавишей</source>
+        <translation>This shortcut cannot be used as a global hotkey</translation>
+    </message>
+    <message>
+        <source>Сочетание уже назначено действию «%1»</source>
+        <translation>The shortcut is already assigned to “%1”</translation>
+    </message>
+    <message>
+        <source>Глобальные горячие клавиши недоступны на этой платформе</source>
+        <translation>Global hotkeys are not available on this platform</translation>
+    </message>
+    <message>
+        <source>Глобальные горячие клавиши недоступны в текущей среде</source>
+        <translation>Global hotkeys are not available in this environment</translation>
+    </message>
+</context>
+<context>
+    <name>GlobalHotkeyBackend</name>
+    <message>
+        <source>Глобальные горячие клавиши недоступны в сессии Wayland</source>
+        <translation>Global hotkeys are not available in a Wayland session</translation>
+    </message>
+    <message>
+        <source>Не удалось открыть X11-дисплей</source>
+        <translation>Could not open the X11 display</translation>
+    </message>
+    <message>
+        <source>Сборка без поддержки X11: глобальные горячие клавиши недоступны</source>
+        <translation>Build without X11 support: global hotkeys are unavailable</translation>
+    </message>
+</context>
 </TS>

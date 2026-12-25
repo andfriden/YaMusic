@@ -156,6 +156,37 @@ AppController::AppController(YandexAuth *auth, AccountService *accountService, Q
   connect(m_systemIntegrationController, &SystemIntegrationController::raiseWindowRequested, this,
           &AppController::raiseWindowRequested);
 
+  // Глобальные горячие клавиши: действия плеера доступны, даже когда окно
+  // не в фокусе. Сочетания хранятся и проверяются в HotkeysController.
+  m_hotkeysController = new HotkeysController(nullptr, this);
+  m_hotkeysController->setActionHandler([this](const QString &actionId) {
+    if (actionId == QLatin1String("playPause")) {
+      if (isPlaying()) {
+        pause();
+      } else {
+        play();
+      }
+    } else if (actionId == QLatin1String("next")) {
+      next();
+    } else if (actionId == QLatin1String("previous")) {
+      previous();
+    } else if (actionId == QLatin1String("volumeUp")) {
+      setVolume(qMin(1.0f, volume() + 0.05f));
+    } else if (actionId == QLatin1String("volumeDown")) {
+      setVolume(qMax(0.0f, volume() - 0.05f));
+    } else if (actionId == QLatin1String("showWindow")) {
+      emit raiseWindowRequested();
+    } else if (actionId == QLatin1String("like")) {
+      const QString trackId = currentTrackId();
+      if (!trackId.isEmpty()) toggleLike(trackId, currentTrackLiked());
+    } else if (actionId == QLatin1String("dislike")) {
+      const QString trackId = currentTrackId();
+      if (!trackId.isEmpty()) toggleDislike(trackId, isTrackDisliked(trackId));
+    } else if (actionId == QLatin1String("download")) {
+      downloadCurrentTrack();
+    }
+  });
+
   m_statsController = new StatsController(this);
   m_podcastsController = new PodcastsController(m_auth, this);
   connect(m_podcastsController, &PodcastsController::albumRequested, this,
@@ -738,6 +769,10 @@ PlaylistImportController *AppController::importController() const {
 
 SystemIntegrationController *AppController::systemIntegrationController() const {
   return m_systemIntegrationController;
+}
+
+HotkeysController *AppController::hotkeysController() const {
+  return m_hotkeysController;
 }
 
 WebRemoteController *AppController::webRemoteController() const {
