@@ -149,6 +149,10 @@ private:
 
   void handleMyWaveReceived(const QList<Track> &tracks, const QString &batchId);
 
+  // Очередь занята другим источником (станция, плейлист, альбом и т. п.):
+  // загрузка «Моей волны» не должна её очищать или подменять.
+  bool hasForeignQueue() const;
+
   void startMyWaveQueue(int index);
 
   void installMyWaveBatch(const QList<Track> &tracks, const QString &batchId,

@@ -284,6 +284,12 @@ void StationService::startTrackWaveSession(const QString &trackId) {
 }
 
 void StationService::startSession(const QString &seed, bool withSettings) {
+  // Новая сессия отменяет предыдущую: её незавершённые ответы будут
+  // отброшены по номеру поколения, даже если новый запрос не уйдёт.
+  const quint64 generation = ++m_sessionGeneration;
+  m_sessionId.clear();
+  m_batchId.clear();
+
   if (!m_auth->isAuthenticated()) {
     emit errorOccurred(QCoreApplication::translate("YaMusic", "Токен Яндекс Музыки не установлен"));
     return;
@@ -312,12 +318,17 @@ void StationService::startSession(const QString &seed, bool withSettings) {
     return;
   }
 
-  connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+  connect(reply, &QNetworkReply::finished, this, [this, reply, generation]() {
     auto fail = [&](const QString &msg) {
-      emit errorOccurred(msg);
       reply->deleteLater();
+      if (generation != m_sessionGeneration) return;
+      emit errorOccurred(msg);
     };
     const QByteArray data = reply->readAll();
+    if (generation != m_sessionGeneration) {
+      reply->deleteLater();
+      return;
+    }
     if (reply->error() != QNetworkReply::NoError) return fail(Network::describeReplyError(reply));
     QJsonParseError parseError;
     const QJsonDocument document = QJsonDocument::fromJson(data, &parseError);
@@ -338,6 +349,12 @@ void StationService::startSession(const QString &seed, bool withSettings) {
     emit sessionStarted(sessionId, batchId, tracks);
     reply->deleteLater();
   });
+}
+
+void StationService::cancelSession() {
+  ++m_sessionGeneration;
+  m_sessionId.clear();
+  m_batchId.clear();
 }
 
 void StationService::sendStationFeedback(const QString &type, const QString &trackId,
@@ -400,6 +417,7 @@ void StationService::loadMoreStationSession(const QStringList &queueTokens) {
   }
 
   m_yandexClient->setToken(m_auth->token());
+  const quint64 generation = m_sessionGeneration;
 
   // Ротор не возвращает уже сыгранные треки, если передать всю очередь
   // вида "<trackId>:<albumId>", накопленную по сессии. Фидбек уходит
@@ -420,12 +438,17 @@ void StationService::loadMoreStationSession(const QStringList &queueTokens) {
     return;
   }
 
-  connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+  connect(reply, &QNetworkReply::finished, this, [this, reply, generation]() {
     auto fail = [&](const QString &msg) {
-      emit errorOccurred(msg);
       reply->deleteLater();
+      if (generation != m_sessionGeneration) return;
+      emit errorOccurred(msg);
     };
     const QByteArray data = reply->readAll();
+    if (generation != m_sessionGeneration) {
+      reply->deleteLater();
+      return;
+    }
     if (reply->error() != QNetworkReply::NoError) return fail(Network::describeReplyError(reply));
     QJsonParseError parseError;
     const QJsonDocument document = QJsonDocument::fromJson(data, &parseError);

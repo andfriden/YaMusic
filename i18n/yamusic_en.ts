@@ -2685,12 +2685,12 @@
         <translation>User is not loaded yet</translation>
     </message>
     <message>
-        <location filename="../src/Core/AppController+Playback.cpp" line="45"/>
+        <location filename="../src/Core/AppController+Playback.cpp" line="51"/>
         <source>Следующего трека нет</source>
         <translation>No next track</translation>
     </message>
     <message>
-        <location filename="../src/Core/AppController+Playback.cpp" line="51"/>
+        <location filename="../src/Core/AppController+Playback.cpp" line="57"/>
         <source>Предыдущего трека нет</source>
         <translation>No previous track</translation>
     </message>
@@ -2744,7 +2744,7 @@
     </message>
     <message>
         <location filename="../src/Core/AppController+Connections.cpp" line="293"/>
-        <location filename="../src/Core/PersonalController+MyWave.cpp" line="284"/>
+        <location filename="../src/Core/PersonalController+MyWave.cpp" line="339"/>
         <location filename="../src/Core/PersonalController+RecentlyPlayed.cpp" line="47"/>
         <source>Выбран трек: %1</source>
         <translation>Selected track: %1</translation>
@@ -2755,37 +2755,37 @@
         <translation>Selected track: %1 — %2</translation>
     </message>
     <message>
-        <location filename="../src/Core/AppController+Connections.cpp" line="358"/>
+        <location filename="../src/Core/AppController+Connections.cpp" line="363"/>
         <source>Похожий плейлист</source>
         <translation>Similar playlist</translation>
     </message>
     <message>
-        <location filename="../src/Core/AppController+Connections.cpp" line="380"/>
+        <location filename="../src/Core/AppController+Connections.cpp" line="385"/>
         <source>Похожий исполнитель: %1</source>
         <translation>Similar artist: %1</translation>
     </message>
     <message>
-        <location filename="../src/Core/AppController+Connections.cpp" line="393"/>
+        <location filename="../src/Core/AppController+Connections.cpp" line="398"/>
         <source>Продолжение по альбомам исполнителя</source>
         <translation>Continuing with the artist&apos;s albums</translation>
     </message>
     <message>
-        <location filename="../src/Core/AppController+Connections.cpp" line="403"/>
+        <location filename="../src/Core/AppController+Connections.cpp" line="408"/>
         <source>Воспроизведение</source>
         <translation>Playing</translation>
     </message>
     <message>
-        <location filename="../src/Core/AppController+Connections.cpp" line="433"/>
+        <location filename="../src/Core/AppController+Connections.cpp" line="438"/>
         <source>Пауза</source>
         <translation>Paused</translation>
     </message>
     <message>
-        <location filename="../src/Core/AppController+Connections.cpp" line="438"/>
+        <location filename="../src/Core/AppController+Connections.cpp" line="443"/>
         <source>Остановлено</source>
         <translation>Stopped</translation>
     </message>
     <message>
-        <location filename="../src/Core/AppController+Connections.cpp" line="444"/>
+        <location filename="../src/Core/AppController+Connections.cpp" line="449"/>
         <source>Ошибка воспроизведения: %1</source>
         <translation>Playback error: %1</translation>
     </message>
@@ -3211,63 +3211,63 @@
         <translation>Wave link copied: %1</translation>
     </message>
     <message>
-        <location filename="../src/Core/PersonalController+MyWave.cpp" line="74"/>
+        <location filename="../src/Core/PersonalController+MyWave.cpp" line="93"/>
         <source>Загрузка моей волны...</source>
         <translation>Loading My Wave...</translation>
     </message>
     <message>
-        <location filename="../src/Core/PersonalController+MyWave.cpp" line="95"/>
+        <location filename="../src/Core/PersonalController+MyWave.cpp" line="114"/>
         <source>Нет трека для продолжения My Wave</source>
         <translation>No track to continue My Wave</translation>
     </message>
     <message>
-        <location filename="../src/Core/PersonalController+MyWave.cpp" line="102"/>
+        <location filename="../src/Core/PersonalController+MyWave.cpp" line="121"/>
         <source>Загрузка следующей части моей волны...</source>
         <translation>Loading the next part of My Wave...</translation>
     </message>
     <message>
-        <location filename="../src/Core/PersonalController+MyWave.cpp" line="138"/>
+        <location filename="../src/Core/PersonalController+MyWave.cpp" line="161"/>
         <source>Моя волна вернула пустую следующую партию</source>
         <translation>My Wave returned an empty next batch</translation>
     </message>
     <message>
-        <location filename="../src/Core/PersonalController+MyWave.cpp" line="139"/>
+        <location filename="../src/Core/PersonalController+MyWave.cpp" line="162"/>
         <source>Моя волна вернула пустую партию</source>
         <translation>My Wave returned an empty batch</translation>
     </message>
     <message>
-        <location filename="../src/Core/PersonalController+MyWave.cpp" line="180"/>
-        <location filename="../src/Core/PersonalController+MyWave.cpp" line="307"/>
+        <location filename="../src/Core/PersonalController+MyWave.cpp" line="235"/>
+        <location filename="../src/Core/PersonalController+MyWave.cpp" line="362"/>
         <source>Моя волна</source>
         <translation>My Wave</translation>
     </message>
     <message>
-        <location filename="../src/Core/PersonalController+MyWave.cpp" line="181"/>
+        <location filename="../src/Core/PersonalController+MyWave.cpp" line="236"/>
         <source>Моя волна: %1 треков</source>
         <translation>My Wave: %1 tracks</translation>
     </message>
     <message>
-        <location filename="../src/Core/PersonalController+MyWave.cpp" line="266"/>
+        <location filename="../src/Core/PersonalController+MyWave.cpp" line="321"/>
         <source>Некорректный трек моей волны</source>
         <translation>Invalid My Wave track</translation>
     </message>
     <message>
-        <location filename="../src/Core/PersonalController+MyWave.cpp" line="294"/>
+        <location filename="../src/Core/PersonalController+MyWave.cpp" line="349"/>
         <source>Моя волна пока пуста</source>
         <translation>My Wave is empty for now</translation>
     </message>
     <message>
-        <location filename="../src/Core/PersonalController+MyWave.cpp" line="299"/>
+        <location filename="../src/Core/PersonalController+MyWave.cpp" line="354"/>
         <source>Некорректный индекс трека My Wave</source>
         <translation>Invalid My Wave track index</translation>
     </message>
     <message>
-        <location filename="../src/Core/PersonalController+MyWave.cpp" line="320"/>
+        <location filename="../src/Core/PersonalController+MyWave.cpp" line="375"/>
         <source>Не удалось выбрать трек My Wave</source>
         <translation>Could not select the My Wave track</translation>
     </message>
     <message>
-        <location filename="../src/Core/PersonalController+MyWave.cpp" line="445"/>
+        <location filename="../src/Core/PersonalController+MyWave.cpp" line="500"/>
         <source>Моя волна: обновление очереди...</source>
         <translation>My Wave: updating the queue...</translation>
     </message>
@@ -3510,32 +3510,42 @@
         <translation>Playing station: %1</translation>
     </message>
     <message>
-        <location filename="../src/Core/StationsController.cpp" line="343"/>
+        <location filename="../src/Core/StationsController.cpp" line="367"/>
         <source>Станция не дала треков</source>
         <translation>The station returned no tracks</translation>
     </message>
     <message>
-        <location filename="../src/Core/StationsController.cpp" line="350"/>
+        <location filename="../src/Core/StationsController.cpp" line="339"/>
         <source>Загрузка следующих треков станции...</source>
         <translation>Loading more station tracks...</translation>
     </message>
     <message>
-        <location filename="../src/Core/StationsController.cpp" line="410"/>
+        <location filename="../src/Core/StationsController.cpp" line="345"/>
+        <source>Загрузка следующей партии волны...</source>
+        <translation>Loading the next wave batch...</translation>
+    </message>
+    <message>
+        <location filename="../src/Core/StationsController.cpp" line="346"/>
+        <source>Загрузка следующей партии станции...</source>
+        <translation>Loading the next station batch...</translation>
+    </message>
+    <message>
+        <location filename="../src/Core/StationsController.cpp" line="443"/>
         <source>Некорректный индекс трека станции</source>
         <translation>Invalid station track index</translation>
     </message>
     <message>
-        <location filename="../src/Core/StationsController.cpp" line="424"/>
+        <location filename="../src/Core/StationsController.cpp" line="457"/>
         <source>Не удалось выбрать трек станции</source>
         <translation>Could not select the station track</translation>
     </message>
     <message>
-        <location filename="../src/Core/StationsController.cpp" line="433"/>
+        <location filename="../src/Core/StationsController.cpp" line="466"/>
         <source>Выбран трек волны: %1</source>
         <translation>Wave track selected: %1</translation>
     </message>
     <message>
-        <location filename="../src/Core/StationsController.cpp" line="434"/>
+        <location filename="../src/Core/StationsController.cpp" line="467"/>
         <source>Выбран трек станции: %1</source>
         <translation>Station track selected: %1</translation>
     </message>
@@ -3848,17 +3858,17 @@
         <translation>Queue is empty</translation>
     </message>
     <message>
-        <location filename="../src/Playback/PlaybackController.cpp" line="673"/>
+        <location filename="../src/Playback/PlaybackController.cpp" line="690"/>
         <source>Stream URL пуст</source>
         <translation>Stream URL is empty</translation>
     </message>
     <message>
-        <location filename="../src/Playback/PlaybackController.cpp" line="680"/>
+        <location filename="../src/Playback/PlaybackController.cpp" line="697"/>
         <source>PlayerService недоступен</source>
         <translation>PlayerService is unavailable</translation>
     </message>
     <message>
-        <location filename="../src/Playback/PlaybackController.cpp" line="770"/>
+        <location filename="../src/Playback/PlaybackController.cpp" line="787"/>
         <source>Локальный файл не найден: %1</source>
         <translation>Local file not found: %1</translation>
     </message>
@@ -3991,8 +4001,8 @@
         <location filename="../src/Yandex/Catalog/StationService.cpp" line="68"/>
         <location filename="../src/Yandex/Catalog/StationService.cpp" line="118"/>
         <location filename="../src/Yandex/Catalog/StationService.cpp" line="189"/>
-        <location filename="../src/Yandex/Catalog/StationService.cpp" line="288"/>
-        <location filename="../src/Yandex/Catalog/StationService.cpp" line="387"/>
+        <location filename="../src/Yandex/Catalog/StationService.cpp" line="294"/>
+        <location filename="../src/Yandex/Catalog/StationService.cpp" line="404"/>
         <location filename="../src/Yandex/Catalog/StreamService.cpp" line="178"/>
         <location filename="../src/Yandex/Catalog/TrackService.cpp" line="59"/>
         <location filename="../src/Yandex/Personal/LikesService.cpp" line="58"/>
@@ -4157,52 +4167,52 @@
         <translation>Invalid station for the session</translation>
     </message>
     <message>
-        <location filename="../src/Yandex/Catalog/StationService.cpp" line="311"/>
+        <location filename="../src/Yandex/Catalog/StationService.cpp" line="317"/>
         <source>Не удалось создать запрос сессии станции</source>
         <translation>Could not create the station session request</translation>
     </message>
     <message>
-        <location filename="../src/Yandex/Catalog/StationService.cpp" line="325"/>
+        <location filename="../src/Yandex/Catalog/StationService.cpp" line="336"/>
         <source>Некорректный ответ начала сессии</source>
         <translation>Invalid session start response</translation>
     </message>
     <message>
-        <location filename="../src/Yandex/Catalog/StationService.cpp" line="327"/>
+        <location filename="../src/Yandex/Catalog/StationService.cpp" line="338"/>
         <source>Ответ начала сессии пуст</source>
         <translation>Session start response is empty</translation>
     </message>
     <message>
-        <location filename="../src/Yandex/Catalog/StationService.cpp" line="334"/>
+        <location filename="../src/Yandex/Catalog/StationService.cpp" line="345"/>
         <source>Яндекс Музыка не вернула сессию с треками</source>
         <translation>Yandex Music returned no session with tracks</translation>
     </message>
     <message>
-        <location filename="../src/Yandex/Catalog/StationService.cpp" line="383"/>
+        <location filename="../src/Yandex/Catalog/StationService.cpp" line="400"/>
         <source>Нет активной сессии станции</source>
         <translation>No active station session</translation>
     </message>
     <message>
-        <location filename="../src/Yandex/Catalog/StationService.cpp" line="398"/>
+        <location filename="../src/Yandex/Catalog/StationService.cpp" line="415"/>
         <source>Нет очереди для продолжения сессии станции</source>
         <translation>No queue to continue the station session</translation>
     </message>
     <message>
-        <location filename="../src/Yandex/Catalog/StationService.cpp" line="419"/>
+        <location filename="../src/Yandex/Catalog/StationService.cpp" line="437"/>
         <source>Не удалось создать запрос продолжения сессии</source>
         <translation>Could not create the session continuation request</translation>
     </message>
     <message>
-        <location filename="../src/Yandex/Catalog/StationService.cpp" line="433"/>
+        <location filename="../src/Yandex/Catalog/StationService.cpp" line="456"/>
         <source>Некорректный ответ продолжения сессии</source>
         <translation>Invalid session continuation response</translation>
     </message>
     <message>
-        <location filename="../src/Yandex/Catalog/StationService.cpp" line="435"/>
+        <location filename="../src/Yandex/Catalog/StationService.cpp" line="458"/>
         <source>Ответ продолжения сессии пуст</source>
         <translation>Session continuation response is empty</translation>
     </message>
     <message>
-        <location filename="../src/Yandex/Catalog/StationService.cpp" line="440"/>
+        <location filename="../src/Yandex/Catalog/StationService.cpp" line="463"/>
         <source>Яндекс Музыка не вернула следующие треки</source>
         <translation>Yandex Music returned no more tracks</translation>
     </message>

@@ -42,6 +42,11 @@ public:
   // Вызывается из AppController при playlistExhausted источника "station".
   void handleStationPlaylistExhausted();
 
+  // Ручной переход «Далее» на последнем треке станции: просит ротор
+  // отдать следующую партию. Возвращает true, если загрузка запущена
+  // или уже идёт.
+  bool requestNextStationBatch();
+
   // Очередь сейчас принадлежит именно этой станции, а не другому источнику
   // с типом "station" (например, радио жанра).
   bool isStationSource() const;
@@ -83,6 +88,10 @@ private:
   void appendTrackBatch(const QList<Track> &tracks);
 
   void tryAdvanceStation();
+
+  // Общий запрос следующей партии ротора. Возвращает true, если загрузка
+  // запущена или уже идёт; false, если станция не может продолжить.
+  bool requestMoreStationTracks(const QString &loadingStatus);
 
   static QString labelForType(const QString &type);
 
