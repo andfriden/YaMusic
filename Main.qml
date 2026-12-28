@@ -331,5 +331,9 @@ ApplicationWindow {
             window.quitting = true
             Qt.quit()
         }
+
+        function onNotificationClicked() {
+            window.raiseMainWindow()
+        }
     }
 }

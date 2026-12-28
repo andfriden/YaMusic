@@ -80,7 +80,8 @@ AppController::AppController(YandexAuth *auth, AccountService *accountService, Q
                                m_playerService, this)),
       m_themeController(new ThemeController(this)),
       m_accentController(new AccentController(m_playerAccentService, m_playbackController, this)),
-      m_downloadService(new DownloadService(m_streamService, this)),
+      m_connectivity(new ConnectivityMonitor(this)),
+      m_downloadService(new DownloadService(m_streamService, m_connectivity, this)),
       m_updateController(new UpdateController(this)),
       m_crashReporter(new CrashReporter(this)),
       m_preloadController(new PreloadController(m_playbackController->trackCache(),
@@ -149,6 +150,140 @@ AppController::AppController(YandexAuth *auth, AccountService *accountService, Q
           &AppController::closeToTrayChanged);
   connect(m_settings, &AppSettingsController::showStatusMessagesChanged, this,
           &AppController::showStatusMessagesChanged);
+
+  // Интеграция с ОС: уведомления о смене трека, Dock и автозапуск.
+  m_systemIntegrationController =
+      new SystemIntegrationController(m_playbackController, m_settings, this);
+  connect(m_systemIntegrationController, &SystemIntegrationController::raiseWindowRequested, this,
+          &AppController::raiseWindowRequested);
+
+  // Глобальные горячие клавиши: действия плеера доступны, даже когда окно
+  // не в фокусе. Сочетания хранятся и проверяются в HotkeysController.
+  m_hotkeysController = new HotkeysController(nullptr, this);
+  m_hotkeysController->setActionHandler([this](const QString &actionId) {
+    if (actionId == QLatin1String("playPause")) {
+      if (isPlaying()) {
+        pause();
+      } else {
+        play();
+      }
+    } else if (actionId == QLatin1String("next")) {
+      next();
+    } else if (actionId == QLatin1String("previous")) {
+      previous();
+    } else if (actionId == QLatin1String("volumeUp")) {
+      setVolume(qMin(1.0f, volume() + 0.05f));
+    } else if (actionId == QLatin1String("volumeDown")) {
+      setVolume(qMax(0.0f, volume() - 0.05f));
+    } else if (actionId == QLatin1String("showWindow")) {
+      emit raiseWindowRequested();
+    } else if (actionId == QLatin1String("like")) {
+      const QString trackId = currentTrackId();
+      if (!trackId.isEmpty()) toggleLike(trackId, currentTrackLiked());
+    } else if (actionId == QLatin1String("dislike")) {
+      const QString trackId = currentTrackId();
+      if (!trackId.isEmpty()) toggleDislike(trackId, isTrackDisliked(trackId));
+    } else if (actionId == QLatin1String("download")) {
+      downloadCurrentTrack();
+    }
+  });
+
+  // Локальная музыка: выбранные папки, фоновый скан и индекс. Локальные
+  // треки играют через общую очередь и плеер, но не уходят в API Яндекса.
+  m_localMusicController = new LocalMusicController(this);
+  connect(m_localMusicController, &LocalMusicController::playRequested, this,
+          [this](const QList<Track> &tracks, int index) {
+            m_personalController->deactivateMyWave();
+            m_playbackController->playFromSource(
+                tracks, index, QCoreApplication::translate("YaMusic", "Локальная музыка"),
+                QStringLiteral("local"));
+          });
+  connect(m_localMusicController, &LocalMusicController::statusChanged, this,
+          &AppController::statusChanged);
+
+  // Офлайн: состояние сети, очередь отложенных операций и скачанные треки.
+  m_downloadAlbumService = new AlbumService(m_auth, this);
+  m_outbox = new OutboxService(this);
+  m_outbox->setOnline(m_connectivity->isOnline());
+
+  connect(m_connectivity, &ConnectivityMonitor::onlineChanged, this, [this]() {
+    if (m_outbox != nullptr) m_outbox->setOnline(m_connectivity->isOnline());
+  });
+
+  m_playbackController->setDownloadService(m_downloadService);
+  m_playbackController->setConnectivityMonitor(m_connectivity);
+  m_playbackController->setPlayReportSink([this](const PlayReport &report) {
+    if (m_outbox != nullptr) {
+      m_outbox->enqueue(QStringLiteral("play_report"),
+                        OutboxService::playReportToJson(report));
+    }
+  });
+
+  m_outbox->setExecutor([this](const OutboxOperation &operation, OutboxCallback callback) {
+    executeOutboxOperation(operation, std::move(callback));
+  });
+
+  connect(m_likesService, &LikesService::mutationFinished, this,
+          [this](const QString &operation, const QString &targetId, bool ok,
+                 const QString &error, int httpStatus) {
+            if (operation != m_outboxPendingOperation) return;
+            if (!m_outboxPendingTarget.isEmpty() && targetId != m_outboxPendingTarget) return;
+            finishOutboxOperation(outboxResultFor(ok, httpStatus, error),
+                                  ok ? QString() : error);
+          });
+
+  connect(m_playlistService, &PlaylistService::mutationFinished, this,
+          [this](const QString &operation, bool ok, const QString &error, int httpStatus) {
+            if (operation != m_outboxPendingOperation) return;
+
+            QString message = error;
+            if (!ok && httpStatus == 409 && operation.startsWith(QLatin1String("playlist_"))) {
+              message = QCoreApplication::translate(
+                  "YaMusic", "Плейлист изменён на другом устройстве — изменение не применено");
+            }
+
+            finishOutboxOperation(outboxResultFor(ok, httpStatus, error),
+                                  ok ? QString() : message);
+          });
+
+  connect(m_trackService, &TrackService::playbackReported, this, [this](bool ok) {
+    if (m_outboxPendingOperation != QLatin1String("play_report")) return;
+    finishOutboxOperation(
+        ok ? OutboxResult::Success : OutboxResult::RetryableError,
+        ok ? QString()
+           : QCoreApplication::translate("YaMusic",
+                                          "Не удалось отправить отчёт о прослушивании"));
+  });
+
+  connect(m_downloadAlbumService, &AlbumService::albumReceived, this,
+          [this](const AlbumDetails &album) {
+            if (m_downloadAlbumPendingId.isEmpty()) return;
+            m_downloadAlbumPendingId.clear();
+
+            QList<Track> tracks;
+            for (const Track &track : album.tracks) {
+              if (!track.id.isEmpty() && track.available) tracks.append(track);
+            }
+
+            if (tracks.isEmpty()) {
+              emit statusChanged(
+                  QCoreApplication::translate("YaMusic", "В альбоме нет треков для скачивания"));
+              return;
+            }
+
+            m_downloadService->enqueueTracks(tracks, QStringLiteral("album"), album.album.title);
+          });
+
+  connect(m_downloadAlbumService, &AlbumService::errorOccurred, this,
+          [this](const QString &message) {
+            if (m_downloadAlbumPendingId.isEmpty()) return;
+            m_downloadAlbumPendingId.clear();
+            emit statusChanged(
+                QCoreApplication::translate("YaMusic", "Не удалось загрузить альбом: %1")
+                    .arg(message));
+          });
+
+  if (m_outbox->count() > 0) m_outbox->flush();
 
   m_statsController = new StatsController(this);
   m_podcastsController = new PodcastsController(m_auth, this);
@@ -316,12 +451,18 @@ AppController::AppController(YandexAuth *auth, AccountService *accountService, Q
 }
 
 void AppController::toggleLike(const QString &trackId, bool liked) {
+  const QString id = trackId.trimmed();
+
+  if (isLocalTrackId(id)) {
+    emit statusChanged(QCoreApplication::translate(
+        "YaMusic", "Локальные треки не синхронизируются с Яндекс Музыкой"));
+    return;
+  }
+
   if (m_accountUid.isEmpty()) {
     emit statusChanged(QCoreApplication::translate("YaMusic", "Пользователь не авторизован"));
     return;
   }
-
-  const QString id = trackId.trimmed();
 
   if (id.isEmpty()) {
     emit statusChanged(QCoreApplication::translate("YaMusic", "ID трека не указан"));
@@ -329,12 +470,15 @@ void AppController::toggleLike(const QString &trackId, bool liked) {
   }
 
   const bool wasLiked = liked;
+  const bool nowLiked = !wasLiked;
 
-  if (wasLiked) {
-    m_likesService->removeLike(m_accountUid, id);
-  } else {
-    m_likesService->addLike(m_accountUid, id);
-  }
+  m_likesService->applyTrackLikedLocally(id, nowLiked);
+
+  QJsonObject payload;
+  payload.insert(QStringLiteral("uid"), m_accountUid);
+  payload.insert(QStringLiteral("trackId"), id);
+  payload.insert(QStringLiteral("liked"), nowLiked);
+  enqueueOutboxOperation(QStringLiteral("like_track"), payload);
 
   // Фидбек ротора: станция запоминает, что трек понравился/не понравился.
   if (m_playbackController->queueService()->sourceType() == "station") {
@@ -343,12 +487,18 @@ void AppController::toggleLike(const QString &trackId, bool liked) {
 }
 
 void AppController::toggleDislike(const QString &trackId, bool disliked) {
+  const QString id = trackId.trimmed();
+
+  if (isLocalTrackId(id)) {
+    emit statusChanged(QCoreApplication::translate(
+        "YaMusic", "Локальные треки не синхронизируются с Яндекс Музыкой"));
+    return;
+  }
+
   if (m_accountUid.isEmpty()) {
     emit statusChanged(QCoreApplication::translate("YaMusic", "Пользователь не авторизован"));
     return;
   }
-
-  const QString id = trackId.trimmed();
 
   if (id.isEmpty()) {
     emit statusChanged(QCoreApplication::translate("YaMusic", "ID трека не указан"));
@@ -356,12 +506,15 @@ void AppController::toggleDislike(const QString &trackId, bool disliked) {
   }
 
   const bool wasDisliked = disliked;
+  const bool nowDisliked = !wasDisliked;
 
-  if (wasDisliked) {
-    m_likesService->removeDislike(m_accountUid, id);
-  } else {
-    m_likesService->addDislike(m_accountUid, id);
-  }
+  m_likesService->applyTrackDislikedLocally(id, nowDisliked);
+
+  QJsonObject payload;
+  payload.insert(QStringLiteral("uid"), m_accountUid);
+  payload.insert(QStringLiteral("trackId"), id);
+  payload.insert(QStringLiteral("disliked"), nowDisliked);
+  enqueueOutboxOperation(QStringLiteral("dislike_track"), payload);
 
   // Фидбек ротора: станция и Моя волна запоминают дизлайк.
   if (m_playbackController->queueService()->sourceType() == "station") {
@@ -539,11 +692,14 @@ void AppController::toggleAlbumLike() {
     return;
   }
 
-  if (m_likesService->isAlbumLiked(albumId)) {
-    m_likesService->removeAlbumLike(m_accountUid, albumId);
-  } else {
-    m_likesService->addAlbumLike(m_accountUid, albumId);
-  }
+  const bool nowLiked = !m_likesService->isAlbumLiked(albumId);
+  m_likesService->applyAlbumLikedLocally(albumId, nowLiked);
+
+  QJsonObject payload;
+  payload.insert(QStringLiteral("uid"), m_accountUid);
+  payload.insert(QStringLiteral("albumId"), albumId);
+  payload.insert(QStringLiteral("liked"), nowLiked);
+  enqueueOutboxOperation(QStringLiteral("like_album"), payload);
 }
 
 void AppController::toggleArtistLike() {
@@ -553,11 +709,14 @@ void AppController::toggleArtistLike() {
     return;
   }
 
-  if (m_likesService->isArtistLiked(artistId)) {
-    m_likesService->removeArtistLike(m_accountUid, artistId);
-  } else {
-    m_likesService->addArtistLike(m_accountUid, artistId);
-  }
+  const bool nowLiked = !m_likesService->isArtistLiked(artistId);
+  m_likesService->applyArtistLikedLocally(artistId, nowLiked);
+
+  QJsonObject payload;
+  payload.insert(QStringLiteral("uid"), m_accountUid);
+  payload.insert(QStringLiteral("artistId"), artistId);
+  payload.insert(QStringLiteral("liked"), nowLiked);
+  enqueueOutboxOperation(QStringLiteral("like_artist"), payload);
 }
 
 QString AppController::playbackSourceTitle() const {
@@ -728,6 +887,26 @@ PodcastsController *AppController::podcastsController() const {
 
 PlaylistImportController *AppController::importController() const {
   return m_importController;
+}
+
+SystemIntegrationController *AppController::systemIntegrationController() const {
+  return m_systemIntegrationController;
+}
+
+HotkeysController *AppController::hotkeysController() const {
+  return m_hotkeysController;
+}
+
+LocalMusicController *AppController::localMusicController() const {
+  return m_localMusicController;
+}
+
+bool AppController::currentTrackIsLocal() const {
+  return m_playbackController->currentTrack().isLocal();
+}
+
+bool AppController::isLocalTrack(const QString &trackId) const {
+  return isLocalTrackId(trackId.trimmed());
 }
 
 WebRemoteController *AppController::webRemoteController() const {
@@ -953,6 +1132,12 @@ void AppController::downloadCurrentTrack() {
   const Track track =
       m_playbackController->currentTrack();
 
+  if (track.isLocal()) {
+    emit statusChanged(
+        QCoreApplication::translate("YaMusic", "Локальный трек уже находится на диске"));
+    return;
+  }
+
   if (track.id.isEmpty()) {
     emit statusChanged(QCoreApplication::translate("YaMusic", "Нет трека для скачивания"));
     return;
@@ -965,6 +1150,12 @@ void AppController::downloadTrack(const QString &trackId, const QString &title,
                                   const QString &artist, const QString &album,
                                   const QString &coverUri, int durationMs) {
   const QString id = trackId.trimmed();
+
+  if (isLocalTrackId(id)) {
+    emit statusChanged(
+        QCoreApplication::translate("YaMusic", "Локальный трек уже находится на диске"));
+    return;
+  }
 
   if (id.isEmpty()) {
     emit statusChanged(QCoreApplication::translate("YaMusic", "Нет трека для скачивания"));
@@ -994,6 +1185,223 @@ void AppController::downloadTrack(const QString &trackId, const QString &title,
 
 DownloadService *AppController::downloadService() const {
   return m_downloadService;
+}
+
+ConnectivityMonitor *AppController::connectivity() const {
+  return m_connectivity;
+}
+
+OutboxService *AppController::outbox() const {
+  return m_outbox;
+}
+
+void AppController::downloadCurrentAlbum() {
+  if (m_albumController->albumId().isEmpty() || m_albumController->albumModel() == nullptr) {
+    emit statusChanged(QCoreApplication::translate("YaMusic", "Альбом не загружен"));
+    return;
+  }
+
+  QList<Track> tracks;
+
+  for (const Track &track : m_albumController->albumModel()->sourceTracks()) {
+    if (!track.id.isEmpty() && track.available) tracks.append(track);
+  }
+
+  if (tracks.isEmpty()) {
+    emit statusChanged(
+        QCoreApplication::translate("YaMusic", "В альбоме нет треков для скачивания"));
+    return;
+  }
+
+  m_downloadService->enqueueTracks(tracks, QStringLiteral("album"),
+                                   m_albumController->albumTitle());
+}
+
+void AppController::downloadCurrentPlaylist() {
+  PlaylistModel *model = m_libraryController->playlistModel();
+
+  if (model == nullptr || m_libraryController->currentPlaylistKind() <= 0) {
+    emit statusChanged(QCoreApplication::translate("YaMusic", "Плейлист не загружен"));
+    return;
+  }
+
+  QList<Track> tracks;
+
+  for (const Track &track : model->sourceTracks()) {
+    if (!track.id.isEmpty() && track.available) tracks.append(track);
+  }
+
+  if (tracks.isEmpty()) {
+    emit statusChanged(
+        QCoreApplication::translate("YaMusic", "В плейлисте нет треков для скачивания"));
+    return;
+  }
+
+  m_downloadService->enqueueTracks(tracks, QStringLiteral("playlist"),
+                                   m_libraryController->currentPlaylistTitle());
+}
+
+void AppController::downloadAlbum(const QString &albumId) {
+  const QString id = albumId.trimmed();
+  if (id.isEmpty()) return;
+
+  if (m_albumController != nullptr && m_albumController->albumId() == id &&
+      m_albumController->albumModel() != nullptr &&
+      !m_albumController->albumModel()->sourceTracks().isEmpty()) {
+    downloadCurrentAlbum();
+    return;
+  }
+
+  if (!m_downloadAlbumPendingId.isEmpty()) return;
+
+  m_downloadAlbumService->loadAlbum(id);
+  m_downloadAlbumPendingId = id;
+}
+
+QString AppController::enqueueOutboxOperation(const QString &type, const QJsonObject &payload) {
+  if (m_outbox == nullptr) return {};
+
+  if (m_connectivity != nullptr && !m_connectivity->isOnline()) {
+    emit statusChanged(QCoreApplication::translate(
+        "YaMusic", "Нет сети — действие сохранено и отправится после подключения"));
+  }
+
+  return m_outbox->enqueue(type, payload);
+}
+
+void AppController::executeOutboxOperation(const OutboxOperation &operation,
+                                           OutboxCallback callback) {
+  m_outboxCallback = std::move(callback);
+  m_outboxPendingOperation = operation.type;
+  m_outboxPendingTarget.clear();
+
+  const QJsonObject payload = operation.payload;
+
+  if (operation.type == QLatin1String("like_track") ||
+      operation.type == QLatin1String("dislike_track")) {
+    const QString uid = payload.value(QStringLiteral("uid")).toString();
+    const QString trackId = payload.value(QStringLiteral("trackId")).toString();
+    m_outboxPendingTarget = trackId;
+
+    if (operation.type == QLatin1String("like_track")) {
+      if (payload.value(QStringLiteral("liked")).toBool()) {
+        m_likesService->addLike(uid, trackId);
+      } else {
+        m_likesService->removeLike(uid, trackId);
+      }
+    } else {
+      if (payload.value(QStringLiteral("disliked")).toBool()) {
+        m_likesService->addDislike(uid, trackId);
+      } else {
+        m_likesService->removeDislike(uid, trackId);
+      }
+    }
+    return;
+  }
+
+  if (operation.type == QLatin1String("like_album")) {
+    const QString uid = payload.value(QStringLiteral("uid")).toString();
+    const QString albumId = payload.value(QStringLiteral("albumId")).toString();
+    m_outboxPendingTarget = albumId;
+
+    if (payload.value(QStringLiteral("liked")).toBool()) {
+      m_likesService->addAlbumLike(uid, albumId);
+    } else {
+      m_likesService->removeAlbumLike(uid, albumId);
+    }
+    return;
+  }
+
+  if (operation.type == QLatin1String("like_artist")) {
+    const QString uid = payload.value(QStringLiteral("uid")).toString();
+    const QString artistId = payload.value(QStringLiteral("artistId")).toString();
+    m_outboxPendingTarget = artistId;
+
+    if (payload.value(QStringLiteral("liked")).toBool()) {
+      m_likesService->addArtistLike(uid, artistId);
+    } else {
+      m_likesService->removeArtistLike(uid, artistId);
+    }
+    return;
+  }
+
+  if (operation.type == QLatin1String("play_report")) {
+    const PlayReport report = OutboxService::playReportFromJson(payload);
+
+    if (report.trackId.trimmed().isEmpty() || report.uid.trimmed().isEmpty() ||
+        m_auth == nullptr || !m_auth->isAuthenticated()) {
+      finishOutboxOperation(
+          OutboxResult::Conflict,
+          QCoreApplication::translate(
+              "YaMusic", "Отчёт о прослушивании не отправлен: требуется вход"));
+      return;
+    }
+
+    m_trackService->reportPlayback(report);
+    return;
+  }
+
+  const QString uid = payload.value(QStringLiteral("uid")).toString().trimmed();
+  const int kind = payload.value(QStringLiteral("kind")).toInt();
+
+  if (operation.type == QLatin1String("playlist_add_track")) {
+    m_playlistService->addTracksToPlaylist(
+        uid, kind, {payload.value(QStringLiteral("trackId")).toString()},
+        {payload.value(QStringLiteral("albumId")).toString()},
+        payload.value(QStringLiteral("revision")).toInt(1));
+    return;
+  }
+
+  if (operation.type == QLatin1String("playlist_remove_track")) {
+    m_playlistService->removeTrackFromPlaylist(
+        uid, kind, payload.value(QStringLiteral("trackIndex")).toInt(-1),
+        payload.value(QStringLiteral("revision")).toInt(1));
+    return;
+  }
+
+  if (operation.type == QLatin1String("playlist_create")) {
+    m_playlistService->createPlaylist(uid, payload.value(QStringLiteral("title")).toString());
+    return;
+  }
+
+  if (operation.type == QLatin1String("playlist_rename")) {
+    m_playlistService->renamePlaylist(uid, kind,
+                                      payload.value(QStringLiteral("title")).toString());
+    return;
+  }
+
+  if (operation.type == QLatin1String("playlist_delete")) {
+    m_playlistService->deletePlaylist(uid, kind);
+    return;
+  }
+
+  finishOutboxOperation(OutboxResult::Conflict,
+                        QCoreApplication::translate("YaMusic", "Неизвестная операция очереди"));
+}
+
+void AppController::finishOutboxOperation(OutboxResult result, const QString &error) {
+  OutboxCallback callback = std::move(m_outboxCallback);
+  m_outboxCallback = nullptr;
+  m_outboxPendingOperation.clear();
+  m_outboxPendingTarget.clear();
+
+  if (callback) callback(result, error);
+}
+
+OutboxResult AppController::outboxResultFor(bool ok, int httpStatus,
+                                            const QString &error) const {
+  Q_UNUSED(error);
+
+  if (ok) return OutboxResult::Success;
+
+  // Сеть/таймаут/серверные ошибки и лимиты — можно повторить.
+  if (httpStatus == 0 || httpStatus == 408 || httpStatus == 429 || httpStatus >= 500) {
+    return OutboxResult::RetryableError;
+  }
+
+  // Постоянный отказ (в том числе 409 — конфликт ревизии плейлиста):
+  // не повторяем автоматически, ждём решения пользователя.
+  return OutboxResult::Conflict;
 }
 
 qint64 AppController::position() const {

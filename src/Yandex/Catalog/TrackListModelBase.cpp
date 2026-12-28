@@ -89,6 +89,10 @@ QList<Track> TrackListModelBase::tracks() const {
   return m_tracks;
 }
 
+QList<Track> TrackListModelBase::sourceTracks() const {
+  return m_sourceTracks;
+}
+
 int TrackListModelBase::count() const {
   return m_tracks.size();
 }

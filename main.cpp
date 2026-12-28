@@ -114,6 +114,12 @@ int main(int argc, char *argv[])
         QObject::connect(&singleInstance, &SingleInstanceGuard::raiseRequested, root, [root]() {
             QMetaObject::invokeMethod(root, "raiseMainWindow");
         });
+
+        // Клик по уведомлению о смене трека или по иконке Dock (macOS)
+        // возвращает окно из трея или из-за других окон.
+        QObject::connect(&appController, &AppController::raiseWindowRequested, root, [root]() {
+            QMetaObject::invokeMethod(root, "raiseMainWindow");
+        });
     }
 
     return QGuiApplication::exec();

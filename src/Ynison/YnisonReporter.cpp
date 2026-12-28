@@ -78,6 +78,13 @@ void YnisonReporter::stop() {
 
 void YnisonReporter::onPlaybackStarted() {
   m_playing = true;
+
+  // Локальный трек (или очередь с локальными треками) не уходит в API.
+  if (currentTrackIsLocal()) {
+    m_progressTimer.stop();
+    return;
+  }
+
   m_progressTimer.start();
 
   // Захватываем активность устройства — именно активное устройство-плеер
@@ -92,12 +99,19 @@ void YnisonReporter::onPlaybackStarted() {
 void YnisonReporter::onPlaybackPaused() {
   m_playing = false;
   m_progressTimer.stop();
+
+  if (currentTrackIsLocal())
+    return;
+
   publishStatus(true);
 }
 
 void YnisonReporter::onPlaybackFinished() {
   m_playing = false;
   m_progressTimer.stop();
+
+  if (currentTrackIsLocal() || hasLocalTracks())
+    return;
 
   // Финальный прогресс на длительности трека — сервер фиксирует
   // завершённое прослушивание в истории.
@@ -117,6 +131,9 @@ void YnisonReporter::onTrackChanged() {
 
   m_currentTrackId = m_queue->currentTrack().id;
 
+  if (currentTrackIsLocal())
+    return;
+
   // Публикуем очередь только когда плеер реально играет.
   if (m_playing)
     publishQueueState();
@@ -131,6 +148,9 @@ void YnisonReporter::onProgressTick() {
   if (!m_playing)
     return;
 
+  if (currentTrackIsLocal() || hasLocalTracks())
+    return;
+
   const qint64 positionMs = m_player->position();
   const qint64 durationMs = m_player->duration();
 
@@ -142,11 +162,33 @@ void YnisonReporter::onProgressTick() {
   m_client->sendPlayingStatus(progressMs, durationMs, false);
 }
 
+bool YnisonReporter::currentTrackIsLocal() const {
+  return m_queue != nullptr && m_queue->currentTrack().isLocal();
+}
+
+bool YnisonReporter::hasLocalTracks() const {
+  if (m_queue == nullptr)
+    return false;
+
+  const QList<Track> tracks = m_queue->tracks();
+  for (const Track &track : tracks) {
+    if (track.isLocal())
+      return true;
+  }
+  return false;
+}
+
 void YnisonReporter::publishQueueState() {
+  if (hasLocalTracks())
+    return;
+
   m_client->sendPlayerState(buildPlayerState());
 }
 
 void YnisonReporter::publishStatus(bool paused) {
+  if (currentTrackIsLocal())
+    return;
+
   const qint64 durationMs = m_player->duration();
   if (durationMs <= 0)
     return;

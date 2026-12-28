@@ -259,6 +259,8 @@ Item {
                 return "../Pages/LibraryPage.qml"
             case "playlists":
                 return "../Pages/PlaylistsPage.qml"
+            case "local":
+                return "../Pages/LocalMusicPage.qml"
             case "releases":
                 return "../Pages/ReleasesPage.qml"
             case "genres":
@@ -271,6 +273,8 @@ Item {
                 return "../Pages/SportPage.qml"
             case "stats":
                 return "../Pages/StatisticsPage.qml"
+            case "downloads":
+                return "../Pages/DownloadsPage.qml"
             case "settings":
                 return "../Pages/SettingsPage.qml"
             default:
@@ -303,11 +307,13 @@ Item {
             case "home":
             case "search":
             case "playlists":
+            case "local":
             case "releases":
             case "genres":
             case "sport":
             case "liked":
             case "stats":
+            case "downloads":
             case "settings":
             default:
                 return "home"

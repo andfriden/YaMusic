@@ -53,7 +53,19 @@ struct Track {
   // подкастов сервер отдаёт available=false, а звук даёт только в Яндекс
   // Книгах — запрос за стримом по такому треку вернёт 403 no-rights.
   bool available = true;
+
+  // Путь к файлу на диске: непустой только у треков из локальной папки.
+  // Такие треки играют с диска и никогда не отправляются в API Яндекса
+  // (ни статистика, ни Ynison, ни лайки/дизлайки, ни скачивание).
+  QString localPath;
+
+  bool isLocal() const { return !localPath.trimmed().isEmpty(); }
 };
+
+// Локальные треки получают идентификатор вида local-<sha1 пути>.
+inline bool isLocalTrackId(const QString &trackId) {
+  return trackId.startsWith(QStringLiteral("local-"));
+}
 
 // Все исполнители трека в виде списка карт {"id", "name"} для QML.
 // Пустые имена пропускаются, порядок сохраняется.

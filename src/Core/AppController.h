@@ -3,6 +3,9 @@
 #include "../Models/Track.h"
 #include "../Playback/PlaybackController.h"
 #include "../Download/DownloadService.h"
+#include "../Offline/ConnectivityMonitor.h"
+#include "../Offline/OutboxService.h"
+#include <QJsonObject>
 #include "../Yandex/Catalog/SearchAlbumsModel.h"
 #include "../Yandex/Catalog/SearchArtistsModel.h"
 #include "../Yandex/Catalog/SearchPlaylistsModel.h"
@@ -35,6 +38,9 @@
 #include "ThemeController.h"
 #include "UpdateController.h"
 #include "WaveSettingsController.h"
+#include "../Integration/HotkeysController.h"
+#include "../Integration/SystemIntegrationController.h"
+#include "../Local/LocalMusicController.h"
 #include "../WebRemote/WebRemoteController.h"
 #include <QObject>
 #include <QString>
@@ -120,6 +126,10 @@ class AppController : public QObject {
   Q_PROPERTY(PodcastsController *podcastsController READ podcastsController CONSTANT)
   Q_PROPERTY(PlaylistImportController *importController READ importController CONSTANT)
   Q_PROPERTY(WebRemoteController *webRemoteController READ webRemoteController CONSTANT)
+  Q_PROPERTY(SystemIntegrationController *systemIntegrationController READ
+                 systemIntegrationController CONSTANT)
+  Q_PROPERTY(HotkeysController *hotkeysController READ hotkeysController CONSTANT)
+  Q_PROPERTY(LocalMusicController *localMusicController READ localMusicController CONSTANT)
 
   Q_PROPERTY(QString currentPlaylistTitle READ currentPlaylistTitle NOTIFY currentPlaylistChanged)
   Q_PROPERTY(
@@ -156,6 +166,7 @@ class AppController : public QObject {
   Q_PROPERTY(QString currentTrackAlbumId READ currentTrackAlbumId NOTIFY currentTrackChanged)
   Q_PROPERTY(QString currentTrackCoverUri READ currentTrackCoverUri NOTIFY currentTrackChanged)
   Q_PROPERTY(bool currentTrackLiked READ currentTrackLiked NOTIFY currentTrackChanged)
+  Q_PROPERTY(bool currentTrackIsLocal READ currentTrackIsLocal NOTIFY currentTrackChanged)
 
   // Счётчик изменений списка дизлайков: состояние дизлайка трека не лежит
   // в моделях (у него нет отдельного раздела), поэтому QML спрашивает его
@@ -217,6 +228,8 @@ class AppController : public QObject {
   // Скачивание текущего трека (с тегами и артворком).
   Q_PROPERTY(
       DownloadService *downloadService READ downloadService CONSTANT)
+  Q_PROPERTY(ConnectivityMonitor *connectivity READ connectivity CONSTANT)
+  Q_PROPERTY(OutboxService *outbox READ outbox CONSTANT)
 
   Q_PROPERTY(QString playbackSourceTitle READ playbackSourceTitle NOTIFY playbackSourceChanged)
   Q_PROPERTY(QString playbackSourceType READ playbackSourceType NOTIFY playbackSourceChanged)
@@ -317,6 +330,13 @@ public:
                                  const QString &coverUri, int durationMs);
 
   DownloadService *downloadService() const;
+  ConnectivityMonitor *connectivity() const;
+  OutboxService *outbox() const;
+
+  // Скачивание альбома и плейлиста в очередь загрузок.
+  Q_INVOKABLE void downloadCurrentAlbum();
+  Q_INVOKABLE void downloadCurrentPlaylist();
+  Q_INVOKABLE void downloadAlbum(const QString &albumId);
 
   QString playbackSourceTitle() const;
   QString playbackSourceType() const;
@@ -364,6 +384,10 @@ public:
   PodcastsController *podcastsController() const;
   PlaylistImportController *importController() const;
   WebRemoteController *webRemoteController() const;
+  SystemIntegrationController *systemIntegrationController() const;
+  HotkeysController *hotkeysController() const;
+  LocalMusicController *localMusicController() const;
+  bool currentTrackIsLocal() const;
 
   bool isSearching() const;
   bool isPlaying() const;
@@ -389,6 +413,8 @@ public:
   Q_INVOKABLE bool isAiArtist(const QString &artistId) const;
   Q_INVOKABLE bool currentTrackIsAi() const;
   Q_INVOKABLE bool isTrackUncensored(const QString &trackId) const;
+  // Локальный трек (из выбранных папок) не синхронизируется с API Яндекса.
+  Q_INVOKABLE bool isLocalTrack(const QString &trackId) const;
 
   bool hideAiTracks() const;
   void setHideAiTracks(bool enabled);
@@ -540,6 +566,9 @@ signals:
 
   void streamQualityInfoChanged();
 
+  // Поднять главное окно: клик по уведомлению или иконке Dock.
+  void raiseWindowRequested();
+
 private:
   void connectAccount();
   void connectSearch();
@@ -557,6 +586,13 @@ private:
   bool isAiTrack(const Track &track) const;
   // Автодизлайк/пропуск для текущего трека (если включены).
   void handleAiTrackPolicy();
+
+  // Очередь отложенных операций: enqueue, выполнение через сервисы и
+  // классификация результата (повтор/конфликт).
+  QString enqueueOutboxOperation(const QString &type, const QJsonObject &payload);
+  void executeOutboxOperation(const OutboxOperation &operation, OutboxCallback callback);
+  void finishOutboxOperation(OutboxResult result, const QString &error);
+  OutboxResult outboxResultFor(bool ok, int httpStatus, const QString &error) const;
 
   YandexAuth *m_auth;
   AccountService *m_accountService;
@@ -604,12 +640,22 @@ private:
   PlaybackSettingsController *m_playbackSettingsController = nullptr;
   SleepTimerController *m_sleepTimerController = nullptr;
   WaveSettingsController *m_waveSettingsController = nullptr;
+  ConnectivityMonitor *m_connectivity = nullptr;
   DownloadService *m_downloadService = nullptr;
+  OutboxService *m_outbox = nullptr;
+  AlbumService *m_downloadAlbumService = nullptr;
+  QString m_downloadAlbumPendingId;
+  OutboxCallback m_outboxCallback;
+  QString m_outboxPendingOperation;
+  QString m_outboxPendingTarget;
   StatsController *m_statsController = nullptr;
   PodcastsController *m_podcastsController = nullptr;
   PlaylistImportController *m_importController = nullptr;
   SearchService *m_webRemoteSearchService = nullptr;
   WebRemoteController *m_webRemoteController = nullptr;
+  SystemIntegrationController *m_systemIntegrationController = nullptr;
+  HotkeysController *m_hotkeysController = nullptr;
+  LocalMusicController *m_localMusicController = nullptr;
 
   YnisonClient *m_ynisonClient = nullptr;
   YnisonReporter *m_ynisonReporter = nullptr;

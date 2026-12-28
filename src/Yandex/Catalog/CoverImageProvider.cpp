@@ -162,6 +162,17 @@ void CoverImageResponse::load() {
     emit finished();
     return;
   }
+  // 0) Локальная обложка (вложенная картинка локального трека): читаем
+  // файл напрямую, без сети.
+  if (m_url.startsWith(QStringLiteral("file://"))) {
+    QImage image;
+    if (image.load(QUrl(m_url).toLocalFile()) && !image.isNull()) {
+      CoverCache::instance().store(m_url, image);
+      m_image = m_circular ? makeCircular(image) : image;
+    }
+    emit finished();
+    return;
+  }
   // 1) Пытаемся достать из кэша (память + диск).
   const QImage cached = CoverCache::instance().find(m_url);
 
@@ -237,11 +248,20 @@ QString CoverImageProvider::createUrl(QString uri) const {
   if (uri.isEmpty()) {
     return {};
   }
+  // Локальная обложка приходит уже готовым file:// URL: процентное
+  // экранирование в пути (пробелы, кириллица) трогать нельзя.
+  if (uri.trimmed().startsWith(QStringLiteral("file://"))) {
+    return uri.trimmed();
+  }
   // QML может передать avatars.yandex.net/.../%%
   // в виде avatars.yandex.net/.../%25%25 —
   // сначала раскодируем процентное экранирование.
   QString normalized = QUrl::fromPercentEncoding(uri.toUtf8());
   normalized = normalized.trimmed();
+
+  if (normalized.startsWith(QStringLiteral("file://"))) {
+    return normalized;
+  }
 
   // Яндекс Музыка использует %% как плейсхолдер размера картинки.
   normalized.replace("%%", "200x200");

@@ -95,6 +95,10 @@ if(UNIX AND NOT APPLE)
             DBus
     )
 
+    # Глобальные горячие клавиши в X11-сессии (XGrabKey). Без X11-заголовков
+    # собирается заглушка, которая честно сообщает об отсутствии поддержки.
+    find_package(X11 QUIET)
+
 endif()
 
 # Каталог модулей CMake (включая FindTagLib.cmake) — объявляем до
@@ -291,6 +295,14 @@ set(
         src/Tray/TrayController.cpp
         src/Tray/LinuxTray.cpp
 
+        # Integration (ОС: уведомления, Dock, автозапуск)
+        src/Integration/SystemIntegrationController.cpp
+        src/Integration/DockController.cpp
+        src/Integration/HotkeysController.cpp
+        src/Integration/GlobalHotkeyBackend.cpp
+        src/Notifications/NotificationBackend.cpp
+        src/Notifications/TrackNotificationService.cpp
+
         # Models
         src/Models/Account.cpp
         src/Models/PersonalPlaylist.cpp
@@ -306,8 +318,18 @@ set(
         src/Import/TrackSimilarity.cpp
 
         # Download
+        src/Download/DownloadPaths.cpp
         src/Download/DownloadService.cpp
         src/Download/TagWriter.cpp
+
+        # Offline (сеть и очередь отложенных операций)
+        src/Offline/ConnectivityMonitor.cpp
+        src/Offline/OutboxService.cpp
+
+        # Local (локальная музыка)
+        src/Local/LocalScanner.cpp
+        src/Local/LocalTracksModel.cpp
+        src/Local/LocalMusicController.cpp
 
         # Crash (отчёты о падениях)
         src/Crash/CrashHandler.cpp
@@ -316,6 +338,7 @@ set(
         src/Player/PlayerService.cpp
         src/Player/StreamProxy.cpp
         src/Player/TrackCache.cpp
+        src/Playback/CoverCache.cpp
         src/Playback/MediaControlsController.cpp
         src/Playback/StreamProxyPool.cpp
         src/Playback/PlaybackController.cpp
@@ -435,13 +458,32 @@ if(APPLE)
     list(
             APPEND YAMUSIC_SOURCES
             src/MediaControls/MediaControlsMacOS.mm
+            src/Integration/AutostartMac.mm
+            src/Integration/DockControllerMacOS.mm
+            src/Integration/GlobalHotkeyBackendMacOS.cpp
+            src/Notifications/NotificationBackendMacOS.mm
     )
 
+    # MediaControlsMacOS.mm написан под ручное управление памятью и
+    # проверяет, что ARC выключен; новые файлы используют ARC.
     set_source_files_properties(
             src/MediaControls/MediaControlsMacOS.mm
             PROPERTIES
             LANGUAGE
             OBJCXX
+    )
+
+    set_source_files_properties(
+            src/Integration/AutostartMac.mm
+            src/Integration/DockControllerMacOS.mm
+            src/Notifications/NotificationBackendMacOS.mm
+            PROPERTIES
+            LANGUAGE
+            OBJCXX
+            COMPILE_OPTIONS
+            "-fobjc-arc"
+            SKIP_PRECOMPILE_HEADERS
+            ON
     )
 
 endif()
@@ -451,6 +493,9 @@ if(UNIX AND NOT APPLE)
     list(
             APPEND YAMUSIC_SOURCES
             src/MediaControls/MediaControlsMPRIS.cpp
+            src/Integration/Autostart.cpp
+            src/Integration/GlobalHotkeyBackendLinux.cpp
+            src/Notifications/NotificationBackendLinux.cpp
     )
 
 endif()
@@ -460,6 +505,9 @@ if(WIN32)
     list(
             APPEND YAMUSIC_SOURCES
             src/MediaControls/MediaControlsSMTC.cpp
+            src/Integration/AutostartWin.cpp
+            src/Integration/GlobalHotkeyBackendWindows.cpp
+            src/Notifications/NotificationBackendWindows.cpp
     )
 
     # C++/WinRT (winrt/*.h) is required for full SMTC and only
@@ -621,14 +669,19 @@ set(
         "${YAMUSIC_QML_ROOT}/Pages/HomePage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/SettingsPage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/SettingsRemoteSection.qml"
+        "${YAMUSIC_QML_ROOT}/Pages/SettingsSystemSection.qml"
+        "${YAMUSIC_QML_ROOT}/Pages/SettingsHotkeysSection.qml"
         "${YAMUSIC_QML_ROOT}/Pages/SettingsUpdatesSection.qml"
         "${YAMUSIC_QML_ROOT}/Pages/SettingsProxySection.qml"
         "${YAMUSIC_QML_ROOT}/Pages/SettingsWaveSection.qml"
         "${YAMUSIC_QML_ROOT}/Pages/SettingsQualitySection.qml"
         "${YAMUSIC_QML_ROOT}/Pages/SettingsAudioOutputSection.qml"
+        "${YAMUSIC_QML_ROOT}/Pages/SettingsDownloadsSection.qml"
+        "${YAMUSIC_QML_ROOT}/Pages/DownloadsPage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/SearchPage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/MyWavePage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/LibraryPage.qml"
+        "${YAMUSIC_QML_ROOT}/Pages/LocalMusicPage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/AlbumPage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/ArtistPage.qml"
         "${YAMUSIC_QML_ROOT}/Pages/PlaylistPage.qml"
@@ -854,6 +907,10 @@ if(APPLE)
             PRIVATE
             "-framework MediaPlayer"
             "-framework Cocoa"
+            # Глобальные горячие клавиши: Carbon RegisterEventHotKey.
+            "-framework Carbon"
+            # Уведомления о смене трека: UNUserNotificationCenter.
+            "-framework UserNotifications"
             # Keychain: SecretStore хранит токен и пароль прокси.
             "-framework Security"
     )
@@ -875,6 +932,26 @@ if(UNIX AND NOT APPLE)
             Qt6::DBus
     )
 
+    if(X11_FOUND)
+        target_compile_definitions(
+                appYaMusic
+                PRIVATE
+                YAMUSIC_HAS_X11=1
+        )
+
+        target_include_directories(
+                appYaMusic
+                PRIVATE
+                ${X11_INCLUDE_DIR}
+        )
+
+        target_link_libraries(
+                appYaMusic
+                PRIVATE
+                ${X11_LIBRARIES}
+        )
+    endif()
+
     # Включает реализацию трея через StatusNotifierItem и DBusMenu.
     target_compile_definitions(
             appYaMusic
@@ -891,6 +968,7 @@ if(WIN32)
             appYaMusic
             PRIVATE
             crypt32
+            shell32
     )
 
 endif()
@@ -1979,6 +2057,122 @@ add_test(
 )
 
 qt_add_executable(
+        tst_os_integration
+        tests/tst_os_integration.cpp
+        src/Core/AppSettingsController.cpp
+)
+
+if(APPLE)
+    target_sources(
+            tst_os_integration
+            PRIVATE
+            src/Integration/AutostartMac.mm
+    )
+elseif(UNIX)
+    target_sources(
+            tst_os_integration
+            PRIVATE
+            src/Integration/Autostart.cpp
+    )
+endif()
+
+set_target_properties(
+        tst_os_integration
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_os_integration
+        PRIVATE
+        Qt6::Core
+        Qt6::Test
+)
+
+if(APPLE)
+    target_link_libraries(
+            tst_os_integration
+            PRIVATE
+            "-framework Foundation"
+    )
+endif()
+
+add_test(
+        NAME os_integration
+        COMMAND tst_os_integration
+)
+
+qt_add_executable(
+        tst_hotkeys
+        tests/tst_hotkeys.cpp
+        src/Integration/HotkeysController.cpp
+        src/Integration/GlobalHotkeyBackend.cpp
+)
+
+if(APPLE)
+    target_sources(
+            tst_hotkeys
+            PRIVATE
+            src/Integration/GlobalHotkeyBackendMacOS.cpp
+    )
+    target_link_libraries(
+            tst_hotkeys
+            PRIVATE
+            "-framework Carbon"
+    )
+elseif(WIN32)
+    target_sources(
+            tst_hotkeys
+            PRIVATE
+            src/Integration/GlobalHotkeyBackendWindows.cpp
+    )
+elseif(UNIX)
+    target_sources(
+            tst_hotkeys
+            PRIVATE
+            src/Integration/GlobalHotkeyBackendLinux.cpp
+    )
+    if(X11_FOUND)
+        target_compile_definitions(
+                tst_hotkeys
+                PRIVATE
+                YAMUSIC_HAS_X11=1
+        )
+        target_include_directories(
+                tst_hotkeys
+                PRIVATE
+                ${X11_INCLUDE_DIR}
+        )
+        target_link_libraries(
+                tst_hotkeys
+                PRIVATE
+                ${X11_LIBRARIES}
+        )
+    endif()
+endif()
+
+set_target_properties(
+        tst_hotkeys
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_hotkeys
+        PRIVATE
+        Qt6::Core
+        Qt6::Gui
+        Qt6::Test
+)
+
+add_test(
+        NAME hotkeys
+        COMMAND tst_hotkeys
+)
+
+qt_add_executable(
         tst_track_filter
         tests/tst_track_filter.cpp
         src/Yandex/Catalog/TrackListModelBase.cpp
@@ -2101,6 +2295,66 @@ qt_add_resources(
 add_test(
         NAME web_remote
         COMMAND tst_web_remote
+)
+
+qt_add_executable(
+        tst_local_music
+        tests/tst_local_music.cpp
+        src/Local/LocalScanner.cpp
+        src/Local/LocalTracksModel.cpp
+        src/Local/LocalMusicController.cpp
+        src/Yandex/Catalog/TrackListModelBase.cpp
+        src/Playback/PlaybackState.cpp
+        src/Playback/PlaybackReporter.cpp
+)
+
+set_target_properties(
+        tst_local_music
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_local_music
+        PRIVATE
+        Qt6::Core
+        Qt6::Gui
+        Qt6::Test
+        TagLib::TagLib
+)
+
+add_test(
+        NAME local_music
+        COMMAND tst_local_music
+)
+
+qt_add_executable(
+        tst_offline
+        tests/tst_offline.cpp
+        src/Download/DownloadPaths.cpp
+        src/Offline/ConnectivityMonitor.cpp
+        src/Offline/OutboxService.cpp
+)
+
+set_target_properties(
+        tst_offline
+        PROPERTIES
+        MACOSX_BUNDLE FALSE
+        WIN32_EXECUTABLE FALSE
+)
+
+target_link_libraries(
+        tst_offline
+        PRIVATE
+        Qt6::Core
+        Qt6::Network
+        Qt6::Test
+)
+
+add_test(
+        NAME offline
+        COMMAND tst_offline
 )
 
 # Тесты, которые линкуют SecretStore.cpp, тоже нуждаются в системном хранилище.

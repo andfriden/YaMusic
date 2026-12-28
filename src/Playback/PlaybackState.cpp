@@ -90,6 +90,7 @@ QJsonObject trackToJson(const Track &track) {
   object.insert(QStringLiteral("liked"), track.liked);
   object.insert(QStringLiteral("disliked"), track.disliked);
   object.insert(QStringLiteral("available"), track.available);
+  object.insert(QStringLiteral("localPath"), track.localPath);
   object.insert(QStringLiteral("artists"), artistsToJson(track.artists));
   object.insert(QStringLiteral("albums"), albumsToJson(track.albums));
 
@@ -107,6 +108,7 @@ Track trackFromJson(const QJsonObject &object) {
   track.liked = object.value(QStringLiteral("liked")).toBool(false);
   track.disliked = object.value(QStringLiteral("disliked")).toBool(false);
   track.available = object.value(QStringLiteral("available")).toBool(true);
+  track.localPath = object.value(QStringLiteral("localPath")).toString();
   track.artists = artistsFromJson(object.value(QStringLiteral("artists")).toArray());
   track.albums = albumsFromJson(object.value(QStringLiteral("albums")).toArray());
 

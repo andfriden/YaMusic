@@ -157,6 +157,9 @@ void StreamService::loadDownloadUrl(
             trimmedTrackId,
             url,
             codec);
+      },
+      [this, trimmedTrackId](const QString &message) {
+        emit downloadUrlFailed(trimmedTrackId, message);
       });
 }
 
@@ -168,10 +171,13 @@ void StreamService::requestDownloadInfo(
     const QString &trackId,
     const QString &preferredCodec,
     const std::function<void(const QString &url, const QString &codec, int bitrateKbps)>
-        &onResolved) {
+        &onResolved,
+    const std::function<void(const QString &message)> &onError) {
   if (!ensureAuthenticated()) {
-    emit errorOccurred(
-        QCoreApplication::translate("YaMusic", "Токен Яндекс Музыки не установлен"));
+    const QString error =
+        QCoreApplication::translate("YaMusic", "Токен Яндекс Музыки не установлен");
+    emit errorOccurred(error);
+    if (onError) onError(error);
     return;
   }
 
@@ -180,6 +186,7 @@ void StreamService::requestDownloadInfo(
 
   if (trimmedTrackId.isEmpty()) {
     emit errorOccurred("Track ID is empty");
+    if (onError) onError(QStringLiteral("Track ID is empty"));
     return;
   }
 
@@ -195,14 +202,15 @@ void StreamService::requestDownloadInfo(
       reply,
       &QNetworkReply::finished,
       this,
-      [this, reply, trimmedTrackId, preferredCodec, onResolved]() {
+      [this, reply, trimmedTrackId, preferredCodec, onResolved, onError]() {
         const QByteArray data =
             reply->readAll();
 
         if (reply->error() !=
             QNetworkReply::NoError) {
-          emit errorOccurred(
-              Network::describeReplyError(reply));
+          const QString error = Network::describeReplyError(reply);
+          emit errorOccurred(error);
+          if (onError) onError(error);
 
           reply->deleteLater();
           return;
@@ -220,6 +228,7 @@ void StreamService::requestDownloadInfo(
             !document.isObject()) {
           emit errorOccurred(
               "Invalid stream information response");
+          if (onError) onError(QStringLiteral("Invalid stream information response"));
 
           reply->deleteLater();
           return;
@@ -234,6 +243,7 @@ void StreamService::requestDownloadInfo(
         if (result.isEmpty()) {
           emit errorOccurred(
               "No streaming variants available");
+          if (onError) onError(QStringLiteral("No streaming variants available"));
 
           reply->deleteLater();
           return;
@@ -272,6 +282,7 @@ void StreamService::requestDownloadInfo(
         if (streams.isEmpty()) {
           emit errorOccurred(
               "No valid streaming variants available");
+          if (onError) onError(QStringLiteral("No valid streaming variants available"));
 
           reply->deleteLater();
           return;
@@ -304,6 +315,7 @@ void StreamService::requestDownloadInfo(
         if (bestStream.downloadInfoUrl.isEmpty()) {
           emit errorOccurred(
               "Unable to select streaming variant");
+          if (onError) onError(QStringLiteral("Unable to select streaming variant"));
 
           reply->deleteLater();
           return;
@@ -316,7 +328,8 @@ void StreamService::requestDownloadInfo(
                 const QString &url) {
               if (onResolved)
                 onResolved(url, bestStream.codec, bestStream.bitrateInKbps);
-            });
+            },
+            onError);
 
         reply->deleteLater();
       });
@@ -356,10 +369,12 @@ TrackStreamInfo StreamService::selectBestStream(
 void StreamService::resolveStream(
     const QString &trackId,
     const TrackStreamInfo &stream,
-    const std::function<void(const QString &url)> &onResolved) {
+    const std::function<void(const QString &url)> &onResolved,
+    const std::function<void(const QString &message)> &onError) {
   if (stream.downloadInfoUrl.isEmpty()) {
-    emit errorOccurred(
-        "Download info URL is empty");
+    const QString error = QStringLiteral("Download info URL is empty");
+    emit errorOccurred(error);
+    if (onError) onError(error);
     return;
   }
 
@@ -379,8 +394,10 @@ void StreamService::resolveStream(
   }
 
   if (reply == nullptr) {
-    emit errorOccurred(
-        QCoreApplication::translate("YaMusic", "Недопустимый адрес download-info"));
+    const QString error =
+        QCoreApplication::translate("YaMusic", "Недопустимый адрес download-info");
+    emit errorOccurred(error);
+    if (onError) onError(error);
     return;
   }
 
@@ -388,22 +405,24 @@ void StreamService::resolveStream(
       reply,
       &QNetworkReply::finished,
       this,
-      [this, reply, trackId, onResolved]() {
+      [this, reply, trackId, onResolved, onError]() {
         const QByteArray data =
             reply->readAll();
 
         if (reply->error() !=
             QNetworkReply::NoError) {
-          emit errorOccurred(
-              Network::describeReplyError(reply));
+          const QString error = Network::describeReplyError(reply);
+          emit errorOccurred(error);
+          if (onError) onError(error);
 
           reply->deleteLater();
           return;
         }
 
         if (data.isEmpty()) {
-          emit errorOccurred(
-              "Empty download-info response");
+          const QString error = QStringLiteral("Empty download-info response");
+          emit errorOccurred(error);
+          if (onError) onError(error);
 
           reply->deleteLater();
           return;
@@ -437,8 +456,9 @@ void StreamService::resolveStream(
         }
 
         if (xml.hasError()) {
-          emit errorOccurred(
-              "Invalid download-info XML");
+          const QString error = QStringLiteral("Invalid download-info XML");
+          emit errorOccurred(error);
+          if (onError) onError(error);
 
           reply->deleteLater();
           return;
@@ -453,8 +473,9 @@ void StreamService::resolveStream(
             path.isEmpty() ||
             ts.isEmpty() ||
             signature.isEmpty()) {
-          emit errorOccurred(
-              "Incomplete download-info response");
+          const QString error = QStringLiteral("Incomplete download-info response");
+          emit errorOccurred(error);
+          if (onError) onError(error);
 
           reply->deleteLater();
           return;

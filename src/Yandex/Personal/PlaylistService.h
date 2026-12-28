@@ -43,6 +43,13 @@ signals:
   void tracksRemoved(int kind, int count);
   void errorOccurred(const QString &message);
 
+  // Результат изменяющей операции для outbox: operation — playlist_create,
+  // playlist_delete, playlist_rename, playlist_add_track,
+  // playlist_remove_track; httpStatus — HTTP-код (0, если запрос не дошёл),
+  // по нему outbox различает конфликт ревизии (409).
+  void mutationFinished(const QString &operation, bool ok, const QString &error,
+                        int httpStatus);
+
 private:
   void startNextPlaylistBatchRequests();
   void finishPlaylistBatch();

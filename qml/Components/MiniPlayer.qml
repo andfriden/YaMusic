@@ -377,7 +377,8 @@ Window {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         enabled: root.hasTrack && root.controller &&
-                            root.currentTrackId.length > 0
+                            root.currentTrackId.length > 0 &&
+                            !root.controller.currentTrackIsLocal
 
                         onClicked: {
                             if (!root.controller) {
@@ -429,7 +430,8 @@ Window {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         enabled: root.hasTrack && root.controller &&
-                            root.currentTrackId.length > 0
+                            root.currentTrackId.length > 0 &&
+                            !root.controller.currentTrackIsLocal
 
                         onClicked: {
                             if (!root.controller) {

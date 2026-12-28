@@ -449,8 +449,13 @@ void PlaylistService::loadSimilarPlaylists(const QString &uuid) {
 }
 
 void PlaylistService::createPlaylist(const QString &uid, const QString &title) {
+  const QString operation = QStringLiteral("playlist_create");
+
   if (!ensureAuthenticated()) {
-    emit errorOccurred(QCoreApplication::translate("YaMusic", "Токен Яндекс Музыки не установлен"));
+    const QString error =
+        QCoreApplication::translate("YaMusic", "Токен Яндекс Музыки не установлен");
+    emit errorOccurred(error);
+    emit mutationFinished(operation, false, error, 0);
     return;
   }
 
@@ -458,12 +463,17 @@ void PlaylistService::createPlaylist(const QString &uid, const QString &title) {
   const QString playlistTitle = title.trimmed();
 
   if (userId.isEmpty()) {
-    emit errorOccurred(QCoreApplication::translate("YaMusic", "UID не указан"));
+    const QString error = QCoreApplication::translate("YaMusic", "UID не указан");
+    emit errorOccurred(error);
+    emit mutationFinished(operation, false, error, 0);
     return;
   }
 
   if (playlistTitle.isEmpty()) {
-    emit errorOccurred(QCoreApplication::translate("YaMusic", "Название плейлиста не указано"));
+    const QString error =
+        QCoreApplication::translate("YaMusic", "Название плейлиста не указано");
+    emit errorOccurred(error);
+    emit mutationFinished(operation, false, error, 0);
     return;
   }
 
@@ -474,13 +484,20 @@ void PlaylistService::createPlaylist(const QString &uid, const QString &title) {
   QNetworkReply *reply = m_yandexClient->postForm(path, formBody);
 
   if (reply == nullptr) {
-    emit errorOccurred(QCoreApplication::translate("YaMusic", "Не удалось создать плейлист"));
+    const QString error = QCoreApplication::translate("YaMusic", "Не удалось создать плейлист");
+    emit errorOccurred(error);
+    emit mutationFinished(operation, false, error, 0);
     return;
   }
 
-  connect(reply, &QNetworkReply::finished, this, [this, reply, playlistTitle, userId]() {
+  connect(reply, &QNetworkReply::finished, this, [this, reply, playlistTitle, userId, operation]() {
+    const int status =
+        reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+
     if (reply->error() != QNetworkReply::NoError) {
-      emit errorOccurred(Network::describeReplyError(reply));
+      const QString error = Network::describeReplyError(reply);
+      emit errorOccurred(error);
+      emit mutationFinished(operation, false, error, status);
       reply->deleteLater();
       return;
     }
@@ -507,19 +524,28 @@ void PlaylistService::createPlaylist(const QString &uid, const QString &title) {
       if (created.uid.isEmpty()) created.uid = userId;
       emit playlistCreatedWithKind(created);
     }
+
+    emit mutationFinished(operation, true, QString(), status);
   });
 }
 
 void PlaylistService::deletePlaylist(const QString &uid, int kind) {
+  const QString operation = QStringLiteral("playlist_delete");
+
   if (!ensureAuthenticated()) {
-    emit errorOccurred(QCoreApplication::translate("YaMusic", "Токен Яндекс Музыки не установлен"));
+    const QString error =
+        QCoreApplication::translate("YaMusic", "Токен Яндекс Музыки не установлен");
+    emit errorOccurred(error);
+    emit mutationFinished(operation, false, error, 0);
     return;
   }
 
   const QString userId = uid.trimmed();
 
   if (userId.isEmpty() || kind <= 0) {
-    emit errorOccurred(QCoreApplication::translate("YaMusic", "Некорректный плейлист"));
+    const QString error = QCoreApplication::translate("YaMusic", "Некорректный плейлист");
+    emit errorOccurred(error);
+    emit mutationFinished(operation, false, error, 0);
     return;
   }
 
@@ -527,13 +553,20 @@ void PlaylistService::deletePlaylist(const QString &uid, int kind) {
   QNetworkReply *reply = m_yandexClient->postForm(path, {});
 
   if (reply == nullptr) {
-    emit errorOccurred(QCoreApplication::translate("YaMusic", "Не удалось удалить плейлист"));
+    const QString error = QCoreApplication::translate("YaMusic", "Не удалось удалить плейлист");
+    emit errorOccurred(error);
+    emit mutationFinished(operation, false, error, 0);
     return;
   }
 
-  connect(reply, &QNetworkReply::finished, this, [this, reply, userId, kind]() {
+  connect(reply, &QNetworkReply::finished, this, [this, reply, userId, kind, operation]() {
+    const int status =
+        reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+
     if (reply->error() != QNetworkReply::NoError) {
-      emit errorOccurred(Network::describeReplyError(reply));
+      const QString error = Network::describeReplyError(reply);
+      emit errorOccurred(error);
+      emit mutationFinished(operation, false, error, status);
       reply->deleteLater();
       return;
     }
@@ -541,6 +574,7 @@ void PlaylistService::deletePlaylist(const QString &uid, int kind) {
     reply->deleteLater();
     m_playlistCache.remove(cacheKeyFor(userId, kind));
     emit playlistDeleted(kind);
+    emit mutationFinished(operation, true, QString(), status);
   });
 }
 
@@ -549,8 +583,13 @@ QString PlaylistService::cacheKeyFor(const QString &uid, int kind) const {
 }
 
 void PlaylistService::renamePlaylist(const QString &uid, int kind, const QString &newTitle) {
+  const QString operation = QStringLiteral("playlist_rename");
+
   if (!ensureAuthenticated()) {
-    emit errorOccurred(QCoreApplication::translate("YaMusic", "Токен Яндекс Музыки не установлен"));
+    const QString error =
+        QCoreApplication::translate("YaMusic", "Токен Яндекс Музыки не установлен");
+    emit errorOccurred(error);
+    emit mutationFinished(operation, false, error, 0);
     return;
   }
 
@@ -558,12 +597,16 @@ void PlaylistService::renamePlaylist(const QString &uid, int kind, const QString
   const QString title = newTitle.trimmed();
 
   if (userId.isEmpty() || kind <= 0) {
-    emit errorOccurred(QCoreApplication::translate("YaMusic", "Некорректный плейлист"));
+    const QString error = QCoreApplication::translate("YaMusic", "Некорректный плейлист");
+    emit errorOccurred(error);
+    emit mutationFinished(operation, false, error, 0);
     return;
   }
 
   if (title.isEmpty()) {
-    emit errorOccurred(QCoreApplication::translate("YaMusic", "Новое название не указано"));
+    const QString error = QCoreApplication::translate("YaMusic", "Новое название не указано");
+    emit errorOccurred(error);
+    emit mutationFinished(operation, false, error, 0);
     return;
   }
 
@@ -573,34 +616,51 @@ void PlaylistService::renamePlaylist(const QString &uid, int kind, const QString
   QNetworkReply *reply = m_yandexClient->postForm(path, body);
 
   if (reply == nullptr) {
-    emit errorOccurred(QCoreApplication::translate("YaMusic", "Не удалось переименовать плейлист"));
+    const QString error =
+        QCoreApplication::translate("YaMusic", "Не удалось переименовать плейлист");
+    emit errorOccurred(error);
+    emit mutationFinished(operation, false, error, 0);
     return;
   }
 
-  connect(reply, &QNetworkReply::finished, this, [this, reply, title, userId, kind]() {
-    if (reply->error() != QNetworkReply::NoError) {
-      emit errorOccurred(Network::describeReplyError(reply));
-      reply->deleteLater();
-      return;
-    }
+  connect(reply, &QNetworkReply::finished, this,
+          [this, reply, title, userId, kind, operation]() {
+            const int status =
+                reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
 
-    reply->deleteLater();
-    m_playlistCache.remove(cacheKeyFor(userId, kind));
-    emit playlistRenamed(title);
-  });
+            if (reply->error() != QNetworkReply::NoError) {
+              const QString error = Network::describeReplyError(reply);
+              emit errorOccurred(error);
+              emit mutationFinished(operation, false, error, status);
+              reply->deleteLater();
+              return;
+            }
+
+            reply->deleteLater();
+            m_playlistCache.remove(cacheKeyFor(userId, kind));
+            emit playlistRenamed(title);
+            emit mutationFinished(operation, true, QString(), status);
+          });
 }
 
 void PlaylistService::addTracksToPlaylist(const QString &uid, int kind, const QStringList &trackIds,
                                            const QStringList &albumIds, int revision) {
+  const QString operation = QStringLiteral("playlist_add_track");
+
   if (!ensureAuthenticated()) {
-    emit errorOccurred(QCoreApplication::translate("YaMusic", "Токен Яндекс Музыки не установлен"));
+    const QString error =
+        QCoreApplication::translate("YaMusic", "Токен Яндекс Музыки не установлен");
+    emit errorOccurred(error);
+    emit mutationFinished(operation, false, error, 0);
     return;
   }
 
   const QString userId = uid.trimmed();
 
   if (userId.isEmpty() || kind <= 0) {
-    emit errorOccurred(QCoreApplication::translate("YaMusic", "Некорректный плейлист"));
+    const QString error = QCoreApplication::translate("YaMusic", "Некорректный плейлист");
+    emit errorOccurred(error);
+    emit mutationFinished(operation, false, error, 0);
     return;
   }
 
@@ -634,47 +694,65 @@ void PlaylistService::addTracksToPlaylist(const QString &uid, int kind, const QS
   QNetworkReply *reply = m_yandexClient->postForm(path, formBody);
 
   if (reply == nullptr) {
-    emit errorOccurred(QCoreApplication::translate("YaMusic", "Не удалось добавить треки"));
+    const QString error = QCoreApplication::translate("YaMusic", "Не удалось добавить треки");
+    emit errorOccurred(error);
+    emit mutationFinished(operation, false, error, 0);
     return;
   }
 
-  connect(reply, &QNetworkReply::finished, this, [this, reply, trackList, kind, userId]() {
-    if (reply->error() != QNetworkReply::NoError) {
-      emit errorOccurred(Network::describeReplyError(reply));
-      reply->deleteLater();
-      return;
-    }
+  connect(reply, &QNetworkReply::finished, this,
+          [this, reply, trackList, kind, userId, operation]() {
+            const int status =
+                reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
 
-    const QByteArray data = reply->readAll();
+            if (reply->error() != QNetworkReply::NoError) {
+              const QString error = Network::describeReplyError(reply);
+              emit errorOccurred(error);
+              emit mutationFinished(operation, false, error, status);
+              reply->deleteLater();
+              return;
+            }
 
-    // Ответ /change описывает целевой плейлист, а не тот,
-    // что открыт сейчас — не эмитим playlistReceived, чтобы
-    // не затереть текущую модель. LibraryController сам
-    // перезагрузит открытый плейлист и обновит список.
-    qWarning() << "[add] success, kind=" << kind << "added=" << trackList.size()
-               << "response=" << QString::fromUtf8(data).left(200);
-    reply->deleteLater();
-    m_playlistCache.remove(cacheKeyFor(userId, kind));
-    emit tracksAdded(kind, trackList.size());
-  });
+            const QByteArray data = reply->readAll();
+
+            // Ответ /change описывает целевой плейлист, а не тот,
+            // что открыт сейчас — не эмитим playlistReceived, чтобы
+            // не затереть текущую модель. LibraryController сам
+            // перезагрузит открытый плейлист и обновит список.
+            qWarning() << "[add] success, kind=" << kind << "added=" << trackList.size()
+                       << "response=" << QString::fromUtf8(data).left(200);
+            reply->deleteLater();
+            m_playlistCache.remove(cacheKeyFor(userId, kind));
+            emit tracksAdded(kind, trackList.size());
+            emit mutationFinished(operation, true, QString(), status);
+          });
 }
 
 void PlaylistService::removeTrackFromPlaylist(const QString &uid, int kind, int trackIndex,
                                                int revision) {
+  const QString operation = QStringLiteral("playlist_remove_track");
+
   if (!ensureAuthenticated()) {
-    emit errorOccurred(QCoreApplication::translate("YaMusic", "Токен Яндекс Музыки не установлен"));
+    const QString error =
+        QCoreApplication::translate("YaMusic", "Токен Яндекс Музыки не установлен");
+    emit errorOccurred(error);
+    emit mutationFinished(operation, false, error, 0);
     return;
   }
 
   const QString userId = uid.trimmed();
 
   if (userId.isEmpty() || kind <= 0) {
-    emit errorOccurred(QCoreApplication::translate("YaMusic", "Некорректный плейлист"));
+    const QString error = QCoreApplication::translate("YaMusic", "Некорректный плейлист");
+    emit errorOccurred(error);
+    emit mutationFinished(operation, false, error, 0);
     return;
   }
 
   if (trackIndex < 0) {
-    emit errorOccurred(QCoreApplication::translate("YaMusic", "Некорректный индекс трека"));
+    const QString error = QCoreApplication::translate("YaMusic", "Некорректный индекс трека");
+    emit errorOccurred(error);
+    emit mutationFinished(operation, false, error, 0);
     return;
   }
 
@@ -695,19 +773,25 @@ void PlaylistService::removeTrackFromPlaylist(const QString &uid, int kind, int 
   QNetworkReply *reply = m_yandexClient->postForm(path, formBody);
 
   if (reply == nullptr) {
-    emit errorOccurred(QCoreApplication::translate("YaMusic", "Не удалось удалить трек"));
+    const QString error = QCoreApplication::translate("YaMusic", "Не удалось удалить трек");
+    emit errorOccurred(error);
+    emit mutationFinished(operation, false, error, 0);
     return;
   }
 
-  connect(reply, &QNetworkReply::finished, this, [this, reply, kind, userId]() {
+  connect(reply, &QNetworkReply::finished, this, [this, reply, kind, userId, operation]() {
     const QByteArray data = reply->readAll();
+    const int status =
+        reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
 
     if (reply->error() != QNetworkReply::NoError) {
-      emit errorOccurred(
+      const QString error =
           QCoreApplication::translate("YaMusic", "Удаление трека: %1 (HTTP %2) %3")
               .arg(Network::describeReplyError(reply))
-              .arg(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt())
-              .arg(QString::fromUtf8(data).left(300)));
+              .arg(status)
+              .arg(QString::fromUtf8(data).left(300));
+      emit errorOccurred(error);
+      emit mutationFinished(operation, false, error, status);
       reply->deleteLater();
       return;
     }
@@ -721,5 +805,6 @@ void PlaylistService::removeTrackFromPlaylist(const QString &uid, int kind, int 
     reply->deleteLater();
     m_playlistCache.remove(cacheKeyFor(userId, kind));
     emit tracksRemoved(kind, 1);
+    emit mutationFinished(operation, true, QString(), status);
   });
 }

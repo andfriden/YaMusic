@@ -36,6 +36,8 @@ std::optional<PlayReport> PlaybackReporter::build(
     const QString &sourceId, qint64 positionMs, qint64 durationMs,
     const QString &audioOutputName) {
   if (m_submitted || track.id.isEmpty()) return std::nullopt;
+  // Локальные треки не отправляются в API Яндекса.
+  if (track.isLocal()) return std::nullopt;
   if (!m_uidProvider) return std::nullopt;
 
   const QString uid = m_uidProvider();

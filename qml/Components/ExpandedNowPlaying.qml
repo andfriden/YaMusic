@@ -668,7 +668,8 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
 
                     visible: root.hasTrack && root.hasController &&
-                        root.controller.downloadService !== null
+                        root.controller.downloadService !== null &&
+                        !root.controller.currentTrackIsLocal
 
                     width: downloadLabel.implicitWidth + 34
                     height: 36

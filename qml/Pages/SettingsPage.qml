@@ -129,6 +129,18 @@ Item {
             ? root.controller.webRemoteController
             : null
 
+    readonly property var systemIntegration:
+        root.controller !== null && root.controller !== undefined &&
+        root.controller.systemIntegrationController !== undefined
+            ? root.controller.systemIntegrationController
+            : null
+
+    readonly property var hotkeys:
+        root.controller !== null && root.controller !== undefined &&
+        root.controller.hotkeysController !== undefined
+            ? root.controller.hotkeysController
+            : null
+
     Flickable {
         id: pageFlickable
 
@@ -465,6 +477,24 @@ Item {
                 color: AppTheme.borderSubtle
             }
 
+            SettingsSystemSection {
+                width: parent.width
+
+                systemIntegration: root.systemIntegration
+            }
+
+            Rectangle {
+                width: parent.width
+                height: 1
+                color: AppTheme.borderSubtle
+            }
+
+            SettingsHotkeysSection {
+                width: parent.width
+
+                hotkeys: root.hotkeys
+            }
+
             Rectangle {
                 width: parent.width
                 height: 1
@@ -508,6 +538,21 @@ Item {
                 width: parent.width
 
                 playbackSettings: root.playbackSettings
+            }
+
+            Rectangle {
+                width: parent.width
+                height: 1
+                color: AppTheme.borderSubtle
+            }
+
+            SettingsDownloadsSection {
+                width: parent.width
+
+                downloadService: root.controller !== null && root.controller !== undefined &&
+                                 root.controller.downloadService !== undefined
+                                     ? root.controller.downloadService
+                                     : null
             }
 
             Row {
