@@ -13,6 +13,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSettings>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -271,65 +272,73 @@ void LocalMusicTest::controllerScansPersistsAndRemovesFolders() {
   broken.write("not really an mp3 file at all", 32);
   broken.close();
 
-  LocalMusicController controller(storage.path());
-  QCOMPARE(controller.trackCount(), 0);
-
-  // Несуществующая папка не добавляется.
-  controller.addFolder(library.filePath("no-such-dir"));
-  QVERIFY(controller.folders().isEmpty());
-
-  bool playCalled = false;
-  QList<Track> playedTracks;
-  int playedIndex = -1;
-  connect(&controller, &LocalMusicController::playRequested, &controller,
-          [&](const QList<Track> &tracks, int index) {
-            playCalled = true;
-            playedTracks = tracks;
-            playedIndex = index;
-          });
-
-  controller.addFolder(music);
-  QCOMPARE(controller.folders().size(), 1);
-  QTRY_VERIFY_WITH_TIMEOUT(!controller.isScanning(), 5000);
-
-  QCOMPARE(controller.trackCount(), 2);
-  QCOMPARE(controller.model()->count(), 2);
-
   const QString indexPath = storage.path() + QStringLiteral("/local-music-index.json");
-  QVERIFY(QFileInfo::exists(indexPath));
 
-  controller.playTrack(1);
-  QVERIFY(playCalled);
-  QCOMPARE(playedTracks.size(), 2);
-  QCOMPARE(playedIndex, 1);
-  QVERIFY(playedTracks.at(1).isLocal());
-  QVERIFY(!playedTracks.at(1).localPath.isEmpty());
-
-  // Кэш индекса переживает перезапуск: второй контроллер видит треки
-  // сразу после создания, ещё до фонового перескана.
   {
-    LocalMusicController restored(storage.path());
-    QCOMPARE(restored.trackCount(), 2);
-    QCOMPARE(restored.model()->count(), 2);
+    LocalMusicController controller(storage.path());
+    QCOMPARE(controller.trackCount(), 0);
+
+    // Несуществующая папка не добавляется.
+    controller.addFolder(library.filePath("no-such-dir"));
+    QVERIFY(controller.folders().isEmpty());
+
+    bool playCalled = false;
+    QList<Track> playedTracks;
+    int playedIndex = -1;
+    connect(&controller, &LocalMusicController::playRequested, &controller,
+            [&](const QList<Track> &tracks, int index) {
+              playCalled = true;
+              playedTracks = tracks;
+              playedIndex = index;
+            });
+
+    controller.addFolder(music);
+    QCOMPARE(controller.folders().size(), 1);
+    QTRY_VERIFY_WITH_TIMEOUT(!controller.isScanning(), 5000);
+
+    QCOMPARE(controller.trackCount(), 2);
+    QCOMPARE(controller.model()->count(), 2);
+    QVERIFY(QFileInfo::exists(indexPath));
+
+    controller.playTrack(1);
+    QVERIFY(playCalled);
+    QCOMPARE(playedTracks.size(), 2);
+    QCOMPARE(playedIndex, 1);
+    QVERIFY(playedTracks.at(1).isLocal());
+    QVERIFY(!playedTracks.at(1).localPath.isEmpty());
+
+    // Кэш индекса переживает перезапуск: второй контроллер видит треки
+    // сразу после создания, ещё до фонового перескана.
+    {
+      LocalMusicController restored(storage.path());
+      QCOMPARE(restored.trackCount(), 2);
+      QCOMPARE(restored.model()->count(), 2);
+    }
   }
 
   // Недоступная папка (съёмный диск): скан не падает, треки не теряются.
+  // Контроллер остановлен перед rename: QFileSystemWatcher на Windows
+  // держит каталог открытым и не даёт переименовать наблюдаемую папку.
   QVERIFY(QDir().rename(music, library.filePath("music-offline")));
-  controller.rescan();
-  QTRY_VERIFY_WITH_TIMEOUT(!controller.isScanning(), 5000);
-  QCOMPARE(controller.trackCount(), 2);
+  {
+    LocalMusicController controller(storage.path());
+    QSignalSpy scanSpy(&controller, &LocalMusicController::scanningChanged);
+    QTRY_VERIFY_WITH_TIMEOUT(scanSpy.count() >= 2, 5000);
+    QCOMPARE(controller.trackCount(), 2);
 
-  // Папка вернулась — перескан снова находит файлы.
-  QVERIFY(QDir().rename(library.filePath("music-offline"), music));
-  controller.rescan();
-  QTRY_VERIFY_WITH_TIMEOUT(!controller.isScanning(), 5000);
-  QCOMPARE(controller.trackCount(), 2);
+    // Папка вернулась — перескан снова находит файлы.
+    QVERIFY(QDir().rename(library.filePath("music-offline"), music));
+    scanSpy.clear();
+    controller.rescan();
+    QTRY_VERIFY_WITH_TIMEOUT(scanSpy.count() >= 2, 5000);
+    QCOMPARE(controller.trackCount(), 2);
 
-  // Удаление папки убирает её треки из модели и индекса.
-  controller.removeFolder(music);
-  QCOMPARE(controller.folders().size(), 0);
-  QCOMPARE(controller.trackCount(), 0);
-  QCOMPARE(controller.model()->count(), 0);
+    // Удаление папки убирает её треки из модели и индекса.
+    controller.removeFolder(music);
+    QCOMPARE(controller.folders().size(), 0);
+    QCOMPARE(controller.trackCount(), 0);
+    QCOMPARE(controller.model()->count(), 0);
+  }
 
   QFile indexFile(indexPath);
   QVERIFY(indexFile.open(QIODevice::ReadOnly));

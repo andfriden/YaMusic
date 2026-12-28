@@ -110,26 +110,28 @@ void OsIntegrationTest::cleanup() {
 }
 
 void OsIntegrationTest::notificationSettingDefaultsAndPersists() {
+#ifdef Q_OS_WIN
+  constexpr bool defaultNotifications = false;
+#else
+  constexpr bool defaultNotifications = true;
+#endif
+  constexpr bool changedNotifications = !defaultNotifications;
+
   {
     AppSettingsController controller;
-
-#ifdef Q_OS_WIN
-    QCOMPARE(controller.trackNotifications(), false);
-#else
-    QCOMPARE(controller.trackNotifications(), true);
-#endif
+    QCOMPARE(controller.trackNotifications(), defaultNotifications);
 
     QSignalSpy spy(&controller, &AppSettingsController::trackNotificationsChanged);
-    controller.setTrackNotifications(false);
+    controller.setTrackNotifications(changedNotifications);
     QCOMPARE(spy.count(), 1);
-    QCOMPARE(controller.trackNotifications(), false);
+    QCOMPARE(controller.trackNotifications(), changedNotifications);
 
-    controller.setTrackNotifications(false);
+    controller.setTrackNotifications(changedNotifications);
     QCOMPARE(spy.count(), 1);
   }
 
   AppSettingsController restored;
-  QCOMPARE(restored.trackNotifications(), false);
+  QCOMPARE(restored.trackNotifications(), changedNotifications);
 }
 
 void OsIntegrationTest::dockCoverSettingDefaultsAndPersists() {
