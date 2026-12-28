@@ -14,6 +14,7 @@ private slots:
   void restoreKeepsOrder();
   void restoreClampsIndex();
   void restoreEmptyQueue();
+  void appendKeepsCurrentIndexWithShuffle();
 };
 
 namespace {
@@ -107,6 +108,25 @@ void QueueRestoreTest::restoreEmptyQueue() {
   QCOMPARE(queue.count(), 0);
   QCOMPARE(queue.currentIndex(), -1);
   QVERIFY(queue.currentTrack().id.isEmpty());
+}
+
+void QueueRestoreTest::appendKeepsCurrentIndexWithShuffle() {
+  QueueService queue;
+
+  queue.addTracks(makeTracks({QStringLiteral("a"), QStringLiteral("b"),
+                              QStringLiteral("c"), QStringLiteral("d")}));
+  queue.setShuffleEnabled(true);
+  QVERIFY(queue.setCurrentIndex(2));
+
+  const int indexBefore = queue.currentIndex();
+  const QString currentId = queue.currentTrack().id;
+
+  queue.addTrack(makeTrack(QStringLiteral("e")));
+
+  QCOMPARE(queue.count(), 5);
+  QCOMPARE(queue.currentIndex(), indexBefore);
+  QCOMPARE(queue.currentTrack().id, currentId);
+  QCOMPARE(queue.trackAt(4).id, QStringLiteral("e"));
 }
 
 QTEST_GUILESS_MAIN(QueueRestoreTest)
