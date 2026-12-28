@@ -369,10 +369,16 @@ bool StationsController::isStationActive() const {
 
 void StationsController::reportStationSkip() {
   if (!m_stationActive) return;
+  // Следующая партия уже запрошена (трек доиграл или был пропущен):
+  // повторный skip исказил бы выборку ротора.
+  if (m_stationLoading) return;
   const QString id = m_currentStationTrackId;
   if (id.isEmpty()) return;
   const qint64 playedSeconds = m_playerService ? m_playerService->position() / 1000 : 0;
   m_stationService->sendStationFeedback("skip", id, playedSeconds);
+  // Трек уже пропущен: если он доиграет до прихода следующей партии,
+  // не шлём про него ещё и trackFinished.
+  m_stationTrackStarted = false;
 }
 
 void StationsController::reportStationLikeChanged(const QString &trackId, bool liked) {
