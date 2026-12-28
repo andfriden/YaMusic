@@ -35,6 +35,10 @@ public:
   // треков. Ротор не возвращает их повторно, если передать очередь целиком.
   void loadMoreStationSession(const QStringList &queueTokens);
 
+  // Закрытие станции: активная сессия больше не нужна, а её незавершённые
+  // ответы должны быть отброшены.
+  void cancelSession();
+
   // Событие ротора для активной сессии: trackStarted / trackFinished / skip /
   // like / unlike (POST /rotor/session/<id>/feedback).
   void sendStationFeedback(const QString &type, const QString &trackId,
@@ -65,4 +69,7 @@ private:
   bool m_loading = false;
   QString m_sessionId;
   QString m_batchId;
+  // Номер последнего запроса сессии: ответы устаревших запросов
+  // не должны перезаписывать новую сессию.
+  quint64 m_sessionGeneration = 0;
 };
