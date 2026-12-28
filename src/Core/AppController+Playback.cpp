@@ -38,8 +38,14 @@ void AppController::next() {
     // Последний трек загруженной партии станции: кнопка «дальше» должна
     // догрузить следующую партию, как при естественном окончании трека.
     if (stationActive) {
-      m_stationsController->handleStationPlaylistExhausted();
-      return;
+      const bool requested = m_stationsController->requestNextStationBatch();
+
+      // Если запрос не запущен, но станция перестала быть активной
+      // (например, у неё не осталось токенов), её сообщение уже показано —
+      // не затираем его общим «Следующего трека нет».
+      if (requested || !m_stationsController->isStationActive()) {
+        return;
+      }
     }
 
     emit statusChanged(QCoreApplication::translate("YaMusic", "Следующего трека нет"));

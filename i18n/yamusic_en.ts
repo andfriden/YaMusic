@@ -2643,6 +2643,16 @@
         <translation>Loading more station tracks...</translation>
     </message>
     <message>
+        <location filename="../src/Core/StationsController.cpp" line="345"/>
+        <source>Загрузка следующей партии волны...</source>
+        <translation>Loading the next wave batch...</translation>
+    </message>
+    <message>
+        <location filename="../src/Core/StationsController.cpp" line="346"/>
+        <source>Загрузка следующей партии станции...</source>
+        <translation>Loading the next station batch...</translation>
+    </message>
+    <message>
         <location filename="../src/Core/StationsController.cpp" line="399"/>
         <source>Некорректный индекс трека станции</source>
         <translation>Invalid station track index</translation>

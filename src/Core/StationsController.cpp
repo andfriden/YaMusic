@@ -316,6 +316,12 @@ void StationsController::tryAdvanceStation() {
 
   m_stationNeedsResume = false;
 
+  // При повторе одного трека не перескакиваем на следующий и не просим
+  // новую партию, пока пользователь сам не выключит этот режим.
+  if (queue->repeatMode() == QueueService::RepeatOne) {
+    return;
+  }
+
   if (queue->hasNext()) {
     queue->next();
     const Track next = queue->currentTrack();
@@ -329,26 +335,47 @@ void StationsController::tryAdvanceStation() {
 }
 
 void StationsController::handleStationPlaylistExhausted() {
+  requestMoreStationTracks(
+      QCoreApplication::translate("YaMusic", "Загрузка следующих треков станции..."));
+}
+
+bool StationsController::requestNextStationBatch() {
+  const QString loadingStatus =
+      m_trackWave
+          ? QCoreApplication::translate("YaMusic", "Загрузка следующей партии волны...")
+          : QCoreApplication::translate("YaMusic", "Загрузка следующей партии станции...");
+  return requestMoreStationTracks(loadingStatus);
+}
+
+bool StationsController::requestMoreStationTracks(const QString &loadingStatus) {
   if (!m_stationActive || !isStationSource()) {
-    return;
+    return false;
+  }
+
+  QueueService *queue = m_playbackController->queueService();
+  if (queue != nullptr && queue->repeatMode() == QueueService::RepeatOne) {
+    return false;
   }
 
   if (m_stationLoading) {
     m_stationNeedsResume = true;
-    return;
+    return true;
   }
 
   if (m_queueTokens.isEmpty()) {
     m_stationActive = false;
     emit statusChanged(QCoreApplication::translate("YaMusic", "Станция не дала треков"));
-    return;
+    return false;
   }
 
   m_stationNeedsResume = true;
   m_stationLoading = true;
   emit stationLoadingChanged();
-  emit statusChanged(QCoreApplication::translate("YaMusic", "Загрузка следующих треков станции..."));
+  if (!loadingStatus.isEmpty()) {
+    emit statusChanged(loadingStatus);
+  }
   m_stationService->loadMoreStationSession(m_queueTokens);
+  return true;
 }
 
 bool StationsController::loading() const {
