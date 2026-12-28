@@ -101,8 +101,10 @@ MediaControlsController::MediaControlsController(PlaybackController *playback,
             }
           });
 
-  connect(m_controls.get(), &SystemMediaControls::nextRequested, this,
-          [this]() { m_playback->next(); });
+  // Системная кнопка «далее» должна идти через AppController::next(),
+  // чтобы сработали фидбек станции, добор партии и пропуск «Моей волны».
+  connect(m_controls.get(), &SystemMediaControls::nextRequested, m_playback,
+          &PlaybackController::nextRequested);
 
   connect(m_controls.get(), &SystemMediaControls::previousRequested, this,
           [this]() { m_playback->previous(); });

@@ -121,6 +121,11 @@ signals:
   void shuffleChanged();
   void streamQualityInfoChanged();
 
+  // Пользователь нажал «далее» на системном пульте управления (MPRIS,
+  // медиаклавиши, уведомление). Обрабатывает AppController, чтобы работали
+  // фидбек и добор партии станции, а также пропуск «Моей волны».
+  void nextRequested();
+
 private:
   void setState(PlaybackState state);
   void restoreLastSession();
