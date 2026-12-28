@@ -3,6 +3,7 @@
 #include "../Models/Track.h"
 
 #include <QDir>
+#include <QStandardPaths>
 #include <QUrl>
 
 namespace {
@@ -19,6 +20,12 @@ QString albumTitle(const Track &track) {
 
 QString DownloadPaths::defaultLayout() {
   return QStringLiteral("flat");
+}
+
+QString DownloadPaths::defaultDirectory() {
+  QString downloads = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation).trimmed();
+  if (downloads.isEmpty()) downloads = QDir::homePath();
+  return QDir::cleanPath(QDir(downloads).filePath(QStringLiteral("YaMusic")));
 }
 
 QStringList DownloadPaths::availableLayouts() {

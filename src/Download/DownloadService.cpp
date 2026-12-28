@@ -103,11 +103,11 @@ void DownloadService::initialize() {
   }
 
   if (m_downloadDirectory.trimmed().isEmpty()) {
-    m_downloadDirectory = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
-    if (m_downloadDirectory.trimmed().isEmpty()) m_downloadDirectory = QDir::homePath();
+    m_downloadDirectory = DownloadPaths::defaultDirectory();
   }
 
   m_downloadDirectory = QDir::cleanPath(m_downloadDirectory);
+  QDir().mkpath(m_downloadDirectory);
 
   m_network = new QNetworkAccessManager(this);
 

@@ -12,6 +12,9 @@ namespace DownloadPaths {
 QString defaultLayout();
 QStringList availableLayouts();
 
+// Корневая папка загрузок по умолчанию: «Загрузки/YaMusic».
+QString defaultDirectory();
+
 QString extensionForCodec(const QString &codec);
 QString sanitizeFileNamePart(const QString &part);
 QString normalizeCoverUri(const QString &uri);

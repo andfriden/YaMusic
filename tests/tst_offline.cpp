@@ -3,6 +3,7 @@
 #include "../src/Offline/ConnectivityMonitor.h"
 #include "../src/Offline/OutboxService.h"
 
+#include <QFileInfo>
 #include <QJsonObject>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -49,6 +50,7 @@ class OfflineTest : public QObject {
 
 private slots:
   void downloadPathsExtensionForCodec();
+  void downloadPathsDefaultDirectory();
   void downloadPathsSanitizeFileName();
   void downloadPathsBuildLayouts();
   void downloadPathsNormalizeCoverUri();
@@ -74,6 +76,12 @@ void OfflineTest::downloadPathsExtensionForCodec() {
   QCOMPARE(DownloadPaths::extensionForCodec(QStringLiteral("flac")), QStringLiteral("flac"));
   QCOMPARE(DownloadPaths::extensionForCodec(QStringLiteral("opus")), QStringLiteral("ogg"));
   QCOMPARE(DownloadPaths::extensionForCodec(QStringLiteral("unknown")), QStringLiteral("mp3"));
+}
+
+void OfflineTest::downloadPathsDefaultDirectory() {
+  const QString directory = DownloadPaths::defaultDirectory();
+  QCOMPARE(QFileInfo(directory).fileName(), QStringLiteral("YaMusic"));
+  QVERIFY(!directory.contains(QStringLiteral("/../")));
 }
 
 void OfflineTest::downloadPathsSanitizeFileName() {
