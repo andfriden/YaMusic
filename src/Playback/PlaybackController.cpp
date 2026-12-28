@@ -458,8 +458,10 @@ bool PlaybackController::next() {
     return m_myWaveNavigator(1);
   }
 
-  if (m_queueService->repeatMode() ==
-          QueueService::RepeatAll &&
+  // Станция не зацикливает уже загруженную партию: на последнем треке
+  // AppController запросит у ротора следующую.
+  if (m_queueService->repeatMode() == QueueService::RepeatAll &&
+      m_queueService->sourceType() != QStringLiteral("station") &&
       m_queueService->count() > 0) {
     maybeReportPlayback(QStringLiteral("skip"));
     m_queueService->setCurrentIndex(0);
@@ -482,8 +484,8 @@ bool PlaybackController::previous() {
     if (m_myWaveNavigator(-1)) return true;
   }
 
-  if (m_queueService->repeatMode() ==
-          QueueService::RepeatAll &&
+  if (m_queueService->repeatMode() == QueueService::RepeatAll &&
+      m_queueService->sourceType() != QStringLiteral("station") &&
       m_queueService->count() > 0) {
     maybeReportPlayback(QStringLiteral("back_skip"));
     m_queueService->setCurrentIndex(
@@ -497,6 +499,12 @@ bool PlaybackController::previous() {
 
 void PlaybackController::setRepeatMode(
     QueueService::RepeatMode mode) {
+  // Для станции повтор всей очереди лишний: вместо возврата к первому
+  // треку ротор отдаёт новую партию, поэтому режим сводится к RepeatOff.
+  if (mode == QueueService::RepeatAll &&
+      m_queueService->sourceType() == QStringLiteral("station")) {
+    mode = QueueService::RepeatOff;
+  }
   m_queueService->setRepeatMode(mode);
 }
 
@@ -506,6 +514,15 @@ PlaybackController::repeatMode() const {
 }
 
 void PlaybackController::cycleRepeatMode() {
+  if (m_queueService->sourceType() == QStringLiteral("station")) {
+    // У станции доступны только обычный режим и повтор текущего трека.
+    const QueueService::RepeatMode next =
+        m_queueService->repeatMode() == QueueService::RepeatOne
+            ? QueueService::RepeatOff
+            : QueueService::RepeatOne;
+    m_queueService->setRepeatMode(next);
+    return;
+  }
   m_queueService->cycleRepeatMode();
 }
 
@@ -1037,6 +1054,7 @@ void PlaybackController::handlePlaybackFinished() {
   }
 
   if (mode == QueueService::RepeatAll &&
+      m_queueService->sourceType() != QStringLiteral("station") &&
       m_queueService->count() > 0) {
     m_queueService->setCurrentIndex(0);
 
