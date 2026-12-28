@@ -132,7 +132,7 @@ void NotificationBackendLinux::send(const Request &request) {
   // Всегда изображение: без него обновление на месте оставляет обложку
   // предыдущего трека (Plasma её не очищает), поэтому трек без обложки
   // получает логотип приложения.
-  const QImage image = (request.cover.isNull() ? placeholderCover() : request.cover.toImage())
+  const QImage image = (request.cover.isNull() ? placeholderCover() : request.cover)
                            .convertToFormat(QImage::Format_RGBA8888);
   QDBusArgument arg;
   arg << image;

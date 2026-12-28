@@ -83,7 +83,7 @@ void NotificationBackendWindows::showBalloon(const QString &title, const QString
   copyTruncated(title, data.szInfoTitle, int(std::size(data.szInfoTitle)));
   data.dwInfoFlags = NIIF_NOSOUND;
 
-  HICON icon = cover.isNull() ? nullptr : cover.toImage().toHICON();
+  HICON icon = cover.isNull() ? nullptr : cover.toHICON();
   if (icon != nullptr) {
     data.dwInfoFlags |= NIIF_USER | NIIF_LARGE_ICON;
     data.hBalloonIcon = icon;

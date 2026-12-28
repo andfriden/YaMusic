@@ -1,9 +1,8 @@
 #include "GlobalHotkeyBackendWindows.h"
 
 #include <QHash>
+#include <QList>
 #include <QMetaObject>
-
-#include <utility>
 
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -155,7 +154,8 @@ public:
 
   void unregisterAll() {
     if (window != nullptr) {
-      for (const int id : std::as_const(idToAction.keys())) UnregisterHotKey(window, id);
+      const QList<int> ids = idToAction.keys();
+      for (const int id : ids) UnregisterHotKey(window, id);
     }
     actionIds.clear();
     idToAction.clear();
