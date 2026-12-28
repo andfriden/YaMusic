@@ -43,33 +43,52 @@ void PersonalController::connectMyWave() {
   });
 }
 
+bool PersonalController::hasForeignQueue() const {
+  QueueService *queue = m_playbackController->queueService();
+
+  if (queue == nullptr) return false;
+  if (queue->sourceType() == QStringLiteral("myWave")) return false;
+
+  return queue->count() > 0 || !queue->sourceType().isEmpty();
+}
+
 void PersonalController::loadMyWave() {
   if (m_loadingMyWave || m_loadingMoreMyWave) {
     return;
   }
 
+  // Загрузка списка «Моей волны» не должна забирать очередь у активной
+  // станции или другого источника: очередь переключится только при явном
+  // запуске трека волны.
+  QueueService *queue = m_playbackController->queueService();
+  const bool foreignQueue = hasForeignQueue();
+
+  // Пока звучит волна, не сбрасываем привязку треков к партиям до ответа:
+  // иначе фидбек по ещё играющему треку потеряет batchId. Новый список
+  // всё равно перезапишет привязки в installMyWaveBatch().
+  const bool keepBatchMapping =
+      queue != nullptr && queue->sourceType() == QStringLiteral("myWave");
+
   m_myWavePast.clear();
   m_myWaveFuture.clear();
-  m_myWaveBatchId.clear();
+  if (!keepBatchMapping) {
+    m_myWaveBatchId.clear();
+    m_myWaveTrackBatches.clear();
+  }
   m_discardMyWaveReply = false;
   m_pendingMyWaveTracks.clear();
   m_pendingMyWaveBatchId.clear();
-  m_myWaveQueueActive = true;
+  m_myWaveQueueActive = !foreignQueue;
   m_waitingForMoreMyWave = false;
   m_currentMyWaveTrackId.clear();
   m_myWaveTrackStarted = false;
   m_replaceMyWaveQueue = false;
   m_loadingMyWave = true;
   emit loadingMyWaveChanged();
-  m_myWaveTrackBatches.clear();
   m_myWaveModel->clear();
   // Новая сессия волны: недавно сыгранное больше не ограничение.
   m_recentMyWaveTrackIds.clear();
   m_recentMyWaveOrder.clear();
-
-  QueueService *queue = m_playbackController->queueService();
-  queue->clear();
-  queue->clearSource();
 
   emit statusChanged(QCoreApplication::translate("YaMusic", "Загрузка моей волны..."));
   m_yandexPersonal->loadMyWave();
@@ -114,13 +133,17 @@ void PersonalController::handleMyWaveReceived(const QList<Track> &tracks, const 
   emit loadingMyWaveChanged();
   emit loadingMoreMyWaveChanged();
 
-  // Ответ закрытой сессии не должен менять другой источник воспроизведения.
-  if (discarded) {
+  // Если очередь занята другим источником или волна деактивирована, ответ
+  // не должен её менять: обновляем только список в модели, чтобы вкладка
+  // «Моя волна» показывала актуальные треки.
+  const bool foreignQueue = hasForeignQueue();
+  const bool modelOnly = foreignQueue || !m_myWaveQueueActive;
+
+  if (discarded && !modelOnly) {
     // Пока старый запрос завершался, сохранённая партия могла уже доиграть.
     if (m_myWaveQueueActive && m_waitingForMoreMyWave) loadMoreMyWave();
     return;
   }
-  if (!m_myWaveQueueActive) return;
 
   QList<Track> validTracks;
   QList<Track> freshTracks;
@@ -142,6 +165,38 @@ void PersonalController::handleMyWaveReceived(const QList<Track> &tracks, const 
 
   // Не обрываем волну, если ротор вернул только недавно сыгранные треки.
   const QList<Track> batch = isMoreBatch && !freshTracks.isEmpty() ? freshTracks : validTracks;
+
+  if (modelOnly) {
+    // Очередь не трогаем: ответ мог прийти после переключения на станцию,
+    // плейлист или после деактивации волны. Модель при этом обновляем,
+    // чтобы пользователь не потерял свежий список треков.
+    const QString trimmedBatchId = batchId.trimmed();
+
+    if (!isMoreBatch || replaceNow) {
+      m_myWaveModel->setTracks(batch);
+      m_myWaveBatchId = trimmedBatchId;
+      m_myWaveTrackBatches.clear();
+    } else {
+      m_myWaveModel->appendTracks(batch);
+      if (!trimmedBatchId.isEmpty()) m_myWaveBatchId = trimmedBatchId;
+    }
+
+    // Сохраняем привязку треков к партии ротора: если пользователь позже
+    // явно выберет трек волны, фидбек trackStarted/skip/trackFinished
+    // должен уйти с правильным batchId.
+    if (!trimmedBatchId.isEmpty()) {
+      for (const Track &track : batch) {
+        m_myWaveTrackBatches.insert(track.id, trimmedBatchId);
+      }
+    }
+
+    m_myWaveQueueActive = false;
+    m_waitingForMoreMyWave = false;
+    m_pendingMyWaveTracks.clear();
+    m_pendingMyWaveBatchId.clear();
+    return;
+  }
+
   if (!isMoreBatch || replaceNow) {
     if (replaceNow) {
       saveMyWaveHistory(true);
